@@ -5,12 +5,15 @@
  * which is how the 0.4.20 blank screen (ReferenceError in start()) shipped.
  * Usage: node tests/sim_smoke.js   (exit 0 = OK)
  */
+const fs = require('fs');
 const net = require('net');
 const http = require('http');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const SERVER = path.join(__dirname, '..', 'tools', 'sim-web', 'server.js');
+const SERVER = fs.existsSync(path.join(__dirname, '..', '..', 'sim-web', 'server.js'))
+    ? path.join(__dirname, '..', '..', 'sim-web', 'server.js')
+    : path.join(__dirname, '..', 'tools', 'sim-web', 'server.js');
 const BOOT_MS = 20000;
 const SETTLE_MS = 4000;
 const BAD = /ReferenceError|TypeError|SyntaxError|RangeError|Unhandled|uncaught|\bError:/i;

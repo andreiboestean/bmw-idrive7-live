@@ -14,7 +14,8 @@ const REPO = process.env.MGU_REPO
     || (fs.existsSync(path.join(__dirname, '..', 'mgu-apps'))
         ? path.join(__dirname, '..', 'mgu-apps')
         : path.resolve(__dirname, '..', '..'));
-const KIT_RT = process.env.KIT_RT || path.join(REPO, 'kit', 'runtime');
+const KIT_RT = process.env.KIT_RT
+    || (process.env.IDRIVE7_APPS_DIR ? path.join(process.env.IDRIVE7_APPS_DIR, 'kit', 'runtime') : path.join(REPO, 'kit', 'runtime'));
 const PORTAL_URL = (process.env.PORTAL_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const PORT = Number(process.env.SIM_PORT) || 8077;
 // Which app folder drives the CID/HUD/KOMBI: ab_x5live (default) or ab_x5sim (X5 Sim design/test fork).

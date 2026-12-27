@@ -42,7 +42,9 @@ jobs:
           mkdir -p mgu-apps/docs/screenshots
           node mgu-apps/tests/test_x5cluster.js
           node mgu-apps/tests/test_x5radar.js
+          node mgu-apps/tests/test_map_host.js
           node mgu-apps/tests/test_all.js
+          node mgu-apps/tests/sim_smoke.js
 
   portal-docker-build:
     name: Portal Docker Production Build

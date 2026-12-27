@@ -26,7 +26,7 @@ import tarfile
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS_DIR = os.path.join(REPO_ROOT, 'apps')
 OUT_DIR = os.path.join(REPO_ROOT, 'release-out')
-KIT_ROOT = os.environ.get('IDRIVE7_APPS_DIR', str((Path(__file__).resolve().parent.parent.parent / 'idrive7-apps')))
+KIT_ROOT = os.environ.get('IDRIVE7_APPS_DIR', os.path.join(os.path.dirname(REPO_ROOT), 'idrive7-apps'))
 
 SECRET_RE = re.compile(
     r'(100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|WBA[A-Z0-9]{14}|Bearer\s+[A-Za-z0-9_\-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN\s+(?:RSA|OPENSSH|EC)\s+PRIVATE\s+KEY)',

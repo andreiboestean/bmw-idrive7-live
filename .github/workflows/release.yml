@@ -1,0 +1,55 @@
+name: Release — Build MGU Store Packages (.tgz + SHA256SUMS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-mgu:
+    name: Build SDK-Free MGU Packages & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Security PII & secret audit
+        run: bash scripts/audit-public.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch MIT-licensed idrive7-apps kit
+        run: git clone --depth 1 https://github.com/cauliflowermossgrape/idrive7-apps.git /tmp/idrive7-apps
+
+      - name: Run MGU unit tests
+        env:
+          IDRIVE7_APPS_DIR: /tmp/idrive7-apps
+          KIT_RT: /tmp/idrive7-apps/kit/runtime
+        run: |
+          mkdir -p mgu-apps/docs/screenshots
+          node mgu-apps/tests/test_x5cluster.js
+          node mgu-apps/tests/test_x5radar.js
+          node mgu-apps/tests/test_all.js
+
+      - name: Build clean SDK-free .tgz release assets
+        env:
+          IDRIVE7_APPS_DIR: /tmp/idrive7-apps
+        run: python3 mgu-apps/scripts/build-release.py
+
+      - name: Create GitHub Release with attached MGU Store assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            mgu-apps/release-out/*.tgz
+            mgu-apps/release-out/*.png
+            mgu-apps/release-out/mgu-store.json
+            mgu-apps/release-out/SHA256SUMS.txt

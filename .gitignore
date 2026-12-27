@@ -27,3 +27,4 @@ __pycache__/
 *.bak-*
 .DS_Store
 mgu-apps/docs/screenshots/
+mgu-apps/release-out/

@@ -1,8 +1,13 @@
 'use strict';
 // No connection, even when run on a unit. Capture protocol messages in memory.
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const ClusterRender = require('../apps/ab_x5live/cluster_render_client').ClusterRender;
-const windows = require('../tools/sim-web/render_kombi').panelWindows;
+const kombiPath = fs.existsSync(path.join(__dirname, '..', '..', 'sim-web', 'render_kombi.js'))
+    ? path.join(__dirname, '..', '..', 'sim-web', 'render_kombi.js')
+    : path.join(__dirname, '..', 'tools', 'sim-web', 'render_kombi.js');
+const windows = require(kombiPath).panelWindows;
 const client = new ClusterRender('local_map_test');
 const messages = [];
 client._send = msg => messages.push(msg);
@@ -48,9 +53,8 @@ console.log('PASS map protocol, capability gates, 8 windows, events and teardown
 
 // Resolve the car's kit from the same local runtime as the other BMW tests.
 const Module = require('module');
-const path = require('path');
 const resolve = Module._resolveFilename;
-const KIT_RT = process.env.KIT_RT || path.join(__dirname, '../../mgu-tool/upstream/idrive7-apps/kit/runtime');
+const KIT_RT = process.env.KIT_RT || path.join(process.env.IDRIVE7_APPS_DIR || path.resolve(__dirname, '..', '..', '..', 'idrive7-apps'), 'kit', 'runtime');
 Module._resolveFilename = function (req, parent, main, opts) {
     const name = req.indexOf('./kit/') === 0 ?
         path.join(KIT_RT, req.slice(6)) : req;
