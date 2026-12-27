@@ -1,0 +1,25 @@
+# Optional overlay: runs an isolated Caddy container bound strictly to your Tailscale IP (:8091)
+# so no host Caddy installation is required on the dedicated BMW VM.
+#
+# Usage:
+#   Set TAILSCALE_IP=100.x.y.z in .env, then run:
+#   docker compose -f docker-compose.yml -f docker-compose.car-ingest.yml up -d
+services:
+  car-ingest:
+    image: caddy:2.9-alpine
+    container_name: bmw-car-ingest
+    restart: unless-stopped
+    depends_on:
+      - bmw-portal
+    ports:
+      - "${TAILSCALE_IP:?Set TAILSCALE_IP in .env}:8091:8091"
+    volumes:
+      - ./Caddyfile.car-ingest:/etc/caddy/Caddyfile:ro
+    read_only: true
+    tmpfs:
+      - /config:rw,noexec,nosuid,size=8m
+      - /data:rw,noexec,nosuid,size=8m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

@@ -1,0 +1,813 @@
+{
+  "id": "ab_x5live",
+  "title": "BMW Live",
+  "description": "BMW Live - unified read-only PHEV telemetry, B58/TPMS/12V alerts, MD/RO/BG/GR speed camera & road-limit HUD/KOMBI alerts, Briefing and Borders over Tailscale; Music card from the car (read-only) / Energy card and a settings hub.",
+  "version": "0.4.40",
+  "vendor": "custom",
+  "loggingId": "OAX5",
+  "iconGlyph": "X5",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": true,
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs",
+      "statusBattery2": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+      "statusChargeOfBatteryHybrid": "rs",
+      "statusBatteryTemperature": "rs"
+    },
+    "de.bmw.infotainment.lsc.LSCDataSink": {
+      "statusCharging": "s",
+      "statusHighVoltageStorage": "s",
+      "positionWindowRegulatorDRD": "s",
+      "positionWindowRegulatorPSD": "s",
+      "positionWindowRegulatorDRDR": "s",
+      "positionWindowRegulatorPSDR": "s",
+      "positionSHD": "s"
+    },
+    "de.bmw.body.DoorsWindowsRoofMirrors": {
+      "CentralLockingSystemAndPanelStatus": "s"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "VehicleCondition": "s"
+    },
+    "de.bmw.infotainment.KombiInterface_2": {
+      "cbsDataServiceList": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "statusTyrePressure": "rs"
+    },
+    "de.bmw.infotainment.navigation.positioning.Positioning": {
+      "_instances": "Main_Instance",
+      "currentLocation": "rs"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel, range and mileage",
+      "statusRangeTankStatus": "rs",
+      "displayRangeElectricVehicle": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "connect",
+        "disconnect"
+      ],
+      "_optional": "native BMW audio chime alerts"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": [
+        "OapGenericOverlay",
+        "CarPlayMedia",
+        "ExternalDeviceBtA",
+        "ExternalDeviceBtB",
+        "ExternalDeviceUsbFrontA"
+      ],
+      "_methods": [
+        "playFile",
+        "sendButtonEvent"
+      ],
+      "_optional": "native BMW audio chime alerts, media controls and the CarPlay cover",
+      "currentItemMetadata": "rs"
+    },
+    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+      "_instances": "HMI_CID",
+      "_optional": "music card (now playing from the car)",
+      "playerMetadata": "rs",
+      "trackProgress": "rs",
+      "coverArt": "rs",
+      "_methods": [
+        "selectTrack"
+      ]
+    },
+    "de.bmw.infotainment.controlelements.FrontCCU": {
+      "ccsControlTouchCCU": "w",
+      "_optional": "touch mode on the controller touchpad while BMW Live shows"
+    },
+    "de.bmw.infotainment.ControllerElements": {
+      "_instances": "1",
+      "_optional": "iDrive touchpad pointer and scroll in BMW Live",
+      "ZBETouchFrontSide": "rs"
+    },
+    "de.bmw.body.steeringwheelcomfort.SteeringWheelClimate": {
+      "_optional": "steering wheel heating icon on HUD",
+      "heatingState": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "BMW Live",
+      "buttons": [
+        [
+          "BTN_POWER",
+          "App: ON"
+        ],
+        [
+          "BTN_HUD",
+          "HUD: ON"
+        ],
+        [
+          "BTN_KOMBI",
+          "KOMBI: ON"
+        ],
+        [
+          "BTN_SEND",
+          "Send / Refresh"
+        ],
+        [
+          "BTN_TAB",
+          "Next tab"
+        ],
+        [
+          "BTN_MUTE",
+          "Mute camera"
+        ],
+        [
+          "BTN_LOGS",
+          "Send logs"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "navFull",
+      "label": "Fullscreen KOMBI",
+      "default": "off",
+      "hidden": true,
+      "type": "choice",
+      "options": [
+        [
+          "on",
+          "Classic"
+        ],
+        [
+          "dynamic",
+          "AR Dynamic"
+        ],
+        [
+          "preview",
+          "AR Preview"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "navSide",
+      "label": "Side margin",
+      "default": 0,
+      "hidden": true,
+      "type": "number",
+      "steps": [
+        0,
+        2,
+        5,
+        8,
+        10,
+        15
+      ],
+      "unit": "%"
+    },
+    {
+      "key": "navVertical",
+      "label": "Top / bottom margin",
+      "default": 0,
+      "hidden": true,
+      "type": "number",
+      "steps": [
+        0,
+        2,
+        5,
+        8,
+        10,
+        15
+      ],
+      "unit": "%"
+    },
+    {
+      "key": "navShade",
+      "label": "Edge shading",
+      "default": 15,
+      "hidden": true,
+      "type": "number",
+      "steps": [
+        0,
+        10,
+        15,
+        25,
+        50,
+        75
+      ],
+      "unit": "%"
+    },
+    {
+      "key": "navTurn",
+      "label": "Turn card",
+      "default": "top",
+      "hidden": true,
+      "type": "choice",
+      "options": [
+        [
+          "top",
+          "Top"
+        ],
+        [
+          "bottom",
+          "Bottom"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "navEta",
+      "label": "Arrival and distance",
+      "default": "on",
+      "hidden": true,
+      "type": "choice",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "navBc",
+      "label": "BC information",
+      "default": "on",
+      "hidden": true,
+      "type": "choice",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "navLines",
+      "label": "Navigation log lines",
+      "default": 100,
+      "hidden": true,
+      "type": "number",
+      "steps": [
+        50,
+        100,
+        200,
+        500
+      ]
+    },
+    {
+      "key": "appPower",
+      "label": "App (total stop)",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (stopped)"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "hudAll",
+      "label": "All HUD alerts",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "kombiAll",
+      "label": "KOMBI alerts (not the map)",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "touchpad",
+      "label": "iDrive touchpad",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        ["on", "On"],
+        ["off", "Off"]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "logUpload",
+      "label": "Log uploads",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        ["off", "Off"],
+        ["manual", "Manual"],
+        ["auto", "Auto"]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "sending",
+      "label": "Portal telemetry",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "location",
+      "label": "Send location",
+      "type": "choice",
+      "default": "park",
+      "options": [
+        [
+          "park",
+          "At park only"
+        ],
+        [
+          "on",
+          "Always"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "interval",
+      "label": "Send while driving every",
+      "type": "number",
+      "unit": "min",
+      "default": 2,
+      "markDefault": true,
+      "steps": [
+        1,
+        2,
+        5,
+        10
+      ],
+      "hidden": true
+    },
+    {
+      "key": "parkAfter",
+      "label": "Parked after standing still",
+      "type": "number",
+      "unit": "s",
+      "default": 60,
+      "markDefault": true,
+      "steps": [
+        30,
+        60,
+        120
+      ],
+      "hidden": true
+    },
+    {
+      "key": "hudB58",
+      "label": "B58 cold engine alert",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On (<75 C)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "hudTpms",
+      "label": "Smart TPMS & 12V alert",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On (-0.25 bar)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "hudWheel",
+      "label": "Wheel heating (HUD)",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "clusterAlertPos",
+      "label": "B58/TPMS on KOMBI",
+      "type": "choice",
+      "default": "center_low",
+      "options": [
+        [
+          "off",
+          "Off (HUD only)"
+        ],
+        [
+          "center_low",
+          "On (KOMBI + HUD)"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "radarService",
+      "label": "Radar alerts",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (paused)"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "hud",
+      "label": "Radar on HUD",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "cluster",
+      "label": "Radar on KOMBI",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "mdLimits",
+      "label": "Permanent road speed limit",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "hud_only",
+          "Permanent (HUD only)"
+        ],
+        [
+          "on",
+          "Permanent (HUD + KOMBI)"
+        ],
+        [
+          "moving",
+          "Only moving (>=5 km/h)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "warnDist",
+      "label": "Radar warning distance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (speed-aware)"
+        ],
+        [
+          "300",
+          "300 m"
+        ],
+        [
+          "500",
+          "500 m"
+        ],
+        [
+          "800",
+          "800 m"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "overspeed",
+      "label": "Red alert over limit",
+      "type": "number",
+      "unit": "km/h",
+      "default": 10,
+      "markDefault": true,
+      "steps": [
+        0,
+        5,
+        10,
+        15,
+        20
+      ],
+      "hidden": true
+    },
+    {
+      "key": "mobile",
+      "label": "Mobile radar alerts",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "redlight",
+      "label": "Red light / Stop line",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "onlyOverspeed",
+      "label": "Show radar only when speeding",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Always ahead"
+        ],
+        [
+          "on",
+          "Only if over limit"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "sound",
+      "label": "Audio chime (BMW)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "overspeed",
+          "Only when speeding"
+        ],
+        [
+          "all",
+          "Every camera alert"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "lang",
+      "label": "Language",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (BMW)"
+        ],
+        [
+          "ro",
+          "Romana"
+        ],
+        [
+          "ru",
+          "Russkii (RU)"
+        ],
+        [
+          "en",
+          "English"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "autoCard",
+      "label": "Live card follows the situation",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1,
+      "hidden": true
+    },
+    {
+      "key": "look",
+      "label": "Look (day / night)",
+      "type": "choice",
+      "default": "sun",
+      "options": [
+        [
+          "sun",
+          "Auto (sun)"
+        ],
+        [
+          "light",
+          "Light"
+        ],
+        [
+          "dark",
+          "Dark"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "coverPix",
+      "label": "Album cover as picture",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (mosaic)"
+        ]
+      ],
+      "hidden": true
+    },
+    {
+      "key": "theme",
+      "label": "Colour theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "options": [
+        [
+          "m_tricolour",
+          "M Tricolour"
+        ],
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ],
+        [
+          "amber",
+          "Night Amber"
+        ]
+      ],
+      "hidden": true
+    }
+  ]
+}

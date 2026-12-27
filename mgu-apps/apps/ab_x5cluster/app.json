@@ -1,0 +1,295 @@
+{
+  "id": "ab_x5cluster",
+  "title": "KombiCluster",
+  "description": "Fullscreen curved KOMBI cluster for BMW G05 45e: CarPlay/Waze/Google/Apple map, OEM Poligonal & Custom M dials, live auto & manual in-car calibration for map and all elements (speed, dials, consumption/BC/B58/Media, turn card, alerts, bottom strip), and direct portal log upload. 100% read-only SOME/IP.",
+  "version": "0.4.0",
+  "vendor": "custom",
+  "loggingId": "OAKC",
+  "iconGlyph": "KC",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": false,
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs",
+      "statusBattery2": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+      "statusChargeOfBatteryHybrid": "rs",
+      "statusBatteryTemperature": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "drive mode and torque",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "statusSwitchDriveDynamicSport2": "rs",
+      "statusActualValueTorque2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel, range and odometer",
+      "statusRangeTankStatus": "rs",
+      "displayRangeElectricVehicle": "rs"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "tyre pressures for Vitals widget",
+      "statusTyrePressure": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "outside temperature",
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+      "_instances": "HMI_CID",
+      "_optional": "track title, artist and progress for Media widget",
+      "playerMetadata": "rs",
+      "trackProgress": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "KombiCluster",
+      "buttons": [
+        [
+          "BTN_MODE",
+          "Mode"
+        ],
+        [
+          "BTN_LOGS",
+          "Send logs"
+        ],
+        [
+          "BTN_THEME",
+          "Theme"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "mode",
+      "label": "Cluster output",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "parked",
+          "Parked only (P)"
+        ],
+        [
+          "drive",
+          "Active (driving)"
+        ]
+      ]
+    },
+    {
+      "key": "dialStyle",
+      "label": "Dial style",
+      "type": "choice",
+      "default": "oem_poly",
+      "options": [
+        [
+          "oem_poly",
+          "OEM Poligonal"
+        ],
+        [
+          "custom_m",
+          "Custom M Poligonal"
+        ]
+      ]
+    },
+    {
+      "key": "theme",
+      "label": "Dial theme",
+      "type": "choice",
+      "default": "g05_hybrid",
+      "options": [
+        [
+          "g05_hybrid",
+          "G05 Hybrid"
+        ],
+        [
+          "m_sport",
+          "M Sport 330"
+        ],
+        [
+          "electric",
+          "eDrive Cyan"
+        ]
+      ]
+    },
+    {
+      "key": "showDials",
+      "label": "Curved dials & needles",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "showSpeed",
+      "label": "Digital speed & gear",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "showConsumption",
+      "label": "Right panel (Consumption / BC)",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "rightWidget",
+      "label": "Right panel content",
+      "type": "choice",
+      "default": "bc",
+      "options": [
+        [
+          "bc",
+          "Consumption / BC"
+        ],
+        [
+          "vitals",
+          "B58 + PHEV + TPMS"
+        ],
+        [
+          "media",
+          "Media"
+        ]
+      ]
+    },
+    {
+      "key": "showAlerts",
+      "label": "Notifications & Turn card",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "mapHost",
+      "label": "Host CarPlay / Waze map",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "showMask",
+      "label": "Curved edge vignette mask",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "bottomStrip",
+      "label": "BMW bottom strip",
+      "type": "choice",
+      "default": "oem",
+      "options": [
+        [
+          "oem",
+          "Keep OEM strip (cutout)"
+        ],
+        [
+          "full",
+          "Full theme bottom"
+        ]
+      ]
+    },
+    {
+      "key": "lang",
+      "label": "Language",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "ro",
+          "Romana"
+        ],
+        [
+          "ru",
+          "Russkii"
+        ],
+        [
+          "en",
+          "English"
+        ]
+      ]
+    }
+  ]
+}

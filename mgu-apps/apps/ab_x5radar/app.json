@@ -1,0 +1,527 @@
+{
+  "id": "ab_x5radar",
+  "title": "X5 Radar",
+  "description": "Offline & Tailscale-synced speed camera alerts for Moldova, Romania, Bulgaria and Greece on BMW HUD, instrument cluster and central screen. Read only, zero native audio daemons.",
+  "version": "0.3.14",
+  "vendor": "custom",
+  "loggingId": "OAR5",
+  "iconGlyph": "camera",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": true,
+  "signals": {
+    "de.bmw.infotainment.navigation.positioning.Positioning": {
+      "_instances": "Main_Instance",
+      "currentLocation": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "VehicleCondition": "s"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "connect",
+        "disconnect"
+      ],
+      "_optional": "native BMW audio chime alerts"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": "OapGenericOverlay",
+      "_methods": [
+        "playFile"
+      ],
+      "_optional": "native BMW audio chime alerts"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "X5 Radar",
+      "buttons": [
+        [
+          "BTN_POWER",
+          "App: ON"
+        ],
+        [
+          "BTN_HUD",
+          "HUD: ON"
+        ],
+        [
+          "BTN_KOMBI",
+          "KOMBI: ON"
+        ],
+        [
+          "BTN_TEST",
+          "Test HUD/Bord"
+        ],
+        [
+          "BTN_ADD",
+          "+ Camera here"
+        ],
+        [
+          "BTN_MUTE",
+          "Mute camera"
+        ],
+        [
+          "BTN_POS",
+          "Position HUD/Bord"
+        ],
+        [
+          "BTN_SYNC",
+          "Update DB"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "appPower",
+      "label": "App (total stop)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (stopped)"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hudAll",
+      "label": "All HUD alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "kombiAll",
+      "label": "All KOMBI alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "service",
+      "label": "Radar service",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (paused)"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hud",
+      "label": "HUD alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hudPos",
+      "label": "HUD radar position",
+      "type": "choice",
+      "default": "bottom_right",
+      "options": [
+        [
+          "bottom_right",
+          "Bottom right (next to speed)"
+        ],
+        [
+          "bottom_left",
+          "Bottom left"
+        ],
+        [
+          "top_center",
+          "Top center"
+        ],
+        [
+          "mid_center",
+          "Middle center"
+        ],
+        [
+          "top_right",
+          "Top right"
+        ],
+        [
+          "top_left",
+          "Top left"
+        ]
+      ]
+    },
+    {
+      "key": "hudScale",
+      "label": "HUD scale",
+      "type": "number",
+      "unit": "%",
+      "default": 85,
+      "markDefault": true,
+      "steps": [
+        65,
+        75,
+        85,
+        95,
+        100
+      ]
+    },
+    {
+      "key": "cluster",
+      "label": "Instrument cluster (KOMBI)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "clusterPos",
+      "label": "KOMBI radar position",
+      "type": "choice",
+      "default": "next_native",
+      "options": [
+        [
+          "next_native",
+          "Next to native sign (BMW)"
+        ],
+        [
+          "center_top",
+          "Top center"
+        ],
+        [
+          "right_top",
+          "Top right"
+        ],
+        [
+          "left_top",
+          "Top left"
+        ],
+        [
+          "center_low",
+          "Bottom center"
+        ],
+        [
+          "right_low",
+          "Bottom right"
+        ],
+        [
+          "left_low",
+          "Bottom left"
+        ]
+      ]
+    },
+    {
+      "key": "warnDist",
+      "label": "Warning distance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (speed-aware)"
+        ],
+        [
+          "300",
+          "300 m"
+        ],
+        [
+          "500",
+          "500 m"
+        ],
+        [
+          "800",
+          "800 m"
+        ]
+      ]
+    },
+    {
+      "key": "overspeed",
+      "label": "Red alert over limit",
+      "type": "number",
+      "unit": "km/h",
+      "default": 10,
+      "markDefault": true,
+      "steps": [
+        0,
+        5,
+        10,
+        15,
+        20
+      ]
+    },
+    {
+      "key": "mobile",
+      "label": "Mobile radar alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "redlight",
+      "label": "Red light / Stop line",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "onlyOverspeed",
+      "label": "Show only when speeding",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Always ahead"
+        ],
+        [
+          "on",
+          "Only if over limit"
+        ]
+      ]
+    },
+    {
+      "key": "sound",
+      "label": "Audio chime (BMW)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "overspeed",
+          "Only when speeding"
+        ],
+        [
+          "all",
+          "Every camera alert"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "mdLimits",
+      "label": "Permanent road speed limit",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "hud_only",
+          "Permanent (HUD only)"
+        ],
+        [
+          "on",
+          "Permanent (HUD + KOMBI)"
+        ],
+        [
+          "moving",
+          "Only moving (>=5 km/h)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "limitHudPos",
+      "label": "Speed limit HUD position",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as radar"
+        ],
+        [
+          "bottom_right",
+          "Bottom right (next to speed)"
+        ],
+        [
+          "bottom_left",
+          "Bottom left"
+        ],
+        [
+          "top_left",
+          "Top left"
+        ],
+        [
+          "top_right",
+          "Top right"
+        ],
+        [
+          "top_center",
+          "Top center"
+        ]
+      ]
+    },
+    {
+      "key": "limitClusterPos",
+      "label": "Speed limit KOMBI position",
+      "type": "choice",
+      "default": "same",
+      "options": [
+        [
+          "same",
+          "Same as radar"
+        ],
+        [
+          "next_native",
+          "Next to native sign (BMW)"
+        ],
+        [
+          "center_top",
+          "Top center"
+        ],
+        [
+          "right_top",
+          "Top right"
+        ],
+        [
+          "left_top",
+          "Top left"
+        ],
+        [
+          "center_low",
+          "Bottom center"
+        ],
+        [
+          "right_low",
+          "Bottom right"
+        ],
+        [
+          "left_low",
+          "Bottom left"
+        ]
+      ]
+    },
+    {
+      "key": "lang",
+      "label": "Language",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (BMW)"
+        ],
+        [
+          "ro",
+          "Romana"
+        ],
+        [
+          "ru",
+          "Russkii (RU)"
+        ],
+        [
+          "en",
+          "English"
+        ]
+      ]
+    },
+    {
+      "key": "theme",
+      "label": "Colour theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "options": [
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "m_tricolour",
+          "M Tricolour"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ],
+        [
+          "amber",
+          "Night Amber"
+        ]
+      ]
+    }
+  ]
+}

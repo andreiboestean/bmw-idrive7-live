@@ -1,0 +1,537 @@
+{
+  "id": "ab_x5sim",
+  "title": "X5 Sim",
+  "description": "X5 Sim - side-by-side HMI/design test build of X5 Live (manual start only, telemetry off by default). Unified read-only PHEV telemetry, B58/TPMS/12V alerts, MD/RO/BG/GR speed camera & road-limit HUD/KOMBI alerts, Briefing and Borders over Tailscale.",
+  "version": "0.4.10",
+  "vendor": "custom",
+  "loggingId": "OAXS",
+  "iconGlyph": "X5",
+  "mguHmi": [
+    "ID7"
+  ],
+  "autostart": false,
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs",
+      "statusBattery2": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+      "statusChargeOfBatteryHybrid": "rs",
+      "statusBatteryTemperature": "rs"
+    },
+    "de.bmw.infotainment.lsc.LSCDataSink": {
+      "statusCharging": "s",
+      "statusHighVoltageStorage": "s",
+      "positionWindowRegulatorDRD": "s",
+      "positionWindowRegulatorPSD": "s",
+      "positionWindowRegulatorDRDR": "s",
+      "positionWindowRegulatorPSDR": "s",
+      "positionSHD": "s"
+    },
+    "de.bmw.body.DoorsWindowsRoofMirrors": {
+      "CentralLockingSystemAndPanelStatus": "s"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "VehicleCondition": "s"
+    },
+    "de.bmw.infotainment.KombiInterface_2": {
+      "cbsDataServiceList": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "statusTyrePressure": "rs"
+    },
+    "de.bmw.infotainment.navigation.positioning.Positioning": {
+      "_instances": "Main_Instance",
+      "currentLocation": "rs"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel, range and mileage",
+      "statusRangeTankStatus": "rs",
+      "displayRangeElectricVehicle": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": [
+        "connect",
+        "disconnect"
+      ],
+      "_optional": "native BMW audio chime alerts"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_instances": "OapGenericOverlay",
+      "_methods": [
+        "playFile"
+      ],
+      "_optional": "native BMW audio chime alerts"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "X5 Live",
+      "buttons": [
+        [
+          "BTN_POWER",
+          "App: ON"
+        ],
+        [
+          "BTN_HUD",
+          "HUD: ON"
+        ],
+        [
+          "BTN_KOMBI",
+          "KOMBI: ON"
+        ],
+        [
+          "BTN_SEND",
+          "Send / Refresh"
+        ],
+        [
+          "BTN_TAB",
+          "Next tab"
+        ],
+        [
+          "BTN_MUTE",
+          "Mute camera"
+        ],
+        [
+          "BTN_LOGS",
+          "Send logs"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "appPower",
+      "label": "App (total stop)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (stopped)"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hudAll",
+      "label": "All HUD alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "kombiAll",
+      "label": "All KOMBI alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "sending",
+      "label": "Portal telemetry",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "location",
+      "label": "Send location",
+      "type": "choice",
+      "default": "park",
+      "options": [
+        [
+          "park",
+          "At park only"
+        ],
+        [
+          "on",
+          "Always"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "interval",
+      "label": "Send while driving every",
+      "type": "number",
+      "unit": "min",
+      "default": 2,
+      "markDefault": true,
+      "steps": [
+        1,
+        2,
+        5,
+        10
+      ]
+    },
+    {
+      "key": "parkAfter",
+      "label": "Parked after standing still",
+      "type": "number",
+      "unit": "s",
+      "default": 60,
+      "markDefault": true,
+      "steps": [
+        30,
+        60,
+        120
+      ]
+    },
+    {
+      "key": "hudB58",
+      "label": "B58 cold engine alert",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On (<75 C)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hudTpms",
+      "label": "Smart TPMS & 12V alert",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On (-0.25 bar)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "clusterAlertPos",
+      "label": "B58/TPMS on KOMBI",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off (HUD only)"
+        ],
+        [
+          "center_low",
+          "On (KOMBI + HUD)"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "radarService",
+      "label": "Radar alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off (paused)"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "hud",
+      "label": "Radar on HUD",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "cluster",
+      "label": "Radar on KOMBI",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "mdLimits",
+      "label": "Permanent road speed limit",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "hud_only",
+          "Permanent (HUD only)"
+        ],
+        [
+          "on",
+          "Permanent (HUD + KOMBI)"
+        ],
+        [
+          "moving",
+          "Only moving (>=5 km/h)"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "warnDist",
+      "label": "Radar warning distance",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (speed-aware)"
+        ],
+        [
+          "300",
+          "300 m"
+        ],
+        [
+          "500",
+          "500 m"
+        ],
+        [
+          "800",
+          "800 m"
+        ]
+      ]
+    },
+    {
+      "key": "overspeed",
+      "label": "Red alert over limit",
+      "type": "number",
+      "unit": "km/h",
+      "default": 10,
+      "markDefault": true,
+      "steps": [
+        0,
+        5,
+        10,
+        15,
+        20
+      ]
+    },
+    {
+      "key": "mobile",
+      "label": "Mobile radar alerts",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "redlight",
+      "label": "Red light / Stop line",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "onlyOverspeed",
+      "label": "Show radar only when speeding",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Always ahead"
+        ],
+        [
+          "on",
+          "Only if over limit"
+        ]
+      ]
+    },
+    {
+      "key": "sound",
+      "label": "Audio chime (BMW)",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "overspeed",
+          "Only when speeding"
+        ],
+        [
+          "all",
+          "Every camera alert"
+        ]
+      ]
+    },
+    {
+      "key": "lang",
+      "label": "Language",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto (BMW)"
+        ],
+        [
+          "ro",
+          "Romana"
+        ],
+        [
+          "ru",
+          "Russkii (RU)"
+        ],
+        [
+          "en",
+          "English"
+        ]
+      ]
+    },
+    {
+      "key": "autoCard",
+      "label": "Live card follows the situation",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "reset": 1
+    },
+    {
+      "key": "theme",
+      "label": "Colour theme",
+      "type": "choice",
+      "default": "m_tricolour",
+      "options": [
+        [
+          "m_tricolour",
+          "M Tricolour"
+        ],
+        [
+          "m_red",
+          "M Red"
+        ],
+        [
+          "ice",
+          "Ice White"
+        ],
+        [
+          "amber",
+          "Night Amber"
+        ]
+      ]
+    }
+  ]
+}

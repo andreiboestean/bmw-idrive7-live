@@ -1,0 +1,38 @@
+# Isolated Car-Only Telemetry Ingest (Tailscale :8091)
+# Exposes strictly 4 minimal endpoints; everything else returns 404.
+# Portal enforces Authorization: Bearer <CAR_STATE_TOKEN> using timingSafeEqual.
+:8091 {
+	@car_post {
+		method POST
+		path /api/car/state /api/car/logs
+	}
+	handle @car_post {
+		request_body {
+			max_size 512KB
+		}
+		reverse_proxy bmw-portal:3000
+	}
+
+	@car_radar {
+		method GET POST
+		path /api/car/radar
+	}
+	handle @car_radar {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy bmw-portal:3000
+	}
+
+	@car_info {
+		method GET
+		path /api/car/info
+	}
+	handle @car_info {
+		reverse_proxy bmw-portal:3000
+	}
+
+	handle {
+		respond 404
+	}
+}

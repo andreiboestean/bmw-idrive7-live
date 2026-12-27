@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BMW X5 G05 — 1:1 Cockpit &amp; KOMBI Map Studio</title>
+<style>
+  :root {
+    --bg: #030508;
+    --surface: #0b0e14;
+    --border: rgba(255, 255, 255, 0.09);
+    --blue: #38BDF8;
+    --darkblue: #16588e;
+    --red: #EF4444;
+    --bmw-red: #D93829;
+    --amber: #FF9E3D;
+    --text: #f3f6fb;
+    --dim: #8b95a5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: radial-gradient(ellipse at 50% 0%, #101624 0%, #05070c 52%, #020306 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== ULTRA-SLIM TOP BAR ===== */
+  .topbar {
+    max-width: 1720px;
+    margin: 0 auto;
+    height: 48px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  .m-stripes { display: flex; gap: 2px; transform: skewX(-16deg); }
+  .m-stripes span { width: 4px; height: 15px; border-radius: 1px; display: block; }
+  .brand-sub { color: var(--dim); font-weight: 500; font-size: 12px; letter-spacing: 0; }
+
+  .top-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pill-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(11, 14, 20, 0.92);
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .pill-btn {
+    background: transparent;
+    color: var(--dim);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s cubic-bezier(.32, .72, 0, 1);
+    white-space: nowrap;
+  }
+  .pill-btn:hover { color: var(--text); }
+  .pill-btn.active {
+    background: linear-gradient(180deg, #0f2c4d 0%, #0a1d35 100%);
+    color: #38BDF8;
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+  }
+  .pill-btn.view-active {
+    background: rgba(255, 255, 255, 0.11);
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .live-pill {
+    font-size: 11px;
+    color: var(--dim);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 8px #22C55E; }
+  .sim-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20, 26, 38, 0.92);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s cubic-bezier(.32, .72, 0, 1);
+    white-space: nowrap;
+  }
+  .sim-toggle:hover, .sim-toggle.open {
+    border-color: var(--blue);
+    color: #fff;
+    background: #10243d;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+  }
+
+  /* When Simulare panel is open, dock it cleanly on the right WITHOUT darkening or blocking the screens! */
+  body.drawer-open .topbar,
+  body.drawer-open .cockpit {
+    margin-right: 368px;
+    transition: margin-right .22s cubic-bezier(.32, .72, 0, 1);
+  }
+  .topbar, .cockpit {
+    transition: margin-right .22s cubic-bezier(.32, .72, 0, 1);
+  }
+  .cockpit {
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 0 16px 18px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* View Modes (A4): Cockpit / Focus KOMBI / Focus CID */
+  body.view-kombi .windshield-frame,
+  body.view-kombi .dash-brow,
+  body.view-kombi .col-cid { display: none; }
+  body.view-kombi .dash-deck {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+    border-top: 1px solid rgba(255,255,255,0.09);
+    padding: 16px 20px 18px;
+    max-width: 1580px;
+    margin: 4px auto 0;
+    width: 100%;
+  }
+  body.view-cid .windshield-frame,
+  body.view-cid .dash-brow,
+  body.view-cid .col-kombi { display: none; }
+  body.view-cid .dash-deck {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+    border-top: 1px solid rgba(255,255,255,0.09);
+    padding: 16px 20px 18px;
+    max-width: 1480px;
+    margin: 4px auto 0;
+    width: 100%;
+  }
+
+  /* 1. UPPER ZONE: PANORAMIC WINDSHIELD WITH 2:1 BMW HEAD-UP DISPLAY (17.8 x 8.9 cm) */
+  .windshield-frame {
+    position: relative;
+    width: 100%;
+    height: clamp(220px, 32vh, 340px);
+    border-radius: 26px 26px 8px 8px;
+    overflow: hidden;
+    background: #060911;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-bottom: 0;
+    box-shadow:
+      inset 0 28px 46px rgba(0, 0, 0, 0.72),
+      inset 32px 0 54px rgba(0, 0, 0, 0.65),
+      inset -32px 0 54px rgba(0, 0, 0, 0.65),
+      0 12px 36px rgba(0, 0, 0, 0.65);
+  }
+  .windshield-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+    transition: filter .35s ease;
+    user-select: none;
+    pointer-events: none;
+  }
+  .windshield-frame.bg-night .windshield-photo { filter: brightness(0.76) contrast(1.08) saturate(0.95); }
+  .windshield-frame.bg-day .windshield-photo { filter: brightness(1.38) contrast(0.94) saturate(1.08); }
+  .windshield-glass {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(2,4,9,0.58) 0%, rgba(2,4,9,0.06) 24%, rgba(2,4,9,0.04) 72%, rgba(4,6,11,0.92) 100%);
+  }
+  .zone-badge {
+    position: absolute;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.88);
+    background: rgba(5, 8, 15, 0.58);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+  .zone-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .windshield-badge { top: 12px; left: 16px; }
+  .windshield-mode-tag { top: 12px; right: 16px; color: rgba(203, 213, 225, 0.72); }
+
+  /* Real BMW X5 G05 HUD optical projection window: 7.0 x 3.5 in (17.8 x 8.9 cm = 2:1) */
+  .hud-projection {
+    position: absolute;
+    left: 26.5%;
+    bottom: 9%;
+    transform: translateX(-50%);
+    width: clamp(230px, 22%, 350px);
+    aspect-ratio: 2 / 1;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 5px;
+    background: radial-gradient(ellipse at 50% 55%, rgba(160, 195, 255, 0.045) 0%, rgba(160, 195, 255, 0.02) 72%, rgba(160, 195, 255, 0.01) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 18px rgba(0, 0, 0, 0.25);
+  }
+  .windshield-frame.bg-day .hud-projection {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.06) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 14px rgba(0, 0, 0, 0.18);
+  }
+  .hud-projection canvas,
+  .hud-projection img {
+    position: absolute;
+    left: -15.4362%;
+    top: -33.5570%;
+    width: 134.2282%;
+    height: 161.0738%;
+    display: block;
+    object-fit: fill;
+    opacity: 0.94;
+    filter: drop-shadow(0 0 5px rgba(255, 168, 76, 0.34));
+  }
+  .windshield-frame.bg-day .hud-projection canvas,
+  .windshield-frame.bg-day .hud-projection img {
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.45));
+  }
+
+  .dash-brow {
+    position: relative;
+    height: 20px;
+    background: linear-gradient(180deg, #1b202b 0%, #10141c 38%, #07090e 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.75);
+  }
+  .dash-speaker {
+    width: 180px;
+    height: 8px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1.5px) 0 0 / 6px 4px;
+    opacity: 0.55;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* 2. LOWER ZONE: REAL G05 DUAL-SCREEN DASHBOARD */
+  .dash-deck {
+    background: linear-gradient(180deg, #0b0e15 0%, #07090f 65%, #05070b 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 0;
+    border-radius: 0 0 24px 24px;
+    padding: 14px 16px 14px;
+    display: grid;
+    grid-template-columns: 1.04fr 0.96fr;
+    gap: 18px;
+    align-items: stretch;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+  .display-column { display: flex; flex-direction: column; min-width: 0; }
+  .display-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .display-header .label-left { display: flex; align-items: center; gap: 7px; color: #cbd5e1; }
+  .display-header .tag-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .display-header .tag-meta { font-weight: 600; color: #64748b; letter-spacing: 0.04em; }
+
+  /* --- LEFT: KOMBI DIGITAL CLUSTER BINNACLE --- */
+  .kombi-binnacle {
+    position: relative;
+    background: linear-gradient(180deg, #171c26 0%, #090c12 18%, #04060a 100%);
+    border-radius: 26px 26px 14px 14px;
+    padding: 10px 10px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 12px 24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+  }
+  .kombi-box.drop-hover { box-shadow: 0 0 0 2px #38BDF8, inset 0 0 36px rgba(56,189,248,0.28); }
+  .kombi-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1920 / 720;
+    background: #020408;
+    border-radius: 16px 16px 8px 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .screen-cv { width: 100%; height: 100%; display: block; }
+  .overlay-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+
+  .steering-cue {
+    height: 20px;
+    margin: 7px auto 0;
+    width: 66%;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    border-top: 8px solid #161b24;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.10), 0 -2px 10px rgba(0, 0, 0, 0.65);
+    position: relative;
+  }
+  .steering-cue::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(239, 68, 68, 0.65);
+  }
+
+  /* Compact slim KOMBI map & dial bar (always 1-click under KOMBI) */
+  .kombi-focus-bar {
+    display: flex;
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: rgba(12, 16, 24, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .kombi-focus-bar .ctrl-btn { min-height: 27px; padding: 3px 9px; font-size: 11px; }
+  .kombi-focus-only { display: none; }
+  body.view-kombi .kombi-focus-only { display: flex; }
+
+  /* --- RIGHT: EXACT 1:1 BMW iDRIVE 7 12.3" CID TOUCHSCREEN (1920x720 = 8:3) --- */
+  .cid-bezel {
+    position: relative;
+    background: linear-gradient(180deg, #12151d 0%, #07090d 100%);
+    border-radius: 14px 14px 10px 10px;
+    padding: 8px 8px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 32px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: center;
+  }
+  .cid-frame {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    background: #04060a;
+    border: 1px solid #1a202c;
+    border-radius: 7px;
+    overflow: hidden;
+    aspect-ratio: 1920 / 720;
+    position: relative;
+  }
+
+  /* ONE UNIFIED BMW iDrive 7 TOP HEADER (exact match to real X5 G05 photo!) */
+  .cid-top-oem {
+    height: 11.4%;
+    min-height: 28px;
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, #16181f 0%, #0a0c11 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 0 1.4cqw 0 0;
+    color: #f4f7fb;
+  }
+  .cid-home-slot {
+    width: 6.45%; /* exact 124/1920 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .cid-home-slot:hover { background: rgba(255,255,255,0.07); }
+  .cid-home-slot::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: rgba(255,255,255,0.32);
+    border-radius: 2px;
+  }
+  .cid-home-slot svg { width: 1.55cqw; height: 1.55cqw; min-width: 14px; min-height: 14px; fill: #d9463e; }
+
+  .cid-header-main {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    gap: 0.3cqw;
+    min-width: 0;
+    padding-left: 0.6cqw;
+  }
+  .cid-title {
+    display: flex;
+    align-items: center;
+    font-size: 1.38cqw;
+    font-weight: 500;
+    color: #e2e8f0;
+    padding-right: 1.2cqw;
+    white-space: nowrap;
+  }
+  .cid-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 0.15cqw;
+    overflow: hidden;
+  }
+  .cid-tab {
+    background: transparent;
+    border: 0;
+    border-bottom: 2.5px solid transparent;
+    color: #9aa4b4;
+    font-size: 1.02cqw;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0 1.05cqw;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    transition: color .14s ease, border-color .14s ease, background .14s ease;
+  }
+  .cid-tab:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
+  .cid-tab.active {
+    color: #ffffff;
+    border-bottom-color: var(--bmw-red);
+    background: linear-gradient(180deg, rgba(217,56,41,0.03) 0%, rgba(217,56,41,0.14) 100%);
+  }
+  .cid-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.6cqw;
+    font-size: 0.92cqw;
+    font-weight: 700;
+    color: #d97706;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .cid-top-right {
+    display: flex;
+    align-items: center;
+    gap: 1.0cqw;
+    color: #b75a4b;
+    font-size: 1.15cqw;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .cid-status-icons { display: flex; align-items: center; gap: 0.85cqw; opacity: 0.85; }
+  .cid-status-icons svg { width: 1.2cqw; height: 1.2cqw; min-width: 11px; min-height: 11px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+  .cid-mid { flex: 1 1 auto; min-height: 0; display: flex; position: relative; background: #05070B; }
+  .cid-left-edge {
+    width: 6.45%; /* exact 124/1920 back strip */
+    background: #04060a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #d1d5db;
+    font-size: 1.7cqw;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cid-left-edge:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .cid-canvas-wrap {
+    flex: 1;
+    position: relative;
+    cursor: pointer;
+    background: #05070B;
+    overflow: hidden;
+  }
+  .cid-img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+  }
+  /* When BMW Live renders with rec.chrome={}, y=0..42 is an unused top gap; crop cleanly so page fills 1:1 like real display.js! */
+  .cid-canvas-wrap.crop-chrome-gap .cid-img {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: -8.78%;     /* -42 / 478 */
+    height: 108.78%; /* 520 / 478 */
+    object-fit: fill;
+  }
+  .cid-canvas-wrap.sheet-open .cid-img {
+    position: static;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  /* Exact slim 48px OEM bottom bar (ONLY the 3 real buttons shown in the car) */
+  .cid-bottom-oem {
+    height: 6.7%;
+    min-height: 24px;
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%), #04060a;
+    border-top: 1px solid rgba(255,255,255,0.14);
+    display: flex;
+    padding-left: 6.45%;
+  }
+  .cid-bottom-oem button {
+    flex: 1 1 0;
+    min-height: 24px;
+    background: transparent;
+    border: 0;
+    color: #9ca3af;
+    font-size: 0.94cqw;
+    font-weight: 500;
+    text-transform: uppercase;
+    cursor: pointer;
+    outline: none;
+    transition: background .12s ease, color .12s ease;
+    letter-spacing: 0.04em;
+  }
+  .cid-bottom-oem button:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .cid-bottom-oem button.off { color: #d97706; }
+  .cid-bottom-oem button.rotary-focus {
+    box-shadow: inset 0 0 0 2px #38BDF8;
+    background: rgba(56,189,248,0.10);
+    color: #fff;
+  }
+
+  .cid-trim-bar {
+    height: 6px;
+    margin: 7px 4px 0;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #94a3b8 0%, #475569 55%, #1e293b 100%);
+    opacity: 0.72;
+  }
+  .cid-ambient-line {
+    height: 2px;
+    margin: 4px 12px 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(239,68,68,0.15) 0%, rgba(239,68,68,0.85) 50%, rgba(239,68,68,0.15) 100%);
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+  }
+
+  .settings-drawer {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 11, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 14px;
+    overflow: auto;
+    display: none;
+    z-index: 20;
+  }
+  .settings-drawer.open { display: block; }
+  .s-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 12px; gap: 10px; }
+  .s-row select { min-width: 190px; }
+  .s-sec { margin: 12px 0 4px; color: #8C96A3; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .s-sec:first-of-type { margin-top: 2px; }
+  .s-open { background: #141a24; color: #f4f7fb; border: 1px solid #2a3447; border-radius: 6px; padding: 4px 9px; font-size: 11px; cursor: pointer; }
+
+  /* ===== DOCKABLE NON-DIMMING SIMULATION & CALIBRATION PANEL ===== */
+  .drawer-backdrop { display: none; }
+  .sim-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(368px, 92vw);
+    background: rgba(10, 13, 20, 0.97);
+    border-left: 1px solid rgba(56, 189, 248, 0.24);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+    transform: translateX(100%);
+    transition: transform .22s cubic-bezier(.32, .72, 0, 1);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  .sim-drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-head h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #e2e8f0; }
+  .drawer-close {
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .drawer-close:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sec-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.ctrl-btn {
+    min-height: 32px;
+    background: #131924;
+    color: #e2e8f0;
+    border: 1px solid #263144;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+  button.ctrl-btn:hover { border-color: var(--blue); background: #182334; color: #fff; }
+  button.ctrl-btn.active { background: var(--darkblue); border-color: var(--blue); color: #fff; }
+  button.ctrl-btn.sport.active { background: #7f1d1d; border-color: var(--red); }
+
+  .ctrl { display: flex; flex-direction: column; gap: 9px; font-size: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row label { color: var(--dim); min-width: 98px; font-size: 11px; }
+  .row input[type=range] { flex: 1; accent-color: var(--blue); }
+  .row span.val { min-width: 50px; text-align: right; font-weight: 700; color: var(--blue); font-size: 11px; }
+  select {
+    background: #131924;
+    color: #f4f7fb;
+    border: 1px solid #263144;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .cal-toast { font-size: 11px; color: #34D399; margin-left: 6px; }
+
+  @media (max-width: 1100px) {
+    body.drawer-open .topbar,
+    body.drawer-open .cockpit { margin-right: 0; }
+    .dash-deck { grid-template-columns: 1fr; gap: 16px; }
+    .hud-projection { left: 50%; width: clamp(250px, 58%, 380px); }
+    .live-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="m-stripes">
+      <span style="background:#38BDF8"></span>
+      <span style="background:#1D4ED8"></span>
+      <span style="background:#EF4444"></span>
+    </div>
+    <span>BMW X5 G05</span>
+    <span class="brand-sub">xDrive45e</span>
+  </div>
+
+  <div class="top-center">
+    <div class="pill-group" role="tablist" aria-label="Aplicație MGU">
+      <button id="appTabLive" class="pill-btn active" onclick="switchApp('ab_x5live')">BMW Live</button>
+      <button id="appTabCluster" class="pill-btn" onclick="switchApp('ab_x5cluster')">KombiCluster</button>
+    </div>
+    <div class="pill-group" role="tablist" aria-label="Mod vizualizare">
+      <button id="viewCockpit" class="pill-btn view-active" onclick="setViewMode('cockpit')">Cockpit</button>
+      <button id="viewKombi" class="pill-btn" onclick="setViewMode('kombi')">Focus KOMBI</button>
+      <button id="viewCid" class="pill-btn" onclick="setViewMode('cid')">Focus CID</button>
+    </div>
+    <div class="pill-group" role="tablist" aria-label="CarPlay Zi / Noapte" title="Sincronizat cu CarPlay Auto (HUD + Hartă KOMBI + CID)">
+      <button id="apAuto" class="pill-btn ap-btn view-active" data-ap="auto" onclick="setAppearance('auto')">Auto</button>
+      <button id="apDay" class="pill-btn ap-btn" data-ap="day" onclick="setAppearance('day')">Zi</button>
+      <button id="apNight" class="pill-btn ap-btn" data-ap="night" onclick="setAppearance('night')">Noapte</button>
+    </div>
+  </div>
+
+  <div class="top-right">
+    <div class="live-pill">
+      <span class="live-dot"></span>
+      <span id="liveSummary">52 km/h · ELECTRIC</span>
+    </div>
+    <button id="simToggleBtn" class="sim-toggle" onclick="toggleSimDrawer()" aria-expanded="false">
+      Simulare
+    </button>
+  </div>
+</header>
+
+<main class="cockpit">
+  <!-- 1. PARBRIZ + HEAD-UP DISPLAY (exact 2:1, 17.8 x 8.9 cm) -->
+  <section id="windshieldFrame" class="windshield-frame bg-night" aria-label="Parbriz Head-Up Display">
+    <img class="windshield-photo" src="/assets/hud_windshield.jpg" alt="Vedere prin parbriz BMW X5" />
+    <div class="windshield-glass"></div>
+    <div class="zone-badge windshield-badge">
+      <span class="dot"></span>
+      <span>HEAD-UP DISPLAY · PARBRIZ</span>
+    </div>
+    <div class="zone-badge windshield-mode-tag" id="hudTag">SEARĂ · 17.8×8.9 cm (2:1)</div>
+
+    <div id="hudBox" class="hud-projection">
+      <canvas id="hudCv" class="screen-cv" width="800" height="480"></canvas>
+      <img id="hudOverlay" class="overlay-img" src="/frame/hud.png" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'" />
+    </div>
+  </section>
+
+  <div class="dash-brow" aria-hidden="true"><div class="dash-speaker"></div></div>
+
+  <!-- 2. PLANȘA DE BORD G05: KOMBI STÂNGA + ECRAN TOUCH CID DREAPTA -->
+  <section class="dash-deck">
+    <!-- STÂNGA: KOMBI (1920x720) -->
+    <div class="display-column col-kombi">
+      <div class="display-header">
+        <span class="label-left">
+          <span class="tag-dot" style="background:#38BDF8; box-shadow:0 0 8px #38BDF8"></span>
+          KOMBI · BORD DIGITAL
+        </span>
+        <span class="tag-meta" id="kombiTag">ELECTRIC · 1920×720</span>
+      </div>
+      <div class="kombi-binnacle">
+        <div id="kombiDropZone" class="kombi-box">
+          <canvas id="kombiCv" class="screen-cv" width="1920" height="720"></canvas>
+          <img id="kombiOverlay" class="overlay-img" src="/frame/kombi.png" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'" />
+        </div>
+        <div class="steering-cue" title="Volan BMW (poziție șofer)"></div>
+      </div>
+
+      <!-- Slim 1-click KOMBI map bar (always visible so Waze / Apple / Google / CarPlay appear instantly!) -->
+      <div class="kombi-focus-bar">
+        <div class="chip-row">
+          <button class="ctrl-btn map-style-btn" data-style="off" onclick="setMapStyle('off')">OEM Standard</button>
+          <button class="ctrl-btn map-style-btn active" data-style="waze" onclick="setMapStyle('waze')">Waze</button>
+          <button class="ctrl-btn map-style-btn" data-style="google_sat" onclick="setMapStyle('google_sat')">Google Satellite</button>
+          <button class="ctrl-btn map-style-btn" data-style="google" onclick="setMapStyle('google')">Google Maps</button>
+          <button class="ctrl-btn map-style-btn" data-style="bmw" onclick="setMapStyle('bmw')">BMW</button>
+          <button class="ctrl-btn" onclick="document.getElementById('carplayFile').click()">+ Apple / CarPlay</button>
+          <button class="ctrl-btn" id="qfResetMedia" style="display:none" onclick="clearCustomMapMedia()">Reset</button>
+        </div>
+        <div class="chip-row kombi-focus-only">
+          <button class="ctrl-btn" id="qfOem" onclick="setClusterSetting('dialStyle','oem_poly')">OEM Poligonal</button>
+          <button class="ctrl-btn" id="qfCustom" onclick="setClusterSetting('dialStyle','custom_m')">Custom M</button>
+          <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','bc')">Consum / BC</button>
+          <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','vitals')">B58 / TPMS</button>
+          <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','media')">Media</button>
+          <button class="ctrl-btn" id="qfCalBtn" onclick="toggleCalibrator()">Calibrator</button>
+          <button class="ctrl-btn" onclick="copyCalibratorExport()">Copiază GLSL</button>
+          <span id="calToastTop" class="cal-toast"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DREAPTA: ECRAN TOUCH CID 12.3" (1920x720 exact BMW iDrive 7!) -->
+    <div class="display-column col-cid">
+      <div class="display-header">
+        <span class="label-left">
+          <span class="tag-dot" style="background:#EF4444; box-shadow:0 0 8px #EF4444"></span>
+          ECRAN TOUCH · CID 12.3"
+        </span>
+        <span class="tag-meta" id="simAppName">BMW Live · 1920×720</span>
+      </div>
+      <div class="cid-bezel">
+        <div class="cid-frame">
+          <!-- UN SINGUR HEADER UNIFICAT BMW iDRIVE 7 (exact ca în poza reală din mașină!) -->
+          <div class="cid-top-oem">
+            <div class="cid-home-slot" onclick="sendTab(0)" title="Acasă">
+              <svg viewBox="0 0 24 24"><path d="M12 3.2L3 10.6V21h6.2v-6.2h5.6V21H21V10.6L12 3.2z"/></svg>
+            </div>
+            <div class="cid-header-main">
+              <div class="cid-title" id="cidTitle">BMW Live</div>
+              <div class="cid-tabs" id="cidTabs"></div>
+              <div class="cid-badge" id="cidBadge"></div>
+            </div>
+            <div class="cid-top-right">
+              <div class="cid-status-icons" aria-hidden="true">
+                <!-- Signal bars -->
+                <svg viewBox="0 0 20 20"><path d="M3 16v-3M7 16v-6M11 16v-9M15 16v-12"/></svg>
+                <!-- ConnectedDrive globe/car -->
+                <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c2.2 2 2.2 11 0 13"/></svg>
+                <!-- Speaker -->
+                <svg viewBox="0 0 20 20"><path d="M4 8h3.5L12 4.5v11L7.5 12H4z"/></svg>
+                <!-- Mic -->
+                <svg viewBox="0 0 20 20"><rect x="7.5" y="3.5" width="5" height="8" rx="2.5"/><path d="M5 10a5 5 0 0 0 10 0M10 15v2.5"/></svg>
+                <!-- Driver profile -->
+                <svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3"/><path d="M4.5 16.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/></svg>
+              </div>
+              <span id="cidClock">13:34</span>
+            </div>
+          </div>
+
+          <div class="cid-mid">
+            <div class="cid-left-edge" onclick="onBackArrow()" title="Înapoi">‹</div>
+            <div id="cidCanvasWrap" class="cid-canvas-wrap crop-chrome-gap" onclick="onCidClick(event)">
+              <img id="cidImg" class="cid-img" src="/frame/cid.png" alt="CID Touchscreen" />
+            </div>
+            <div id="settingsDrawer" class="settings-drawer"></div>
+          </div>
+
+          <!-- Exact cele 3 butoane reale ale barei de jos din mașină -->
+          <div class="cid-bottom-oem" id="cidBarLive">
+            <button id="btn_BTN_POWER" onclick="sendAction('BTN_POWER')">ПРИЛОЖЕНИЕ: ВКЛ</button>
+            <button id="btn_BTN_HUD" onclick="sendAction('BTN_HUD')">HUD: ВКЛ</button>
+            <button id="btn_BTN_KOMBI" onclick="sendAction('BTN_KOMBI')">ПРИБОРЫ: ВКЛ</button>
+          </div>
+          <div class="cid-bottom-oem" id="cidBarCluster" style="display:none">
+            <button id="cbtn_BTN_MODE" onclick="sendAction('BTN_MODE')">Режим</button>
+            <button id="cbtn_BTN_LOGS" onclick="sendAction('BTN_LOGS')">Отправить логи</button>
+            <button id="cbtn_BTN_THEME" onclick="sendAction('BTN_THEME')">Тема</button>
+          </div>
+        </div>
+        <div class="cid-trim-bar"></div>
+        <div class="cid-ambient-line"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== SLIDE-OVER SIMULATION & CALIBRATION DRAWER ===== -->
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="closeSimDrawer()"></div>
+<aside id="simDrawer" class="sim-drawer" aria-label="Controale simulare">
+  <div class="drawer-head">
+    <h2>Simulare &amp; Calibrare</h2>
+    <button class="drawer-close" onclick="closeSimDrawer()" title="Închide">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div>
+      <div class="sec-title">Limbă sistem iDrive</div>
+      <div class="chip-row">
+        <button class="ctrl-btn lang-btn active" data-lang="ru" onclick="setLang('ru')">RU (Русский)</button>
+        <button class="ctrl-btn lang-btn" data-lang="ro" onclick="setLang('ro')">RO (Română)</button>
+        <button class="ctrl-btn lang-btn" data-lang="en" onclick="setLang('en')">EN (English)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Scenarii rapide</div>
+      <div class="chip-grid">
+        <button class="ctrl-btn" onclick="applyPreset('electric_city')">Oraș EV (52 km/h)</button>
+        <button class="ctrl-btn" onclick="applyPreset('hybrid_highway')">Autostradă</button>
+        <button class="ctrl-btn" onclick="applyPreset('sport_b58')">Sport B58</button>
+        <button class="ctrl-btn" onclick="applyPreset('parked_charging')">Parcat / Încărcare</button>
+        <button class="ctrl-btn" onclick="applyPreset('radar_alert')">Alertă Radar</button>
+        <button class="ctrl-btn" onclick="patchSim({driveMode:'HYBRID', rpm:1400, oilC:42})">B58 Rece (42°C)</button>
+        <button class="ctrl-btn" onclick="patchSim({fl:1.7})">TPMS Scăzut (1.7)</button>
+        <button class="ctrl-btn" id="wheelHeatBtn" onclick="patchSim({wheelHeat:!store.getState().wheelHeat})">Volan încălzit: OFF</button>
+        <button class="ctrl-btn" onclick="applyPreset('comfort_cruise')">Comfort Cruise</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Mod condus &amp; Parbriz HUD</div>
+      <div class="chip-row" style="margin-bottom:8px">
+        <button class="ctrl-btn mode-btn active" data-mode="ELECTRIC" onclick="setMode('ELECTRIC')">ELECTRIC</button>
+        <button class="ctrl-btn mode-btn" data-mode="HYBRID" onclick="setMode('HYBRID')">HYBRID</button>
+        <button class="ctrl-btn mode-btn" data-mode="COMFORT" onclick="setMode('COMFORT')">COMFORT</button>
+        <button class="ctrl-btn mode-btn sport" data-mode="SPORT" onclick="setMode('SPORT')">SPORT</button>
+      </div>
+      <div class="chip-row">
+        <button class="ctrl-btn ap-btn active" data-ap="auto" onclick="setAppearance('auto')">CarPlay Auto</button>
+        <button class="ctrl-btn ap-btn" id="hudDayBtn" data-ap="day" onclick="setAppearance('day')">Zi</button>
+        <button class="ctrl-btn ap-btn" id="hudNightBtn" data-ap="night" onclick="setAppearance('night')">Noapte</button>
+        <button class="ctrl-btn" id="bcBtn" onclick="cycleBc()">BC: Din fabrică</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Semnale SOME/IP Live</div>
+      <div class="ctrl">
+        <div class="row"><label>Viteză (km/h)</label><input id="sl_speed" type="range" min="0" max="220" value="52" oninput="patchSim({speed:+this.value})"><span class="val" id="v_speed">52</span></div>
+        <div class="row"><label>Motor RPM</label><input id="sl_rpm" type="range" min="0" max="6500" step="50" value="0" oninput="patchSim({rpm:+this.value})"><span class="val" id="v_rpm">0</span></div>
+        <div class="row"><label>Baterie HV</label><input id="sl_soc" type="range" min="0" max="100" value="92" oninput="patchSim({soc:+this.value})"><span class="val" id="v_soc">92%</span></div>
+        <div class="row"><label>Ulei B58</label><input id="sl_oilC" type="range" min="20" max="125" value="88" oninput="patchSim({oilC:+this.value})"><span class="val" id="v_oilC">88°C</span></div>
+        <div class="row"><label>TPMS FL</label><input id="sl_fl" type="range" min="1.5" max="3.1" step="0.1" value="2.5" oninput="patchSim({fl:+this.value})"><span class="val" id="v_fl">2.5</span></div>
+        <div class="row"><label>Limită viteză</label><input id="sl_limit" type="range" min="30" max="130" step="10" value="50" oninput="patchSim({speedLimit:+this.value})"><span class="val" id="v_limit">50</span></div>
+        <div class="row"><label>ACC Set</label><input id="sl_acc" type="range" min="30" max="160" step="5" value="70" oninput="patchSim({accSetSpeed:+this.value})"><span class="val" id="v_acc">70</span></div>
+        <div class="row"><label>Nav distanță</label><input id="sl_navd" type="range" min="50" max="1500" step="50" value="800" oninput="patchSim({navDistM:+this.value})"><span class="val" id="v_navd">800m</span></div>
+        <div class="row">
+          <label>Nav / ADAS</label>
+          <select id="sel_turn" onchange="patchSim({navTurn:this.value, navExitBar:this.value==='exit'})">
+            <option value="right">Dreapta</option>
+            <option value="left">Stânga</option>
+            <option value="straight">Înainte</option>
+            <option value="exit">Ieșire autostradă</option>
+          </select>
+          <label style="min-width:auto; display:flex; align-items:center; gap:4px"><input id="chk_acc" type="checkbox" checked onchange="patchSim({accActive:this.checked, lkaActive:this.checked})"> ACC</label>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Sursă &amp; Stil Hartă KOMBI (CarPlay / Waze)</div>
+      <div class="chip-row" style="margin-bottom:8px">
+        <button class="ctrl-btn map-style-btn active" data-style="waze" onclick="setMapStyle('waze')">Waze</button>
+        <button class="ctrl-btn map-style-btn" data-style="google_sat" onclick="setMapStyle('google_sat')">Google Satellite</button>
+        <button class="ctrl-btn map-style-btn" data-style="google" onclick="setMapStyle('google')">Google Maps</button>
+        <button class="ctrl-btn map-style-btn" data-style="bmw" onclick="setMapStyle('bmw')">BMW Night</button>
+      </div>
+      <div class="chip-row" style="align-items:center">
+        <input id="carplayFile" type="file" accept="image/*,video/*" style="display:none" onchange="onCarplayFile(this.files && this.files[0])" />
+        <button class="ctrl-btn" onclick="document.getElementById('carplayFile').click()">Încarcă poză / video CarPlay</button>
+        <button class="ctrl-btn" id="resetMediaBtn" style="display:none" onclick="clearCustomMapMedia()">Reset hartă</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label for="simRouteSel">Traseu GPS</label>
+        <select id="simRouteSel" style="flex:1" onchange="selectSimRoute(this.value)">
+          <option value="demo_center">Demo Chișinău (0.9 km)</option>
+        </select>
+        <button class="ctrl-btn" style="min-height:28px;padding:3px 8px" onclick="BMW_KOMBI_RENDERER.resetRoute()" title="Repornește traseul">↺</button>
+      </div>
+      <div id="routeLiveInfo" style="font-size:11px; color:#7DD3FC; margin-top:4px"></div>
+      <div id="mapMediaStatus" style="font-size:11px; color:var(--dim); margin-top:6px">
+        Poți face și Drag &amp; Drop direct pe KOMBI (100% local în browser).
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Calibrator Mască Poligonală KOMBI</div>
+      <div class="ctrl">
+        <div class="chip-row">
+          <button class="ctrl-btn" id="calToggleBtn" onclick="toggleCalibrator()">Arată contur calibrare</button>
+          <button class="ctrl-btn" onclick="resetCalibrator()">Reset</button>
+        </div>
+        <div class="row"><label>Inset stânga/dr.</label><input id="cal_inset" type="range" min="-40" max="60" value="0" oninput="updateCal()"><span class="val" id="v_cal_inset">0 px</span></div>
+        <div class="row"><label>Margine sus</label><input id="cal_top" type="range" min="-30" max="40" value="0" oninput="updateCal()"><span class="val" id="v_cal_top">0 px</span></div>
+        <div class="row"><label>Margine jos</label><input id="cal_bot" type="range" min="-30" max="40" value="0" oninput="updateCal()"><span class="val" id="v_cal_bot">0 px</span></div>
+        <div class="row"><label>Feather (estompare)</label><input id="cal_feather" type="range" min="0" max="72" value="34" oninput="updateCal()"><span class="val" id="v_cal_feather">34 px</span></div>
+        <div class="chip-row" style="align-items:center">
+          <button class="ctrl-btn" onclick="copyCalibratorExport()">Copiază GLSL + JSON</button>
+          <span id="calToast" class="cal-toast"></span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Diagnostic / Avansat</div>
+      <div class="ctrl">
+        <div class="row">
+          <label for="kombiMap">Hartă BMW Live</label>
+          <select id="kombiMap" style="flex:1">
+            <option value="off">Standard</option>
+            <option value="under">Fullscreen · BC</option>
+            <option value="dynamic">AR Dynamic · 14 s</option>
+            <option value="preview">AR Preview</option>
+          </select>
+        </div>
+        <div class="chip-row">
+          <button class="ctrl-btn" onclick="closeSimDrawer(); toggleDevDrawer()">Panou Setări Dev</button>
+          <button class="ctrl-btn" onclick="sendAction('BTN_LOGS')">Trimite loguri</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script src="/core/tokens.js?v=4"></script>
+<script src="/core/signal_store.js?v=4"></script>
+<script src="/core/nav_engine.js?v=4"></script>
+<script src="/render_hud.js?v=4"></script>
+<script src="/render_kombi.js?v=23"></script>
+<script>
+const store = BMW_SIGNAL_STORE.createSignalStore();
+const bcModes = BMW_KOMBI_RENDERER.bcPages.map(page => page[0]);
+const bcLabels = BMW_KOMBI_RENDERER.bcPages.map(page => page[1]);
+let bcIdx = 0;
+let lastVer = { cidVer: 0, hudVer: 0, kombiVer: 0 };
+let settingsCache = {};
+let sheetOpen = false;
+let cidH = 520;
+let currentCidApp = 'ab_x5live';
+let currentLang = 'ru';
+let chromeTabsState = null;
+let clusterState = { active: false, dialStyle: 'oem_poly', mapHost: true, showMask: true, bottomOem: true, showSpeed: true, showConsumption: true };
+let calibrator = { show: false, insetX: 0, topY: 0, botY: 0, feather: 34 };
+let appearanceMode = 'auto'; // 'auto' (CarPlay automatic by local hour) | 'day' | 'night'
+function resolveAppearance(mode) {
+  if (mode === 'day' || mode === 'night') return mode;
+  const hr = new Date().getHours();
+  return (hr >= 7 && hr < 19) ? 'day' : 'night';
+}
+let mapMedia = { style: 'waze', appearance: resolveAppearance('auto'), customEl: null, objectUrl: null, label: '' };
+
+async function setAppearance(mode, silentApi) {
+  appearanceMode = (mode === 'day' || mode === 'night') ? mode : 'auto';
+  const eff = resolveAppearance(appearanceMode);
+  mapMedia.appearance = eff;
+  document.querySelectorAll('.pill-btn.ap-btn').forEach((b) => b.classList.toggle('view-active', b.dataset.ap === appearanceMode));
+  document.querySelectorAll('.ctrl-btn.ap-btn').forEach((b) => b.classList.toggle('active', b.dataset.ap === appearanceMode));
+  // Sync Windshield HUD (Day white / Night amber)
+  patchSim({ hudBackdrop: eff });
+  // Sync BMW Live CID native Day/Night look ('sun' / 'light' / 'dark')
+  if (!silentApi) {
+    const lookVal = appearanceMode === 'auto' ? 'sun' : (eff === 'day' ? 'light' : 'dark');
+    try {
+      await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ab_x5live', key: 'look', value: lookVal }) });
+      pollVersions();
+    } catch (e) { /* */ }
+  }
+}
+// Re-evaluate CarPlay Auto every minute in case sunset/sunrise crosses 19:00 / 07:00
+setInterval(() => {
+  if (appearanceMode === 'auto') {
+    const eff = resolveAppearance('auto');
+    if (eff !== mapMedia.appearance) setAppearance('auto');
+  }
+}, 60000);
+
+async function setMapStyle(style) {
+  if (style === 'off') {
+    document.querySelectorAll('.map-style-btn').forEach((b) => b.classList.toggle('active', b.dataset.style === 'off'));
+    if (kombiMap) { kombiMap.value = 'off'; updateMapPreview(); }
+    if (currentCidApp === 'ab_x5cluster') {
+      await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ab_x5cluster', key: 'mapHost', value: 'off' }) });
+      pollVersions();
+    }
+    return;
+  }
+  clearCustomMapMedia();
+  mapMedia.style = style || 'bmw';
+  document.querySelectorAll('.map-style-btn').forEach((b) => b.classList.toggle('active', b.dataset.style === mapMedia.style));
+  if (currentCidApp === 'ab_x5cluster') {
+    await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ab_x5cluster', key: 'mode', value: 'drive' }) });
+    await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ab_x5cluster', key: 'mapHost', value: 'on' }) });
+    pollVersions();
+  } else if (kombiMap) {
+    kombiMap.value = 'under';
+    updateMapPreview();
+  }
+}
+function clearCustomMapMedia() {
+  if (mapMedia.customEl && mapMedia.customEl.pause) { try { mapMedia.customEl.pause(); } catch (e) {} }
+  if (mapMedia.objectUrl) { try { URL.revokeObjectURL(mapMedia.objectUrl); } catch (e) {} }
+  mapMedia.customEl = null;
+  mapMedia.objectUrl = null;
+  mapMedia.label = '';
+  document.getElementById('resetMediaBtn').style.display = 'none';
+  document.getElementById('qfResetMedia').style.display = 'none';
+  document.getElementById('mapMediaStatus').textContent = 'Poți face și Drag & Drop direct pe KOMBI (100% local în browser).';
+  const fi = document.getElementById('carplayFile');
+  if (fi) fi.value = '';
+}
+function onCarplayFile(file) {
+  if (!file) return;
+  clearCustomMapMedia();
+  const url = URL.createObjectURL(file);
+  mapMedia.objectUrl = url;
+  mapMedia.label = file.name;
+  if (file.type && file.type.startsWith('video/')) {
+    const vid = document.createElement('video');
+    vid.src = url;
+    vid.muted = true;
+    vid.loop = true;
+    vid.playsInline = true;
+    vid.autoplay = true;
+    vid.play().catch(() => {});
+    mapMedia.customEl = vid;
+  } else {
+    const img = new Image();
+    img.src = url;
+    mapMedia.customEl = img;
+  }
+  document.getElementById('resetMediaBtn').style.display = '';
+  document.getElementById('qfResetMedia').style.display = '';
+  document.getElementById('mapMediaStatus').textContent = 'Activ local: ' + file.name;
+  if (currentCidApp !== 'ab_x5cluster') switchApp('ab_x5cluster');
+}
+(function setupKombiDrop() {
+  const dz = document.getElementById('kombiDropZone');
+  if (!dz) return;
+  ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('drop-hover'); }));
+  ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('drop-hover'); }));
+  dz.addEventListener('drop', (e) => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) onCarplayFile(f);
+  });
+})();
+
+function setViewMode(mode) {
+  document.body.classList.remove('view-kombi', 'view-cid');
+  if (mode === 'kombi') document.body.classList.add('view-kombi');
+  else if (mode === 'cid') document.body.classList.add('view-cid');
+  document.getElementById('viewCockpit').classList.toggle('view-active', mode === 'cockpit');
+  document.getElementById('viewKombi').classList.toggle('view-active', mode === 'kombi');
+  document.getElementById('viewCid').classList.toggle('view-active', mode === 'cid');
+}
+
+function toggleSimDrawer() {
+  const dr = document.getElementById('simDrawer');
+  const open = !dr.classList.contains('open');
+  dr.classList.toggle('open', open);
+  document.body.classList.toggle('drawer-open', open);
+  const btn = document.getElementById('simToggleBtn');
+  btn.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+}
+function closeSimDrawer() {
+  document.getElementById('simDrawer').classList.remove('open');
+  document.body.classList.remove('drawer-open');
+  const btn = document.getElementById('simToggleBtn');
+  btn.classList.remove('open');
+  btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleCalibrator() {
+  calibrator.show = !calibrator.show;
+  document.getElementById('calToggleBtn').classList.toggle('active', calibrator.show);
+  document.getElementById('qfCalBtn').classList.toggle('active', calibrator.show);
+}
+function updateCal() {
+  calibrator.insetX = Number(document.getElementById('cal_inset').value) || 0;
+  calibrator.topY = Number(document.getElementById('cal_top').value) || 0;
+  calibrator.botY = Number(document.getElementById('cal_bot').value) || 0;
+  calibrator.feather = Number(document.getElementById('cal_feather').value) || 0;
+  document.getElementById('v_cal_inset').textContent = calibrator.insetX + ' px';
+  document.getElementById('v_cal_top').textContent = calibrator.topY + ' px';
+  document.getElementById('v_cal_bot').textContent = calibrator.botY + ' px';
+  document.getElementById('v_cal_feather').textContent = calibrator.feather + ' px';
+}
+function resetCalibrator() {
+  document.getElementById('cal_inset').value = 0;
+  document.getElementById('cal_top').value = 0;
+  document.getElementById('cal_bot').value = 0;
+  document.getElementById('cal_feather').value = 34;
+  updateCal();
+}
+function copyCalibratorExport() {
+  const payload = JSON.stringify({
+    bmw_g05_polygon_calibration: {
+      insetX: calibrator.insetX,
+      topY: calibrator.topY,
+      botY: calibrator.botY,
+      featherPx: calibrator.feather,
+      hostRect: { x: 144 + calibrator.insetX, y: Math.max(0, calibrator.topY), w: 1632 - calibrator.insetX * 2, h: 640 + calibrator.botY },
+    },
+  }, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(payload).catch(() => {});
+  ['calToast', 'calToastTop'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = 'Copiat!'; setTimeout(() => { el.textContent = ''; }, 2200); }
+  });
+}
+
+async function setClusterSetting(key, value) {
+  if (currentCidApp !== 'ab_x5cluster') await switchApp('ab_x5cluster');
+  await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'ab_x5cluster', key, value }) });
+  pollVersions();
+  refreshMasterButtons();
+}
+
+async function setLang(l) {
+  currentLang = l;
+  document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === l));
+  await fetch('/api/lang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: l }) });
+  pollVersions();
+  refreshMasterButtons();
+}
+
+const nav = BMW_NAV_ENGINE.createNavEngine(
+  [{ id: 'bottom', items: ['BTN_POWER', 'BTN_HUD', 'BTN_KOMBI'] }],
+  (id) => sendAction(id),
+  () => onBackArrow()
+);
+let rotaryVisible = false;
+function updateRotaryRing() {
+  const f = nav.getFocusedId();
+  document.querySelectorAll('.cid-bottom-oem button').forEach((b) => b.classList.remove('rotary-focus'));
+  if (!rotaryVisible) return;
+  const el = document.getElementById('btn_' + f);
+  if (el && currentCidApp === 'ab_x5live') el.classList.add('rotary-focus');
+}
+document.addEventListener('pointerdown', () => {
+  if (rotaryVisible) { rotaryVisible = false; updateRotaryRing(); }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('simDrawer').classList.contains('open')) {
+    e.preventDefault(); closeSimDrawer(); return;
+  }
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) {
+    if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+    e.preventDefault();
+    if (sheetOpen) {
+      const k = { ArrowLeft: 'left', ArrowUp: 'left', ArrowRight: 'right', ArrowDown: 'right', Enter: 'press', Escape: 'back' }[e.key];
+      fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sheetKey', key: k }) }).then(() => pollVersions());
+      return;
+    }
+    rotaryVisible = true;
+    nav.handleKey(e.key);
+    updateRotaryRing();
+  }
+});
+
+function syncUiControls(s) {
+  document.getElementById('sl_speed').value = s.speed;
+  document.getElementById('v_speed').textContent = Math.round(s.speed);
+  document.getElementById('sl_rpm').value = s.rpm;
+  document.getElementById('v_rpm').textContent = Math.round(s.rpm);
+  document.getElementById('sl_soc').value = s.soc;
+  document.getElementById('v_soc').textContent = Math.round(s.soc) + '%';
+  document.getElementById('sl_oilC').value = s.oilC;
+  document.getElementById('v_oilC').textContent = Math.round(s.oilC) + '°C';
+  document.getElementById('sl_fl').value = s.fl;
+  document.getElementById('v_fl').textContent = Number(s.fl).toFixed(1);
+  document.getElementById('sl_limit').value = s.speedLimit;
+  document.getElementById('v_limit').textContent = s.speedLimit;
+  document.getElementById('sl_acc').value = s.accSetSpeed;
+  document.getElementById('v_acc').textContent = s.accSetSpeed;
+  document.getElementById('sl_navd').value = s.navDistM;
+  document.getElementById('v_navd').textContent = s.navDistM + 'm';
+  document.getElementById('sel_turn').value = s.navTurn || 'right';
+  document.getElementById('chk_acc').checked = !!s.accActive;
+  const whBtn = document.getElementById('wheelHeatBtn');
+  if (whBtn) {
+    whBtn.textContent = 'Volan încălzit: ' + (s.wheelHeat ? 'ON' : 'OFF');
+    whBtn.classList.toggle('active', !!s.wheelHeat);
+  }
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === s.driveMode));
+  const isDay = s.hudBackdrop === 'day';
+  document.getElementById('windshieldFrame').className = 'windshield-frame ' + (isDay ? 'bg-day' : 'bg-night');
+  document.getElementById('hudTag').textContent = (appearanceMode === 'auto' ? 'CARPLAY AUTO · ' : '') + (isDay ? 'ZI' : 'NOAPTE') + ' · 17.8×8.9 cm (2:1)';
+  const kModeLabel = (currentCidApp === 'ab_x5cluster' && clusterState.active)
+    ? ('KombiCluster · ' + (clusterState.dialStyle === 'custom_m' ? 'CUSTOM M' : 'OEM POLIGONAL'))
+    : s.driveMode;
+  document.getElementById('kombiTag').textContent = kModeLabel + ' · 1920×720';
+  document.getElementById('liveSummary').textContent = Math.round(s.speed) + ' km/h · ' + s.driveMode;
+}
+
+function renderUnifiedHeaderTabs() {
+  const tabsEl = document.getElementById('cidTabs');
+  const badgeEl = document.getElementById('cidBadge');
+  const wrapEl = document.getElementById('cidCanvasWrap');
+  const isLive = currentCidApp === 'ab_x5live';
+  wrapEl.classList.toggle('crop-chrome-gap', isLive && !sheetOpen);
+  wrapEl.classList.toggle('sheet-open', sheetOpen);
+
+  if (!isLive) {
+    tabsEl.innerHTML = '';
+    badgeEl.textContent = '';
+    return;
+  }
+  const fallbackTabs = currentLang === 'ru'
+    ? ['СЕЙЧАС', 'РАДАР', 'СВОДКА', 'ГРАНИЦЫ']
+    : (currentLang === 'en' ? ['LIVE', 'RADAR', 'BRIEFING', 'BORDERS'] : ['ACUM', 'RADAR', 'INFO', 'VAMI']);
+  const tabs = (chromeTabsState && Array.isArray(chromeTabsState.tabs) && chromeTabsState.tabs.length)
+    ? chromeTabsState.tabs
+    : fallbackTabs;
+  const sel = chromeTabsState && typeof chromeTabsState.sel === 'number' ? chromeTabsState.sel : 0;
+  const settingsLbl = (chromeTabsState && chromeTabsState.settingsLabel) || ({ ru: 'НАСТРОЙКИ', ro: 'SETARI', en: 'SETTINGS' }[currentLang] || 'SETTINGS');
+
+  let html = tabs.map((lbl, idx) =>
+    '<button class="cid-tab' + (!sheetOpen && idx === sel ? ' active' : '') + '" onclick="sendTab(' + idx + ')">' + esc(lbl) + '</button>'
+  ).join('');
+  html += '<button class="cid-tab' + (sheetOpen ? ' active' : '') + '" onclick="openNativeSettings()">' + esc(settingsLbl) + '</button>';
+  tabsEl.innerHTML = html;
+
+  const badges = (chromeTabsState && Array.isArray(chromeTabsState.badges)) ? chromeTabsState.badges : [];
+  badgeEl.textContent = badges.length ? badges.map((b) => b.text).filter(Boolean).join(' · ') : '';
+}
+
+async function openNativeSettings() {
+  closeSettingsDrawer();
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'BTN_SETTINGS' }) });
+  pollVersions();
+}
+
+function onBackArrow() {
+  const dr = document.getElementById('settingsDrawer');
+  if (dr.classList.contains('open')) { dr.classList.remove('open'); return; }
+  if (sheetOpen) { sendAction('closeSheet'); return; }
+  if (currentCidApp === 'ab_x5live') sendTab(0);
+}
+
+async function patchSim(partial) {
+  const next = store.patch(partial);
+  syncUiControls(next);
+  await fetch('/api/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(partial) });
+}
+
+async function applyPreset(name) {
+  const next = store.applyPreset(name);
+  syncUiControls(next);
+  await fetch('/api/preset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preset: name }) });
+  pollVersions();
+}
+
+function setMode(m) { patchSim({ driveMode: m }); }
+function setBackdrop(bg) { patchSim({ hudBackdrop: bg }); }
+function cycleBc() {
+  bcIdx = (bcIdx + 1) % bcModes.length;
+  document.getElementById('bcBtn').textContent = 'BC: ' + bcLabels[bcIdx];
+  syncUiControls(store.getState());
+}
+function closeSettingsDrawer() { document.getElementById('settingsDrawer').classList.remove('open'); }
+
+async function sendAction(action) {
+  closeSettingsDrawer();
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+  pollVersions();
+  refreshMasterButtons();
+}
+
+function syncAppChrome(appId) {
+  currentCidApp = appId === 'ab_x5cluster' ? 'ab_x5cluster' : 'ab_x5live';
+  const isClu = currentCidApp === 'ab_x5cluster';
+  document.getElementById('appTabLive').classList.toggle('active', !isClu);
+  document.getElementById('appTabCluster').classList.toggle('active', isClu);
+  document.getElementById('cidTitle').textContent = isClu ? 'KombiCluster' : 'BMW Live';
+  document.getElementById('simAppName').textContent = (isClu ? 'KombiCluster' : 'BMW Live') + ' · 1920×720';
+  document.getElementById('cidBarLive').style.display = isClu ? 'none' : 'flex';
+  document.getElementById('cidBarCluster').style.display = isClu ? 'flex' : 'none';
+  renderUnifiedHeaderTabs();
+  syncUiControls(store.getState());
+}
+
+async function switchApp(appId) {
+  closeSettingsDrawer();
+  syncAppChrome(appId);
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('app', currentCidApp);
+    window.history.replaceState({}, '', u.toString());
+  } catch (e) { /* */ }
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'switchApp', app: currentCidApp }) });
+  pollVersions();
+  refreshMasterButtons();
+}
+
+let syncedFromServer = false;
+async function refreshMasterButtons() {
+  try {
+    const st = await (await fetch('/api/state')).json();
+    if (!syncedFromServer && st.sim) {
+      syncedFromServer = true;
+      syncUiControls(store.patch(st.sim));
+    }
+    if (st.lang) {
+      currentLang = st.lang;
+      document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === currentLang));
+    }
+    if (st.activeCidApp) syncAppChrome(st.activeCidApp);
+    const lb = (st.labels && st.labels.ab_x5live) || {};
+    const set = (st.settings && st.settings.ab_x5live) || {};
+    [['BTN_POWER', 'appPower'], ['BTN_HUD', 'hudAll'], ['BTN_KOMBI', 'kombiAll']].forEach(([id, key]) => {
+      const el = document.getElementById('btn_' + id);
+      if (!el) return;
+      if (lb[id]) el.textContent = lb[id];
+      el.classList.toggle('off', set[key] === 'off');
+    });
+    const clb = (st.labels && st.labels.ab_x5cluster) || {};
+    const cset = (st.settings && st.settings.ab_x5cluster) || {};
+    ['BTN_MODE', 'BTN_LOGS', 'BTN_THEME'].forEach((id) => {
+      const el = document.getElementById('cbtn_' + id);
+      if (!el) return;
+      if (clb[id]) el.textContent = clb[id];
+      if (id === 'BTN_MODE') el.classList.toggle('off', cset.mode === 'off');
+    });
+    const ds = cset.dialStyle || 'oem_poly';
+    document.getElementById('qfOem').classList.toggle('active', ds === 'oem_poly');
+    document.getElementById('qfCustom').classList.toggle('active', ds === 'custom_m');
+  } catch (e) { /* sim offline */ }
+}
+
+(function initFromUrl() {
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const p = qs.get('app');
+    if (p === 'ab_x5cluster' || p === 'kombicluster') switchApp('ab_x5cluster');
+    const v = qs.get('view');
+    if (v === 'kombi' || v === 'cid') setViewMode(v);
+    const th = qs.get('theme');
+    setAppearance(th === 'day' || th === 'night' ? th : 'auto', !th);
+  } catch (e) { /* */ }
+})();
+setInterval(refreshMasterButtons, 2000);
+refreshMasterButtons();
+
+function updateClock() {
+  const now = new Date();
+  const el = document.getElementById('cidClock');
+  if (el) el.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+}
+updateClock();
+setInterval(updateClock, 15000);
+
+async function sendTab(index) {
+  closeSettingsDrawer();
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'tab', index }) });
+  pollVersions();
+}
+
+function onCidClick(e) {
+  const wrap = document.getElementById('cidCanvasWrap');
+  const img = document.getElementById('cidImg');
+  let x, y;
+  if (wrap.classList.contains('crop-chrome-gap')) {
+    const wr = wrap.getBoundingClientRect();
+    x = ((e.clientX - wr.left) / wr.width) * 1600;
+    y = 42 + ((e.clientY - wr.top) / wr.height) * (520 - 42);
+  } else {
+    const wr = wrap.getBoundingClientRect();
+    const iw = img.naturalWidth || 1600, ih = img.naturalHeight || cidH;
+    x = ((e.clientX - wr.left) / wr.width) * iw;
+    y = ((e.clientY - wr.top) / wr.height) * ih;
+    if (x < 0 || y < 0 || x > iw || y > ih) return;
+  }
+  closeSettingsDrawer();
+  fetch('/api/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'cidClick', x: Math.round(x), y: Math.round(y) })
+  }).then(() => pollVersions());
+}
+
+function toggleDevDrawer() {
+  const dr = document.getElementById('settingsDrawer');
+  dr.classList.toggle('open');
+  if (dr.classList.contains('open')) renderSettingsDrawer();
+}
+
+const SETTING_GROUPS = [
+  ['Comutatoare', ['appPower', 'hudAll', 'kombiAll']],
+  ['Radar', ['radarService', 'hud', 'cluster', 'mdLimits', 'warnDist', 'overspeed', 'mobile', 'redlight', 'onlyOverspeed', 'sound']],
+  ['Alerte motor si anvelope', ['hudB58', 'hudTpms', 'clusterAlertPos']],
+  ['Trimitere spre portal', ['sending', 'location', 'interval', 'parkAfter']],
+];
+function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function settingControl(item, value) {
+  let opts = [];
+  if (item.type === 'choice') opts = item.options.map((o) => [o[0], o[1]]);
+  else if (item.type === 'number') opts = (item.steps || []).map((n) => [n, n + (item.unit ? ' ' + item.unit : '')]);
+  else if (item.type === 'bool') opts = [[true, 'On'], [false, 'Off']];
+  const cur = value === undefined ? item.default : value;
+  return '<select data-key="' + esc(item.key) + '" data-type="' + item.type + '" onchange="changeSetting(this)">' +
+    opts.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+}
+async function changeSetting(el) {
+  let v = el.value;
+  if (el.dataset.type === 'number') v = Number(v);
+  if (el.dataset.type === 'bool') v = v === 'true';
+  await fetch('/api/setting', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: currentCidApp, key: el.dataset.key, value: v }) });
+  pollVersions();
+  refreshMasterButtons();
+}
+async function openRow(i) {
+  closeSettingsDrawer();
+  await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'openRow', index: i }) });
+  pollVersions();
+}
+async function renderSettingsDrawer() {
+  const st = await (await fetch('/api/state')).json();
+  settingsCache = (st.settings && st.settings[currentCidApp]) || {};
+  const schema = (st.schemas && st.schemas[currentCidApp]) || [];
+  const byKey = {};
+  schema.forEach((it) => { byKey[it.key] = it; });
+  const used = {};
+  const row = (it) => { used[it.key] = true; return '<div class="s-row"><span>' + esc(it.label) + '</span>' + settingControl(it, settingsCache[it.key]) + '</div>'; };
+  let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Setari ' + esc(currentCidApp) + '</b><button class="ctrl-btn" onclick="closeSettingsDrawer()">Inchide</button></div>';
+  SETTING_GROUPS.forEach(([title, keys]) => {
+    const items = keys.map((k) => byKey[k]).filter(Boolean);
+    if (!items.length) return;
+    html += '<div class="s-sec">' + title + '</div>';
+    if (title === 'Radar') {
+      (st.settingsRows || []).forEach((r, i) => {
+        html += '<div class="s-row"><span>' + esc(r.label) + '</span><button class="s-open" onclick="openRow(' + i + ')">Deschide</button></div>';
+      });
+    }
+    html += items.map(row).join('');
+  });
+  const rest = schema.filter((it) => !used[it.key] && !it.hidden);
+  if (rest.length) html += '<div class="s-sec">General</div>' + rest.map(row).join('');
+  document.getElementById('settingsDrawer').innerHTML = html;
+}
+
+async function pollVersions() {
+  try {
+    const v = await (await fetch('/api/versions')).json();
+    if (v.navigation && v.navigation.navFull) applyNavigation(v.navigation);
+    if (v.lang) currentLang = v.lang;
+    if (v.chromeTabs) chromeTabsState = v.chromeTabs;
+    if (v.clusterState) clusterState = v.clusterState;
+    if (typeof v.wheelHeat === 'boolean' && store.getState().wheelHeat !== v.wheelHeat) {
+      store.patch({ wheelHeat: v.wheelHeat });
+    }
+    sheetOpen = !!v.sheetOpen;
+    cidH = v.cidH || 520;
+    renderUnifiedHeaderTabs();
+    syncUiControls(store.getState());
+    if (v.cidVer !== lastVer.cidVer) {
+      lastVer.cidVer = v.cidVer;
+      document.getElementById('cidImg').src = '/frame/cid.png?v=' + v.cidVer;
+    }
+    if (v.hudVer !== lastVer.hudVer) {
+      lastVer.hudVer = v.hudVer;
+      document.getElementById('hudOverlay').src = '/frame/hud.png?v=' + v.hudVer;
+    }
+    if (v.kombiVer !== lastVer.kombiVer) {
+      lastVer.kombiVer = v.kombiVer;
+      document.getElementById('kombiOverlay').src = '/frame/kombi.png?v=' + v.kombiVer;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+const hudCtx = document.getElementById('hudCv').getContext('2d');
+const kombiCtx = document.getElementById('kombiCv').getContext('2d');
+const kombiBgImages = { electric: new Image(), sport: new Image(), mapChisinau: new Image() };
+kombiBgImages.electric.src = '/assets/kombi_electric.jpg';
+kombiBgImages.sport.src = '/assets/kombi_sport.jpg';
+kombiBgImages.mapChisinau.src = '/assets/map_chisinau_dark.jpg';
+const previewTextures = {};
+let navPrefs = {};
+const kombiMap = document.getElementById('kombiMap');
+const panelOverlay = document.getElementById('kombiOverlay');
+let mapPreview = null;
+let arPhoto = null;
+const arSource = new Image();
+arSource.onload = () => {
+  const layer = document.createElement('canvas');
+  layer.width = 720; layer.height = 490;
+  const c = layer.getContext('2d');
+  c.drawImage(arSource, 456, 383, 440, 299, 0, 0, 720, 490);
+  const mask = document.createElement('canvas');
+  mask.width = layer.width; mask.height = layer.height;
+  const m = mask.getContext('2d');
+  m.filter = 'blur(29px)';
+  m.fill(new Path2D('M195 70 Q360 42 520 70 L574 144 Q605 185 560 250 L520 365 Q495 407 452 410 L242 410 Q186 409 166 365 L154 260 Q108 210 144 146 Z'));
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(mask, 0, 0);
+  arPhoto = layer;
+};
+let arStart = 0;
+
+function applyNavigation(next) {
+  if (JSON.stringify(navPrefs) === JSON.stringify(next)) return;
+  const changed = navPrefs.navFull !== next.navFull;
+  navPrefs = next;
+  Object.keys(previewTextures).forEach(key => { delete previewTextures[key]; });
+  if (changed) {
+    kombiMap.value = ({ on: 'under', dynamic: 'dynamic', preview: 'preview' })[next.navFull] || 'off';
+    updateMapPreview();
+  }
+}
+
+function updateMapPreview() {
+  const mode = kombiMap.value;
+  if (mode === 'preview' && !arSource.src) arSource.src = '/assets/ar-preview.png';
+  arStart = performance.now();
+  Object.keys(previewTextures).forEach(key => { delete previewTextures[key]; });
+  mapPreview = mode === 'off' ? null : { image: null, hosted: false, replacePanel: false, noInstruments: false, overlay: panelOverlay, guides: false };
+}
+kombiMap.addEventListener('change', updateMapPreview);
+updateMapPreview();
+
+function loop60fps() {
+  const s = store.getState();
+  BMW_HUD_RENDERER.renderHUD(hudCtx, s, BMW_TOKENS);
+  if (mapPreview) {
+    const modes = BMW_TOKENS.OEM_KOMBI.modes;
+    const electric = (modes[s.driveMode] || modes.ELECTRIC).rightMode === 'edrive';
+    const key = String(electric);
+    if (!previewTextures[key]) previewTextures[key] = BMW_KOMBI_RENDERER.createMapPreview(electric, false,
+      (kombiMap.value === 'dynamic' || kombiMap.value === 'preview') ? Object.assign({}, navPrefs, { navTurn: 'off', navEta: 'off' }) : navPrefs);
+    mapPreview.image = previewTextures[key];
+  }
+  const hideBC = mapPreview && navPrefs.navBc === 'off';
+  const appMapCal = (clusterState && clusterState.cal && clusterState.cal.map) || null;
+  const effCal = appMapCal ? {
+    show: calibrator.show || !!clusterState.calGuide,
+    insetX: (appMapCal.insetX || 0) + (calibrator.insetX || 0),
+    topY: (appMapCal.topY || 0) + (calibrator.topY || 0),
+    botY: (appMapCal.botY || 0) + (calibrator.botY || 0),
+    feather: calibrator.show ? calibrator.feather : (appMapCal.feather != null ? appMapCal.feather : calibrator.feather),
+  } : calibrator;
+  const cluOpts = Object.assign({}, clusterState, { calibrator: effCal, mapMedia });
+  BMW_KOMBI_RENDERER.renderKombi(kombiCtx, s, BMW_TOKENS, hideBC ? 'off' : bcModes[bcIdx], kombiBgImages, mapPreview, kombiMap.value === 'preview' ? arPhoto : null, cluOpts);
+  requestAnimationFrame(loop60fps);
+}
+
+let simRoutesList = [];
+function selectSimRoute(id) {
+  const r = simRoutesList.find((x) => x.id === id) || null;
+  if (BMW_KOMBI_RENDERER.setActiveRoute) BMW_KOMBI_RENDERER.setActiveRoute(r);
+}
+async function loadPrivateSimRoutes() {
+  try {
+    const d = await (await fetch('/api/sim-routes')).json();
+    const list = (d && Array.isArray(d.routes)) ? d.routes : [];
+    simRoutesList = list;
+    const sel = document.getElementById('simRouteSel');
+    if (sel && list.length) {
+      sel.innerHTML = list.map((r) => '<option value="' + esc(r.id) + '">' + esc(r.label) + ' (' + r.km + ' km)</option>').join('') +
+        '<option value="demo_center">Demo Chișinău (0.9 km)</option>';
+      sel.value = list[0].id;
+      selectSimRoute(list[0].id);
+    }
+  } catch (e) { /* fallback to demo */ }
+}
+loadPrivateSimRoutes();
+setInterval(() => {
+  const el = document.getElementById('routeLiveInfo');
+  if (!el || !BMW_KOMBI_RENDERER.getNavStatus) return;
+  const st = BMW_KOMBI_RENDERER.getNavStatus();
+  el.textContent = st.label + ' · Rămas: ' + st.remKm + ' km (' + st.pct + '%)' + (st.nextStreet ? ' · Urm.: ' + st.nextDistM + ' m → ' + st.nextStreet : '');
+}, 800);
+syncUiControls(store.getState());
+renderUnifiedHeaderTabs();
+updateRotaryRing();
+pollVersions();
+setInterval(pollVersions, 350);
+requestAnimationFrame(loop60fps);
+</script>
+</body>
+</html>

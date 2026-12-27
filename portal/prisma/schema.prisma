@@ -1,0 +1,184 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model VehicleProfile {
+  id                    String    @id @default("primary")
+  vin                   String    @unique
+  licensePlate          String
+  model                 String
+  platform              String    // G05
+  year                  Int       // 2019
+  paintCode             String    // A90
+  engineCode            String    // B58B30M1
+  transmissionCode      String    // GA8P75HZ (ZF 8HP76X PHEV)
+  transferCase          String    // ATC 13-1
+  powerTotalHp          Int       // 394
+  torqueTotalNm         Int       // 600
+  batteryGrossKwh       Float     // 24.0
+  batteryNetKwh         Float     // 21.6
+  currentOdometer       Int       // 75860
+  lastIstepVersion      String?
+  purchaseDate          DateTime?
+  purchasePriceEur      Float?
+  purchasePriceMdl      Float?
+  updatedAt             DateTime  @updatedAt
+}
+
+model Expense {
+  id               String   @id @default(uuid())
+  zenmoneyId       String?  @unique
+  date             DateTime
+  category         String   // VEHICLE_PURCHASE, REPAIR, SERVICE, FUEL, EV_CHARGING, WASH_DETAILING, UPGRADE, TOLL
+  description      String
+  amountOriginal   Float
+  currencyOriginal String   // MDL, EUR, USD
+  amountEur        Float
+  exchangeRateEcb  Float
+  odometer         Int?
+  vendor           String?
+  receiptUrl       String?
+  invoiceDetails   String?  // JSON with parts/labor for inline invoice viewer
+  paymentStatus    String   @default("PAID") // PAID, UNPAID
+  location         String?  @default("MD")   // MD, NON_MD
+  fuelPriceRef     Float?   // Petrol reference price on that day
+  fuelLitres       Float?   // Litri alimentați (dacă e alimentare)
+  fuelCurrency     String?  // Moneda în care s-a plătit (MDL, RON, EUR...)
+  fuelPriceOriginal Float?  // Preț pe litru în moneda plătită
+  fuelPriceMdl     Float?   // Preț pe litru în lei (calculat la salvare)
+  savedVsFuelMdl   Float?   // Calculated savings vs burning petrol
+  notes            String?
+  createdAt        DateTime @default(now())
+}
+
+model MaintenanceRecord {
+  id               String         @id @default(uuid())
+  date             DateTime
+  odometer         Int
+  title            String
+  category         String         // HIGH_VOLTAGE, DRIVETRAIN, ENGINE, BRAKES, SUSPENSION
+  description      String
+  partsCostMdl     Float          @default(0)
+  laborCostMdl     Float          @default(0)
+  totalCostMdl     Float
+  totalCostEur     Float
+  exchangeRateEcb  Float
+  provider         String         // Dealer, Independent, DIY
+  invoicePdfUrl    String?
+  paymentStatus    String         @default("PAID") // PAID, UNPAID
+  torqueSpecsUsed  String?
+  expenseId        String?
+  zenmoneyId       String?
+  replacedParts    PartRegistry[]
+}
+
+model PartRegistry {
+  id                  String             @id @default(uuid())
+  partNumber          String             @unique
+  nameRo              String
+  nameRu              String
+  category            String             // ATC13, DRIVESHAFT, SUSPENSION, SME_HV, BRAKES
+  oemBrand            String             // BMW OE, GKN, ZF, Lemförder, SGF
+  unitPriceMdl        Float
+  quantity            Int                @default(1)
+  installedAtOdometer Int?
+  maintenanceRecordId String?
+  maintenanceRecord   MaintenanceRecord? @relation(fields: [maintenanceRecordId], references: [id])
+}
+
+model KnowledgeNote {
+  id               String   @id @default(uuid())
+  category         String   // BIMMERCODE, ISTA_PROCEDURE, FAULT_CODE, COMMUNITY_EXPERIENCE
+  ecu              String?  // BDC, HKFM, IKF, SME, EME, VTG, DSC, HU_MGU, DKOMBI4
+  title            String
+  symptomSummary   String?
+  solutionMarkdown String
+  sourceUrl        String?
+  tags             String
+}
+
+model CommunityArticle {
+  id           String    @id @default(uuid())
+  source       String    // Drive2, Bimmerpost, GitHub
+  sourceUrl    String    @unique
+  title        String
+  author       String?
+  publishedAt  DateTime?
+  summary      String
+  content      String
+  tags         String
+  applicableTo String    // G05_45e, B58, ATC13
+  createdAt    DateTime  @default(now())
+}
+
+model SecurityAuditLog {
+  id        String   @id @default(uuid())
+  timestamp DateTime @default(now())
+  userEmail String
+  ipAddress String
+  action    String
+  details   String?
+}
+
+model VehicleState {
+  id              String   @id // UUID generat în mașină pentru deduplicare
+  v               Int      @default(1)
+  at              DateTime // Timestamp ISO generat în mașină
+  event           String   // drive | park | charge | start
+  demo            Boolean  @default(false)
+
+  odometerKm      Int?
+  batterySocPct   Float?
+  batteryRangeKm  Int?
+  batteryCharging Boolean?
+  batterySohPct   Float?
+  battery12v      Float?
+
+  fuelLitres      Float?
+  fuelRangeKm     Int?
+  rangeTotalKm    Int?
+
+  latitude        Float?
+  longitude       Float?
+  headingDeg      Int?
+  accuracyM       Float?
+
+  locked          Boolean?
+  doorsOpen       Boolean?
+  windowsOpen     Boolean?
+  trunkOpen       Boolean?
+  hoodOpen        Boolean?
+
+  serviceJson     String?  // JSON cu lista sau statusul de service
+  faultsCount     Int?     // Număr de erori / coduri defect
+
+  tripKm          Float?
+  tripMinutes     Int?
+  tripElectricKm  Float?
+  tripKwh         Float?
+  tripFuelL       Float?
+
+  rawJson         String   // JSON brut pentru debug / extensibilitate
+  createdAt       DateTime @default(now())
+
+  @@index([at])
+  @@index([event])
+  @@index([createdAt])
+}
+
+// Uniri MANUALE de curse (când două drumuri sunt de fapt același drum, cu o oprire mai lungă).
+// Se păstrează în DB ca să supravieţuiască recalculării curselor la fiecare refresh.
+model TripMerge {
+  id        String   @id @default(uuid())
+  startMs   BigInt   // începutul primei curse din grup
+  endMs     BigInt   // sfârşitul ultimei curse din grup
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([startMs])
+}

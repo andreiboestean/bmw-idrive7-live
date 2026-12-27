@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0B0E14;
+  --foreground: #E2E8F0;
+}
+
+body {
+  background-color: #0B0E14;
+  color: #E2E8F0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0E14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232B38;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #00A3E0;
+}
+
+/* iDrive 7 Glow Utilities */
+.glow-cyan {
+  box-shadow: 0 0 15px -3px rgba(0, 163, 224, 0.35);
+}
+
+.glow-blue {
+  box-shadow: 0 0 15px -3px rgba(28, 105, 210, 0.35);
+}
+
+.border-subtle {
+  border-color: #232B38;
+}
+
+/* ---------- Animații Finanțe & TCO ---------- */
+@keyframes bmwRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.bmw-rise { opacity: 0; animation: bmwRise .6s cubic-bezier(.2, .7, .2, 1) forwards; }
+.bmw-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.bmw-card:hover { transform: translateY(-3px); border-color: #00A3E0; box-shadow: 0 8px 24px -8px rgba(0, 163, 224, 0.35); }
+.bmw-bar { transition: width 1.2s cubic-bezier(.2, .7, .2, 1) .25s; }
+.bmw-glow { position: absolute; right: -10%; bottom: -70%; width: 60%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(0, 163, 224, .18), transparent 65%); animation: bmwGlow 7s ease-in-out infinite alternate; }
+@keyframes bmwGlow { from { transform: translate(0, 0) scale(1); } to { transform: translate(-8%, -6%) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .bmw-rise, .bmw-glow, .bmw-bar, .bmw-card { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; } }
+
+/* ---------- Temă luminoasă pentru portalul BMW X5 G05 ----------
+   Se activează automat când sistemul e pe luminos (și nu e forțat dark)
+   SAU când utilizatorul alege tema deschisă (html[data-theme="light"]).
+   Pagina #x5-live-root are propriul sistem de culori și e exclusă aici. */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="light"] body:not(:has(#x5-live-root)) {
+  background-color: #F4F6FA !important;
+  color: #0F172A !important;
+}
+html[data-theme="light"] body:not(:has(#x5-live-root)) ::-webkit-scrollbar-track { background: #F4F6FA; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) ::-webkit-scrollbar-thumb { background: #C5CEDB; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-idrive-bg,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-950,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-950\/60,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-950\/70 { background-color: #F4F6FA !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-idrive-surface,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-900,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-900\/80,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-900\/90,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-idrive-navy { background-color: #FFFFFF !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-idrive-surfaceHover,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-800,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-slate-700,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .hover\:bg-idrive-surfaceHover:hover,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .hover\:bg-slate-800:hover { background-color: #E8EDF4 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-black\/80,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .bg-black\/85 { background-color: rgba(15, 23, 42, .55) !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-idrive-border,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-slate-800,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-slate-800\/80,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-subtle { border-color: #D9DFE8 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-idrive-borderLight,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-slate-700,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .border-slate-700\/80 { border-color: #C5CEDB !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-slate-200,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-idrive-text { color: #0F172A !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-slate-300 { color: #243247 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-slate-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-slate-500,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-idrive-textMuted { color: #5B6B80 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-idrive-cyan { color: #0077A8 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-emerald-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-emerald-300 { color: #0B7A55 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-amber-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-amber-300 { color: #A04A07 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-rose-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-red-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-red-300 { color: #BE123C !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-cyan-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-cyan-300,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-sky-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-blue-400,
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-blue-300 { color: #0077A8 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .text-violet-400 { color: #6D28D9 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-gradient-to"]:not([class*="from-idrive-cyan"]) { background-image: linear-gradient(135deg, #FFFFFF, #EAF3FB) !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-bg/"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-surfaceHover/"] { background-color: #F4F6FA !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-surface/"] { background-color: #FFFFFF !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-cyan/"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-mblue/"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-cyan-500/"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-blue-950"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-cyan-950"] { background-color: #E1F0FB !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-emerald-950"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-emerald-500/"] { background-color: #E3F6EE !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-amber-950"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-amber-500/"] { background-color: #FDF1DC !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-red-950"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-rose-950"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-red-500/"] { background-color: #FCE6EA !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-emerald-8"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-emerald-5"] { border-color: #A7DFC6 !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-amber-8"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-amber-7"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-amber-5"] { border-color: #F1D08E !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-red-8"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-red-5"] { border-color: #F1AEBB !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-cyan-8"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-cyan-5"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-blue-8"],
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="border-idrive-cyan"] { border-color: #A9D3EE !important; }
+/* butoane pline: text alb rămâne alb */
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-cyan"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-mblue"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-gradient"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-emerald-5"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-emerald-6"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-rose-6"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-blue-6"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-cyan-5"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-cyan-6"].text-white,
+html[data-theme="light"] body:not(:has(#x5-live-root)) [class*="bg-idrive-cyan"][class*="text-"]:not([class*="/"]) { color: #FFFFFF !important; }
+html[data-theme="light"] body:not(:has(#x5-live-root)) .shadow-idrive { box-shadow: 0 2px 10px -2px rgba(15, 23, 42, .08) !important; }
+
+/* X5 Live Standalone View (fara header/sidebar duplicat in iframe sau mobil) */
+body:has(#x5-live-root) header,
+body:has(#x5-live-root) aside {
+  display: none !important;
+}
+body:has(#x5-live-root) main {
+  padding: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}

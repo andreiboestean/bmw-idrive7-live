@@ -1,0 +1,54 @@
+# ==============================================================================
+# Example Caddyfile — BMW iDrive 7 Live (Portal + Isolated Tailscale Car Ingest)
+# Replace bmw.example.com and 100.64.0.10 with your domain & Tailscale IP.
+# ==============================================================================
+
+bmw.example.com {
+	# Recommended: protect the web portal with Authelia / Authentik / Cloudflare Access
+	# forward_auth authelia:9091 {
+	# 	uri /api/authz/forward-auth
+	# 	copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	# }
+	reverse_proxy 127.0.0.1:3000
+}
+
+# Isolated Car-Only Telemetry Channel over Tailscale (:8091)
+# Expose ONLY the 4 read-only car endpoints; return 404 for everything else.
+# Authentication is enforced by bmw-portal using Authorization: Bearer <CAR_STATE_TOKEN> (timingSafeEqual).
+http://100.64.0.10:8091 {
+	bind 100.64.0.10
+
+	@car_post {
+		method POST
+		path /api/car/state /api/car/logs
+	}
+	handle @car_post {
+		request_body {
+			max_size 512KB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	@car_radar {
+		method GET POST
+		path /api/car/radar
+	}
+	handle @car_radar {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	@car_info {
+		method GET
+		path /api/car/info
+	}
+	handle @car_info {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,93 @@
+<!doctype html><html lang="ro"><meta charset="utf-8">
+<title>BMW Live · Test KOMBI</title>
+<style>
+body{margin:3vw;background:#080c13;color:#e3ecfa;font:16px system-ui}
+button,select{background:#182434;color:inherit;border:1px solid #354b68;padding:10px;border-radius:8px}
+button[aria-pressed=true]{background:#134b7a;border-color:#71caff}
+canvas{width:100%;margin:16px 0;border-radius:16px}small{color:#93acc9}
+</style>
+<h2>KOMBI · 1920 × 720 <small> / Simulare cu hartă fictivă</small></h2>
+<select id="drive"><option>SPORT</option><option>ELECTRIC</option><option>COMFORT</option><option>HYBRID</option></select>
+<label>BC <select id="bcPage"></select></label>
+<button>Referință</button> <button>Hartă sub cadrane</button> <button>Înlocuire panel</button>
+<canvas width="1920" height="720"></canvas>
+<div id="result"></div>
+<p><small>Scenarii de compoziție locală. Cadranele sunt desenate de simulator. Compatibilitatea MGU rămâne de verificat.</small></p>
+<script src="../../core/tokens.js"></script><script src="render_kombi.js"></script>
+<script>
+const screenCtx=document.querySelector('canvas').getContext('2d',{willReadFrequently:true});
+const maps=[false,true].map(electric=>BMW_KOMBI_RENDERER.createMapPreview(electric));
+const photos={electric:new Image(),sport:new Image()};
+const localTest=location.protocol==='file:' && location.hash==='#test';
+for(const key of Object.keys(photos)) photos[key].src='assets/kombi_'+key+'.jpg';
+const buttons=document.querySelectorAll('button'), drive=document.querySelector('select');
+const bcPage=document.getElementById('bcPage');
+BMW_KOMBI_RENDERER.bcPages.forEach(([id,label])=>bcPage.add(new Option(label,id)));
+bcPage.onchange=()=>show(active);
+let active=1;
+function show(index){
+    active=index;
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+    const map=maps[Number(BMW_TOKENS.OEM_KOMBI.modes[drive.value].rightMode==='edrive')];
+    BMW_KOMBI_RENDERER.renderKombi(screenCtx,{driveMode:drive.value,speed:0,speedLimit:60,soc:74,gear:'P',rpm:0},BMW_TOKENS,bcPage.value,localTest?null:photos,index?{image:map,replacePanel:index===2}:null);
+    document.getElementById('result').textContent=['Referință cu cadrane simulate','Compoziția dorită · cadranele sunt desenate peste hartă','Respins · lipsesc viteza, cadranele și bara de stare'][index];
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+drive.onchange=()=>show(active);
+// Browser regression check for synthetic layers only. Compare bright glyph cores.
+function ink(x,y,w,h){
+    const pixels=screenCtx.getImageData(x,y,w,h).data;
+    let count=0;
+    for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i]>205 && pixels[i+1]>205 && pixels[i+2]>205) count++;
+    }
+    return count;
+}
+window.addEventListener('load',()=>{
+if(location.hash==='#test'){
+    for(const mode of drive.options){
+        drive.value=mode.value;
+        for(const index of [0,1,2,0]){
+            buttons[index].click();
+            const counts=[ink(370,290,180,110),ink(840,640,240,60),ink(200,210,110,210)];
+            if(counts.some(n=>index===2?n!==0:n<30) || (index && ink(880,205,160,39)<20)){
+                document.body.dataset.test=mode.value+' '+index+' '+counts; throw Error(document.body.dataset.test);
+            }
+        }
+    }
+    for(const mode of drive.options){
+        drive.value=mode.value;
+        for(const view of [0,1]){
+            const pages=new Set();
+            for(const option of bcPage.options){
+                bcPage.value=option.value;
+                show(view);
+                const pixels=screenCtx.getImageData(1270,210,330,240).data;
+                pages.add(pixels.reduce((hash,n)=>Math.imul(31,hash)+n|0,0));
+            }
+            if(pages.size!==bcPage.options.length) throw Error('BC page ignored: '+mode.value);
+        }
+    }
+    bcPage.value='factory';
+    show(0);
+    const raw=BMW_KOMBI_RENDERER.createMapPreview(false,true);
+    const alert=document.createElement('canvas');
+    alert.width=1920; alert.height=720;
+    const ac=alert.getContext('2d');
+    ac.fillStyle='#ff00ff';
+    ac.fillRect(401,310,370,25);
+    const pixel=x=>screenCtx.getImageData(x,320,1,1).data.join(',');
+    const normal=pixel(410);
+    for(const noInstruments of [false,true]){
+        BMW_KOMBI_RENDERER.renderKombi(screenCtx,{driveMode:drive.value,speed:0,speedLimit:60,soc:74,gear:'P',rpm:0},
+            BMW_TOKENS,bcPage.value,localTest?null:photos,{hosted:true,image:raw,noInstruments,
+                overlay:alert});
+        if(noInstruments ? ink(370,290,170,110)!==0 : pixel(410)!==normal) throw Error('instrument window');
+        if(pixel(730)!=='255,0,255,255') throw Error('overlay outside window');
+    }
+    document.body.dataset.test='passed';
+    drive.selectedIndex=0;
+}
+show(location.hash==='#replace'?2:1);
+});
+</script></html>

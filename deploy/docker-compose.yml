@@ -1,0 +1,78 @@
+services:
+  bmw-portal:
+    build:
+      context: ../portal
+      dockerfile: Dockerfile
+    container_name: bmw-portal
+    restart: unless-stopped
+    ports:
+      - "${PORTAL_BIND:-127.0.0.1:3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/data/bmw.db
+      - TZ=${APP_TZ:-UTC}
+      - DEMO_MODE=${DEMO_MODE:-false}
+      - APP_REGION=${APP_REGION:-generic}
+      - APP_CURRENCY=${APP_CURRENCY:-EUR}
+      - APP_TZ=${APP_TZ:-UTC}
+      - VEHICLE_MODEL=${VEHICLE_MODEL:-BMW X5 xDrive45e}
+      - VEHICLE_PLATFORM=${VEHICLE_PLATFORM:-G05 PHEV}
+      - VEHICLE_VIN=${VEHICLE_VIN:-WBA00000000000000}
+      - VEHICLE_PLATE=${VEHICLE_PLATE:-}
+      - NEXT_PUBLIC_VEHICLE_MODEL=${VEHICLE_MODEL:-BMW X5 xDrive45e}
+      - NEXT_PUBLIC_VEHICLE_PLATFORM=${VEHICLE_PLATFORM:-G05 PHEV}
+      - NEXT_PUBLIC_VEHICLE_PLATE=${VEHICLE_PLATE:-}
+      - NEXT_PUBLIC_CUSTOM_NAV_SCRIPT=${NEXT_PUBLIC_CUSTOM_NAV_SCRIPT:-}
+      - FRAME_ANCESTORS=${FRAME_ANCESTORS:-'self'}
+      - ALLOWED_EMAIL=${ALLOWED_EMAIL:-}
+      - DEFAULT_SERVICE_PROVIDER=${DEFAULT_SERVICE_PROVIDER:-BMW Service}
+      - CAR_STATE_TOKEN=${CAR_STATE_TOKEN:-${CAR_API_TOKEN:-}}
+      - CAR_API_TOKEN=${CAR_STATE_TOKEN:-${CAR_API_TOKEN:-}}
+      - INTEGRATIONS_API_TOKEN=${INTEGRATIONS_API_TOKEN:-}
+      - ENABLE_ZENMONEY=${ENABLE_ZENMONEY:-false}
+      - ZENMONEY_ACCESS_TOKEN=${ZENMONEY_ACCESS_TOKEN:-}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Optional 3-screen BMW X5 G05 Web Simulator (CID + HUD + KOMBI)
+  # Start with: docker compose --profile sim up -d
+  x5-sim:
+    profiles: ["sim"]
+    build:
+      context: ../sim-web
+      dockerfile: Dockerfile
+    container_name: x5-sim
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "${SIM_BIND:-127.0.0.1:8077}:8077"
+    environment:
+      - SIM_HOST=0.0.0.0
+      - SIM_PORT=8077
+      - MGU_REPO=/repo/mgu-apps
+      - KIT_RT=/kit-rt
+      - KIT_CYR=/kit-fonts/cyrillic-ru.json
+      - PORTAL_URL=http://bmw-portal:3000
+      - CAR_STATE_TOKEN=${CAR_STATE_TOKEN:-${CAR_API_TOKEN:-}}
+      - CAR_API_TOKEN=${CAR_STATE_TOKEN:-${CAR_API_TOKEN:-}}
+    volumes:
+      - ../mgu-apps:/repo/mgu-apps:ro
+      - ../sim-web:/repo/sim-web:ro
+      - ${KIT_RT_DIR:-../mgu-apps/apps/ab_x5live/kit}:/kit-rt:ro
+      - ${KIT_FONTS_DIR:-../mgu-apps/apps/ab_x5live/kit/fonts}:/kit-fonts:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
