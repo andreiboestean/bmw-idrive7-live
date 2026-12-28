@@ -30,6 +30,7 @@ const crypto = require('crypto');
 const mgu = require('./kit/mgu');
 const G = require('./kit/gauges');
 const { Sender } = require('./sender');
+const { startLogRelay } = require('./log_relay');
 const { InfoClient } = require('./info_client');
 const { LiveHudAlerts, checkTpmsSmart, checkB58Cold, checkCold12v, decodeWheelHeat, pillHudRect, pillPanelRect, wheelHudRect, WHEEL_W, WHEEL_H } = require('./hud_alerts');
 const { createPosStore, createPosSheet } = require('./pos_store');
@@ -120,7 +121,7 @@ function stageFromSelection(v) {
     return 0;
 }
 const canUpload = require('./log_policy');
-let VERSION = '0.4.41';
+let VERSION = '0.4.43';
 try { VERSION = require('./kit/app-spec.json').version || VERSION; } catch (e) { /* */ }
 
 /** Ce merită arătat pe telefon (coduri; portalul hotărăște ce notifică). */
@@ -673,6 +674,9 @@ async function background(bg) {
         });
     };
 
+    // KombiCluster has no portal configuration of its own: its logs come in on loopback and leave through this sender
+    startLogRelay({ sender: sender, allowed: (trigger) => sendingOn() && canUpload(settings, trigger), log: log });
+
     sender.onWantLogs = (maxLines) => {
         log.info('x5live: portal requested logs (' + maxLines + ' lines)');
         sendLogs('remote_request', 'requested from BMW Live', maxLines);
@@ -754,7 +758,7 @@ async function background(bg) {
             }
         },
     }, '1', { pollMs: 15000 });
-    // 0.4.41: OEM day/night light sensor (100% read-only SOME/IP, TAG = light, NACHT = dark)
+    // 0.4.43: OEM day/night light sensor (100% read-only SOME/IP, TAG = light, NACHT = dark)
     w0(VEHICLE, {
         statusDayNightChangeOver: (v) => {
             raw('dayNight', v);
@@ -1510,7 +1514,7 @@ mgu.run({
 
         // ecranul arată date care se schimbă rar: 2 cadre pe secundă ajung (0.1 desena 10 și ținea ~5% procesor)
         const renderMain = () => {
-            // 0.4.41: day / night look (OEM light sensor first, then sun 0 deg fallback), immediate on sensor change or every 30 s
+            // 0.4.43: day / night look (OEM light sensor first, then sun 0 deg fallback), immediate on sensor change or every 30 s
             const nowMs = Date.now();
             if (nowMs - lookAt > 30000 || (car.dayNightAt && car.dayNightAt > lookAt)) {
                 lookAt = nowMs;

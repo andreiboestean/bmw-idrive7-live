@@ -31,9 +31,12 @@ function clamp(v, a, b) {
     return Math.max(a, Math.min(b, Math.round(n)));
 }
 
+// v2 (0.4.1): new dial windows, turn card and alert places. Offsets saved for the old ones would misplace them, so they reset.
+const CAL_V = 2;
+
 function defaultCal() {
     return {
-        v: 1,
+        v: CAL_V,
         preset: 'g05_oem',
         map:    { insetX: 0, topY: 0, botY: 0, feather: 32 },
         speed:  { dx: 0, dy: 0, scale: 100 },
@@ -48,12 +51,14 @@ function defaultCal() {
 function sanitize(raw) {
     const out = defaultCal();
     if (!raw || typeof raw !== 'object') return out;
+    const old = raw.v !== CAL_V;
     if (typeof raw.preset === 'string') out.preset = raw.preset;
     for (let i = 0; i < TARGETS.length; i++) {
         const tk = TARGETS[i];
         const src = raw[tk];
         const lim = LIMITS[tk];
         if (!src || typeof src !== 'object') continue;
+        if (old && tk !== 'speed' && tk !== 'right') continue;
         const keys = Object.keys(lim);
         for (let j = 0; j < keys.length; j++) {
             const k = keys[j];
@@ -88,9 +93,8 @@ function autoProfile(kind, caps, dialStyle, driveMode) {
         return c;
     }
     // Default auto_g05_oem: exact measured G05 Live Cockpit Professional polygonal profile
-    const isSport = String(driveMode || '').toUpperCase().indexOf('SPORT') >= 0;
     c.preset = 'auto_g05_oem';
-    c.map = { insetX: isSport ? -8 : 0, topY: 0, botY: 0, feather: 34 };
+    c.map = { insetX: 0, topY: 0, botY: 0, feather: 34 };
     c.speed = { dx: 0, dy: 0, scale: 100 };
     c.right = { dx: 0, dy: 0, scale: 100 };
     c.dials = { insetX: 0, dy: 0 };

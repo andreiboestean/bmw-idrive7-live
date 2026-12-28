@@ -829,7 +829,7 @@ test('X5 Sim + BMW Live Russian: every Cyrillic character the apps draw exists i
 test('0.4.8+ release: BMW Live everything on, X5 Radar and X5 Sim everything off, once over saved settings', () => {
     const load = (a) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', a, 'app.json'), 'utf8'));
     const live = load('ab_x5live'), radar = load('ab_x5radar'), sim = load('ab_x5sim');
-    assert.strictEqual(live.version, '0.4.41');
+    assert.strictEqual(live.version, '0.4.43');
     assert.strictEqual(radar.version, '0.3.14');
     assert.strictEqual(sim.version, '0.4.10');
     const byKey = (spec) => { const m = {}; spec.settings.forEach((s) => { m[s.key] = s; }); return m; };

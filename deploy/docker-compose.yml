@@ -33,6 +33,8 @@ services:
       - ZENMONEY_ACCESS_TOKEN=${ZENMONEY_ACCESS_TOKEN:-}
     volumes:
       - ${DATA_DIR:-./data}:/data
+      # MGU app packages shown on /releases (read-only)
+      - ${RELEASES_DIR:-./releases}:/mgu-releases:ro
     security_opt:
       - no-new-privileges:true
     cap_drop:

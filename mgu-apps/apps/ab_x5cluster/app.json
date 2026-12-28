@@ -2,7 +2,7 @@
   "id": "ab_x5cluster",
   "title": "KombiCluster",
   "description": "Fullscreen curved KOMBI cluster for BMW G05 45e: CarPlay/Waze/Google/Apple map, OEM Poligonal & Custom M dials, live auto & manual in-car calibration for map and all elements (speed, dials, consumption/BC/B58/Media, turn card, alerts, bottom strip), and direct portal log upload. 100% read-only SOME/IP.",
-  "version": "0.4.0",
+  "version": "0.4.3",
   "vendor": "custom",
   "loggingId": "OAKC",
   "iconGlyph": "KC",
@@ -59,18 +59,6 @@
       "kind": "canvas",
       "title": "KombiCluster",
       "buttons": [
-        [
-          "BTN_MODE",
-          "Mode"
-        ],
-        [
-          "BTN_LOGS",
-          "Send logs"
-        ],
-        [
-          "BTN_THEME",
-          "Theme"
-        ],
         [
           "BTN_SETTINGS",
           "Settings"
@@ -159,7 +147,11 @@
       "options": [
         [
           "on",
-          "On"
+          "Auto (hidden with BMW dials)"
+        ],
+        [
+          "always",
+          "Always"
         ],
         [
           "off",
@@ -264,6 +256,22 @@
         [
           "full",
           "Full theme bottom"
+        ]
+      ]
+    },
+    {
+      "key": "autoLogs",
+      "label": "Send logs by itself (all the time)",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
         ]
       ]
     },

@@ -100,12 +100,16 @@ async function until(fn, ms) { const end = Date.now() + ms; while (!fn() && Date
     assert.deepStrictEqual(gotLogs[0].lines, ['line1', 'line2'], 'log lines match');
     assert.ok(s2.status().lastLogOk && !s2.status().lastLogError, 'log status ok');
 
-    // 5. token greșit: se oprește, nu reîncearcă singur
+    // 5. token refuzat: pauză de 5 minute, apoi reîncearcă singur și își revine (portal mutat / repornit)
     fs.writeFileSync(path.join(dir, 'x5live.json'), JSON.stringify({ host: '127.0.0.1', port: PORTAL, token: 'wrong', proxyPort: 0 }));
     s2.reloadConfig(); s2.push({ id: 'd' }); s2.flush(true);
     await until(() => !s2.busy, 3000);
     assert.ok(s2.status().unauthorized, 'stops on 401');
     assert.strictEqual(s2.status().waiting, 1, 'state kept after 401');
+    s2.flush(false); assert.ok(!s2.busy, 'no retry during the pause');
+    s2.cfg.token = 't0k'; s2.nextTry = Date.now() - 1; s2.flush(false);
+    await until(() => !s2.busy && !s2.status().waiting, 3000);
+    assert.ok(!s2.status().unauthorized && !s2.status().lastError && !s2.status().waiting, 'automatic sending resumes after a refusal');
 
     console.log('test_sender: all 5 checks pass (incl. wantLogs + gzip /api/car/logs)');
     portal.close(); socks.srv.close();

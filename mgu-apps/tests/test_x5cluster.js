@@ -125,7 +125,7 @@ variants.forEach((v) => {
 // 5. Verify individual toggles (showDials, showSpeed, showConsumption, showAlerts, showMask) & activeAlert
 const reqKeys = ['mode', 'theme', 'showDials', 'showSpeed', 'showConsumption', 'rightWidget', 'showAlerts', 'mapHost', 'showMask', 'bottomStrip'];
 reqKeys.forEach((k) => assert.ok(spec.settings.some((x) => x.key === k), 'Missing setting: ' + k));
-assert.ok(spec.screens[0].buttons.some((b) => b[0] === 'BTN_LOGS'), 'Missing BTN_LOGS button');
+assert.deepStrictEqual(spec.screens[0].buttons.map((b) => b[0]), ['BTN_SETTINGS'], 'the page has its own buttons, none twice');
 const coldAlert = R.activeAlert({ oilC: 42, rpm: 1400, tpms: {}, b12: 85 }, 'ro');
 assert.ok(coldAlert && coldAlert.text.indexOf('B58') >= 0, 'B58 cold alert should trigger');
 assert.strictEqual(R.activeAlert({ oilC: 92, rpm: 1400, tpms: { fl: 2.6, fr: 2.6, rl: 2.7, rr: 2.7 }, b12: 88 }, 'ro'), null);
@@ -154,23 +154,70 @@ const srv = http.createServer((req, res) => {
 });
 srv.listen(0, '127.0.0.1', () => {
     const port = srv.address().port;
-    fs.writeFileSync(path.join(liveDir, 'x5live.json'), JSON.stringify({
+    const conf = JSON.stringify({
         host: '127.0.0.1', port: port, token: 'test-token-123', proxyPort: 0,
-    }));
+    });
+    // Another app's folder is not readable on the car: only the app's own copy counts
+    fs.writeFileSync(path.join(liveDir, 'x5live.json'), conf);
+    assert.strictEqual(LOG_SENDER.findConfig(cluDir), null);
+    LOG_SENDER.postLogs(cluDir, { lines: [] }, (e) => assert.strictEqual(e && e.code, 'NO_LIVE'), 1);
+    fs.writeFileSync(path.join(cluDir, 'x5live.json'), conf);
+    fs.writeFileSync(path.join(cluDir, 'ab_x5cluster.log.1'), '2026-12-27T15:00:00.000Z WARN old run\n');
+    fs.writeFileSync(path.join(cluDir, 'ab_x5cluster.log'), '2026-12-27T15:28:00.000Z INFO hi test-token-123\n2026-12-27T15:28:01.000Z SDK_ERROR x\n');
+    const disk = LOG_SENDER.readDiskLog(cluDir, 'ab_x5cluster', 100);
+    assert.deepStrictEqual(disk, ['[2026-12-27T15:00:00.000Z] [WARN] old run', '[2026-12-27T15:28:00.000Z] [INFO] hi test-token-123', '[2026-12-27T15:28:01.000Z] [ERROR] sdk: x']);
     const cfg = LOG_SENDER.findConfig(cluDir);
-    assert.ok(cfg && cfg.port === port && cfg.logsPath === '/api/car/logs', 'Must reuse sibling ab_x5live/x5live.json');
+    assert.ok(cfg && cfg.port === port && cfg.logsPath === '/api/car/logs', 'Must read its own x5live.json');
     const lb = LOG_SENDER.createLogBuffer(10);
     lb.info('kombicluster test line');
-    LOG_SENDER.postLogs(cluDir, { app: 'KombiCluster 0.2.0', trigger: 'manual', lines: lb.lines() }, (err, r) => {
+    LOG_SENDER.postLogs(cluDir, { app: 'KombiCluster 0.2.0', trigger: 'manual', lines: lb.lines().concat(disk) }, (err, r) => {
         srv.close();
         fs.rmSync(tmpBase, { recursive: true, force: true });
         assert.ifError(err);
         assert.strictEqual(gotAuth, 'Bearer test-token-123');
         assert.strictEqual(gotBody.app, 'KombiCluster 0.2.0');
-        assert.strictEqual(gotBody.lines.length, 1);
-        console.log('PASS: KombiCluster log_sender.js gzip POST + Bearer auth + sibling config fallback');
+        assert.strictEqual(gotBody.lines.length, 4);
+        assert.ok(JSON.stringify(gotBody).indexOf('test-token-123') < 0, 'token must never be in the log');
+        console.log('PASS: KombiCluster log_sender.js gzip POST + Bearer auth + own config, disk log, token masked');
     });
 });
+
+assert.strictEqual(R.safeText('Don\u2019t \u201cstop\u201d \u2116 1 \u0218i'), 'Don\'t "stop" No. 1 Si');
+
+// 7. The page: few buttons, big enough, inside the screen, none over another, every one does something
+{
+    const SC = require(path.join(APP_DIR, 'screen'));
+    const { themeOf, THEMES } = R;
+    const base = { mode: 'parked', dialStyle: 'oem_poly', theme: 'g05_hybrid', showDials: true, speedMode: 'on', showSpeed: false, showConsumption: true, rightWidget: 'bc', showAlerts: true, mapHost: true, showMask: true, bottomOem: true, autoLogs: true };
+    const strs = Object.keys(SC.UI_STR.ro).sort().join();
+    ['ru', 'en'].forEach((l) => assert.strictEqual(Object.keys(SC.UI_STR[l]).sort().join(), strs, l + ' texts complete'));
+    const draw = (page, flags, lang, target) => {
+        const cv = new Canvas(SC.W, SC.H), zones = [], calls = [];
+        const a = {};
+        ['go', 'set', 'widget', 'pick', 'step', 'nudge', 'resetEl', 'resetAll', 'sendLogs'].forEach((k) => { a[k] = function () { calls.push([k].concat([].slice.call(arguments))); }; });
+        SC.drawPage(cv, { page: page, lang: lang, flags: flags, version: '0', themes: Object.keys(THEMES).map((id) => [id, themeOf(id).label]), accent: '#0A84FF', active: false, why: 'gear', speed: 0,
+            cal: require(path.join(APP_DIR, 'cal_store')).defaultCal(), target: target, coarse: true, logSending: false, notice: { text: 'x', err: true } }, a, (x, y, w, h, key, act) => zones.push({ x, y, w, h, key, act }));
+        zones.forEach((z, i) => {
+            assert.ok(z.x >= 0 && z.y >= 0 && z.x + z.w <= SC.W && z.y + z.h <= SC.H, z.key + ' inside');
+            assert.ok(z.w >= 100 && z.h >= 56, z.key + ' big enough');
+            zones.forEach((q, j) => assert.ok(j <= i || z.x + z.w <= q.x || q.x + q.w <= z.x || z.y + z.h <= q.y || q.y + q.h <= z.y, z.key + ' over ' + q.key));
+            const n = calls.length; z.act(); assert.strictEqual(calls.length, n + 1, z.key + ' acts');
+        });
+        if (process.env.KC_UI_OUT) writePng(path.join(process.env.KC_UI_OUT, [page, lang, flags.dialStyle, target].join('_') + '.png'), cv.w, cv.h, cv.d);
+        return { zones, calls };
+    };
+    const custom = Object.assign({}, base, { dialStyle: 'custom_m', showSpeed: true, bottomOem: false });
+    ['ro', 'ru', 'en'].forEach((l) => [base, custom].forEach((f) => {
+        assert.strictEqual(draw('home', f, l, 'map').zones.length, 11);
+        draw('settings', f, l, 'map');
+        SC.adjustTargets(f).forEach((t) => draw('adjust', f, l, t[0]));
+    }));
+    assert.ok(!SC.adjustTargets(base).some((t) => t[0] === 'speed'), 'a hidden element is not offered');
+    assert.ok(draw('home', base, 'ro', 'map').calls.some((c) => c[0] === 'widget' && c[1] === ''));
+    const LIM = require(path.join(APP_DIR, 'cal_store')).LIMITS;
+    Object.keys(LIM).forEach((t) => assert.deepStrictEqual(SC.ROWS[t].map((r) => r[0]).sort(), Object.keys(LIM[t]).sort(), t + ': every direction has a row'));
+    console.log('PASS: KombiCluster page: home / settings / adjust, no overlaps, 3 languages');
+}
 
 console.log('ALL KOMBICLUSTER TESTS PASSED!');
 
@@ -200,9 +247,63 @@ console.log('ALL KOMBICLUSTER TESTS PASSED!');
     const hr = R.hostRectFor(cs2.get());
     assert(hr.x >= 0 && hr.x + hr.w <= 1920 && hr.y >= 0 && hr.y + hr.h <= 720, 'calibrated hostRect in bounds');
     const cuts = R.oemCutoutsFor(cs2.get());
-    assert.strictEqual(cuts.length, 4);
+    assert.strictEqual(cuts.length, 7);
+    cuts.forEach((a, i) => cuts.forEach((b, j) => assert(i >= j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'windows must not overlap')));
     cuts.forEach((c) => assert(c.x >= 0 && c.y >= 0 && c.w > 0 && c.h > 0 && c.x + c.w <= 1920 && c.y + c.h <= 720));
-    const sh = R.contourShader(true, 'oem_poly', cs2.get().map);
+    // Default places, checked against the car photo of 27 Dec 2026
+    const def = CAL.createCalStore(null).get(), g = R.contourGeom(true, 'oem_poly', def.map, def);
+    const shown = (x, y) => g.wins.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+    [[238, 445], [262, 531], [316, 531], [1652, 300], [1674, 366], [400, 575], [1456, 580]].forEach((p) => assert(shown(p[0], p[1]), 'genuine label hidden at ' + p));
+    g.wins.forEach((r) => { for (let x = r.x; x < r.x + r.w; x += 7) for (let y = r.y; y < r.y + r.h; y += 7) assert(R.contourVis(g, x, y) < 0.01, 'map under a window at ' + x + ',' + y); });
+    const card = R.hostCardFor(def);
+    assert(card.card_top >= 127 && R.contourVis(g, 960, card.card_top) > 0.99, 'turn card behind the camera or the mask');
+    assert(R.RECT_ALERT.y >= card.card_top + 74 && R.RECT_ALERT.x + R.RECT_ALERT.w <= R.RECT_RIGHT_OV.x + 10, 'alert over another card');
+    assert(R.contourVis(g, 955, 448) > 0.99, 'car arrow hidden');
+    // Offsets saved by 0.4.0 (v1) do not move the new windows
+    fs.writeFileSync(path.join(tmpDir, 'cal.json'), JSON.stringify({ v: 1, map: { insetX: 40 }, turn: { dy: 90 }, speed: { dx: 9 } }));
+    const mig = CAL.createCalStore(tmpDir).get();
+    assert.deepStrictEqual([mig.map.insetX, mig.turn.dy, mig.speed.dx], [0, 0, 9]);
+    const DM = require(path.join(APP_DIR, 'drive_mode')).driveModeOf;
+    assert.deepStrictEqual([{ actualValueModeDrivingExperience: 21 }, 'PHEV_ELECTRIC_INDIVIDUAL', 'PHEV_HYBRID_STANDARD', 4, 99, {}, null].map(DM),
+        ['ELECTRIC INDIVIDUAL', 'ELECTRIC INDIVIDUAL', 'HYBRID', 'COMFORT', null, null, null]);
+    const sh = R.contourShader(true, 'oem_poly', cs2.get().map, cs2.get());
     assert(sh.indexOf('gl_FragColor') >= 0, 'calibrated GLSL shader compiles string');
-    console.log('PASS: KombiCluster v0.4.0 auto & manual calibration store (all 7 elements + persistence + GLSL)');
+    console.log('PASS: KombiCluster auto & manual calibration store (all 7 elements + persistence + GLSL)');
+})();
+
+// 7. Permanent logs without own config: KombiCluster -> BMW Live relay (loopback) -> portal
+(function testRelay() {
+    const LIVE = path.join(__dirname, '..', 'apps', 'ab_x5live');
+    const { startLogRelay, cleanPayload, PORT } = require(path.join(LIVE, 'log_relay'));
+    assert.ok(fs.readFileSync(path.join(APP_DIR, 'log_sender.js'), 'utf8').indexOf('RELAY_PORT = ' + PORT + ';') > 0, 'same port in both apps');
+    assert.deepStrictEqual(LOG_SENDER.linesAfter(['a', 'b', 'c'], 'b'), ['c']);
+    assert.deepStrictEqual(LOG_SENDER.linesAfter(['a', 'b'], 'rotated away'), ['a', 'b']);
+    assert.strictEqual(cleanPayload({ app: 'Other 1.0.0', lines: ['x'] }), null);
+    const c = cleanPayload({ app: 'KombiCluster 0.4.2', trigger: 'evil', lines: ['has tok-secret', 5], extra: 1, id: '../x' }, 'tok-secret');
+    assert.deepStrictEqual([c.trigger, c.lines, c.extra, c.id], ['periodic', ['has ***'], undefined, undefined]);
+    const got = [];
+    let allow = true, fail = false;
+    const quiet = { info: () => {}, warn: () => {} };
+    const relay = startLogRelay({ port: 0, log: quiet, allowed: () => allow, sender: { cfg: { token: 'tok-secret' }, postLogs: (p, cb) => { got.push(p); if (fail) cb(new Error('socks timeout')); else cb(null, 200, {}); } } });
+    relay.server.on('listening', () => {
+        const port = relay.server.address().port;
+        assert.strictEqual(relay.server.address().address, '127.0.0.1');
+        const pay = { app: 'KombiCluster 0.4.2', trigger: 'periodic', lines: ['one', 'two'] };
+        const send = (p, cb) => LOG_SENDER.postLogs(null, p, cb, port);
+        send(pay, (e1) => {
+            assert.ifError(e1); assert.deepStrictEqual(got[0].lines, ['one', 'two']);
+            fail = true;
+            send(pay, (e2) => {
+                assert.strictEqual(e2 && e2.message, 'socks timeout');
+                allow = false;
+                send(pay, (e3) => {
+                    assert.ok(/off in BMW Live/.test(e3.message)); assert.strictEqual(got.length, 2);
+                    http.get({ host: '127.0.0.1', port: port, path: '/' }, (res) => {
+                        assert.strictEqual(res.statusCode, 404); res.resume(); relay.close();
+                        console.log('PASS: KombiCluster permanent logs through the BMW Live relay');
+                    });
+                });
+            });
+        });
+    });
 })();

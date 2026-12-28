@@ -1,7 +1,7 @@
 'use strict';
 /**
  * log_sender.js - Read-only config loader + gzip POST /api/car/logs over Tailscale SOCKS5 (Node.js v8).
- * Never stores secrets in code; reads x5live.json from own dataDir or sibling ab_x5live dataDir.
+ * Without its own x5live.json (the normal case) it hands the log to BMW Live on loopback, which sends it.
  */
 const fs = require('fs');
 const net = require('net');
@@ -9,17 +9,15 @@ const path = require('path');
 const http = require('http');
 const zlib = require('zlib');
 
+const RELAY_PORT = 18471; // = PORT in ab_x5live/log_relay.js
+
 function readJson(file) {
     try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; }
 }
 
+/** Only the app's own data folder: every app runs as its own user and cannot read another app's folder. */
 function findConfig(dataDir) {
-    const candidates = [];
-    if (dataDir) {
-        candidates.push(path.join(dataDir, 'x5live.json'));
-        candidates.push(path.join(dataDir, '..', 'ab_x5live', 'x5live.json'));
-    }
-    candidates.push('/var/opt/mgu-custom-apps/data/ab_x5live/x5live.json');
+    const candidates = dataDir ? [path.join(dataDir, 'x5live.json')] : [];
     for (let i = 0; i < candidates.length; i++) {
         const c = readJson(candidates[i]);
         if (c && c.host && c.token) {
@@ -91,16 +89,81 @@ function createLogBuffer(maxLines) {
     };
 }
 
-function postLogs(dataDir, payload, cb) {
+/** Last bytes of a file as text, from the first whole line; '' when it is missing. */
+function readTail(file, maxBytes) {
+    let fd = -1;
+    try {
+        fd = fs.openSync(file, 'r');
+        const size = fs.fstatSync(fd).size, n = Math.min(size, maxBytes);
+        const b = Buffer.alloc(n);
+        fs.readSync(fd, b, 0, n, size - n);
+        const t = b.toString('utf8');
+        return n < size ? t.slice(t.indexOf('\n') + 1) : t;
+    } catch (e) {
+        return '';
+    } finally {
+        if (fd >= 0) { try { fs.closeSync(fd); } catch (e) { /* */ } }
+    }
+}
+
+/** The kit's log on disk (<app>.log and .log.1), so runs before a restart are sent too; [] when there is none. */
+function readDiskLog(dataDir, appId, maxLines) {
+    if (!dataDir) return [];
+    const base = path.join(dataDir, appId + '.log');
+    const cap = maxLines || 1500;
+    let text = readTail(base, 192 * 1024);
+    if (text.split('\n').length < cap) text = readTail(base + '.1', 96 * 1024) + text;
+    return text.split('\n').filter((l) => l).map((l) => {
+        const m = /^(\d{4}-\S+Z) ([A-Z_]+) (.*)$/.exec(l);
+        if (!m) return l.slice(0, 560);
+        const sdk = m[2].indexOf('SDK_') === 0;
+        return '[' + m[1] + '] [' + (sdk ? m[2].slice(4) : m[2]) + '] ' + (sdk ? 'sdk: ' : '') + m[3].slice(0, 560);
+    }).slice(-cap);
+}
+
+/** Lines after the last one already sent; all of them when that one is gone (rotated). Works without a correct clock. */
+function linesAfter(lines, lastSent) {
+    const i = lastSent ? lines.lastIndexOf(lastSent) : -1;
+    return i < 0 ? lines : lines.slice(i + 1);
+}
+
+/** Through BMW Live, which has the portal configuration (ab_x5live/log_relay.js, loopback only). */
+function postViaLive(payload, cb, port) {
+    let done = false;
+    const finish = (err, res) => { if (done) return; done = true; cb(err, res); };
+    const body = Buffer.from(JSON.stringify(payload), 'utf8');
+    const req = http.request({
+        host: '127.0.0.1', port: port || RELAY_PORT, path: '/kombicluster/logs', method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': body.length },
+    }, (res) => {
+        let t = '';
+        res.on('data', (d) => { if (t.length < 2048) t += d.toString('utf8'); });
+        res.on('end', () => {
+            if (res.statusCode === 200) return finish(null, { ok: true });
+            let m = '';
+            try { m = JSON.parse(t).error; } catch (e) { /* */ }
+            finish(new Error(String(m || 'HTTP ' + res.statusCode).slice(0, 80)));
+        });
+    });
+    req.setTimeout(25000, () => { req.destroy(); finish(new Error('BMW Live timeout')); });
+    req.on('error', (e) => {
+        const err = new Error(e.code === 'ECONNREFUSED' ? 'BMW Live 0.4.41+ is not running' : e.message);
+        if (e.code === 'ECONNREFUSED') err.code = 'NO_LIVE';
+        finish(err);
+    });
+    req.end(body);
+}
+
+function postLogs(dataDir, payload, cb, relayPort) {
     const cfg = findConfig(dataDir);
-    if (!cfg) return cb(new Error('no portal config (x5live.json)'));
+    if (!cfg) return postViaLive(payload, cb, relayPort);
     let body;
     const headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + cfg.token,
     };
     try {
-        body = zlib.gzipSync(Buffer.from(JSON.stringify(payload), 'utf8'));
+        body = zlib.gzipSync(Buffer.from(JSON.stringify(payload).split(cfg.token).join('***'), 'utf8'));
         headers['Content-Encoding'] = 'gzip';
     } catch (e) {
         return cb(e);
@@ -148,4 +211,4 @@ function postLogs(dataDir, payload, cb) {
     }
 }
 
-module.exports = { findConfig, createLogBuffer, postLogs };
+module.exports = { findConfig, createLogBuffer, readDiskLog, linesAfter, postLogs };

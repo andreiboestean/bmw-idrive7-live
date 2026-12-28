@@ -1,11 +1,12 @@
 'use strict';
 /**
- * KombiCluster (ab_x5cluster) v0.2.2 - Dedicated fullscreen curved KOMBI cluster app for BMW G05 45e.
+ * KombiCluster (ab_x5cluster) - Dedicated fullscreen curved KOMBI cluster app for BMW G05 45e.
  * 100% read-only SOME/IP via kit/mgu.run + kit/signals.watch.
  * Keeps z=1..5 on cluster-render `panel` so BMW Live radar/B58/TPMS alerts at z=6..8 always render on top.
  * Safe default on car: autostart=false, mode='off'.
  */
 const fs = require('fs');
+const path = require('path');
 const mgu = require('./kit/mgu');
 const signals = require('./kit/signals');
 const { Canvas } = require('./kit/canvas');
@@ -13,51 +14,14 @@ const { ClusterClient } = require('./cluster_client');
 const R = require('./cluster_renderer');
 const LOG_SENDER = require('./log_sender');
 const CAL = require('./cal_store');
+const SCREEN = require('./screen');
 
-const VERSION = '0.4.0';
-const DIAL_STYLES = ['oem_poly', 'custom_m'];
+const driveModeOf = require('./drive_mode').driveModeOf;
+const VERSION = '0.4.3';
+const LOG_FIRST_MS = 60000, LOG_EVERY_MS = 30 * 60000, LOG_ERR_GAP_MS = 10 * 60000;
+const LOG_RETRY_MS = [60000, 120000, 300000, 600000];
 const WOC_STATUS_PATH = '/run/waze-on-cluster/status.json';
-const MODES = ['off', 'parked', 'drive'];
 const THEME_IDS = ['g05_hybrid', 'm_sport', 'electric'];
-const WIDGET_IDS = ['bc', 'vitals', 'media'];
-const ON_OFF = ['on', 'off'];
-const BOTTOM_MODES = ['oem', 'full'];
-
-const UI_STR = {
-    ro: {
-        mode: 'Mod bord', dialStyle: 'Stil cadrane', dOem: 'OEM POLIGONAL', dCustom: 'CUSTOM M', theme: 'Tema cadrane', dials: 'Indicatoare', speed: 'Viteza digitala',
-        cons: 'Consum / Panou', widget: 'Tip panou', alerts: 'Instiintari / Turn',
-        map: 'Harta fullscreen', mask: 'Masca curbata', bottom: 'Bara jos BMW',
-        sendLogs: 'TRIMITE LOGURI', sending: 'SE TRIMIT LOGURILE...', logsOk: 'Loguri trimise',
-        logsErr: 'Eroare loguri', on: 'PORNIT', off: 'OPRIT',
-        mOff: 'OPRIT', mPark: 'DOAR P', mDrive: 'ACTIV',
-        wBc: 'CONSUM / BC', wVit: 'B58 / TPMS', wMed: 'MEDIA',
-        bOem: 'OEM JOS', bFull: 'TEMA', cal: 'CALIBRARE', back: 'INAPOI', guide: 'GHIDAJ', autoOem: 'AUTO G05 OEM', autoM: 'AUTO M-SPORT', autoComp: 'AUTO COMPACT', rstEl: 'RESET ELEMENT', rstAll: 'RESET TOT', tMap: 'HARTA', tSpeed: 'VITEZA', tRight: 'CONSUM/BC', tDials: 'CADRANE', tTurn: 'TURN', tAlert: 'ALERTE', tBot: 'BARA JOS',
-        cInsetX: 'INSET X (STANGA / DREAPTA)', cTopY: 'TOP Y (SUS)', cBotY: 'BOTTOM Y (JOS)', cFeather: 'FEATHER (px)', cHoriz: 'ORIZONTAL', cVert: 'VERTICAL', cUp: 'SUS', cDown: 'JOS', cWidth: 'LATIME CARD', cScale: 'SCALA (%)', cCur: 'Cur: ', cHint: 'Modificarea se vede INSTANT pe KOMBI!',
-    },
-    ru: {
-        mode: 'Режим', dialStyle: 'Стиль шкал', dOem: 'OEM ПОЛИГОН', dCustom: 'CUSTOM M', theme: 'Тема шкал', dials: 'Шкалы / Стрелки', speed: 'Цифр. скорость',
-        cons: 'Расход / Панель', widget: 'Виджет справа', alerts: 'Уведомления / Turn',
-        map: 'Карта на экран', mask: 'Контурная маска', bottom: 'Нижняя полоса',
-        sendLogs: 'ОТПРАВИТЬ ЛОГИ', sending: 'ОТПРАВКА ЛОГОВ...', logsOk: 'Логи отправлены',
-        logsErr: 'Ошибка логов', on: 'ВКЛ', off: 'ВЫКЛ',
-        mOff: 'ВЫКЛ', mPark: 'ТОЛЬКО P', mDrive: 'АКТИВ',
-        wBc: 'РАСХОД / BC', wVit: 'B58 / ШИНЫ', wMed: 'МЕДИА',
-        bOem: 'ШТАТНАЯ', bFull: 'ТЕМА', cal: 'КАЛИБРОВКА', back: 'НАЗАД', guide: 'КОНТУР', autoOem: 'АВТО G05 OEM', autoM: 'АВТО M-SPORT', autoComp: 'АВТО КОМПАКТ', rstEl: 'СБРОС ЭЛЕМ.', rstAll: 'СБРОС ВСЁ', tMap: 'КАРТА', tSpeed: 'СКОРОСТЬ', tRight: 'РАСХОД/BC', tDials: 'ШКАЛЫ', tTurn: 'ПОВОРОТ', tAlert: 'АЛЕРТЫ', tBot: 'НИЗ',
-        cInsetX: 'ОТСТУП X (ЛЕВО / ПРАВО)', cTopY: 'ВЕРХ Y', cBotY: 'НИЗ Y', cFeather: 'МЯГКИЙ КРАЙ (px)', cHoriz: 'ГОРИЗОНТ.', cVert: 'ВЕРТИК.', cUp: 'ВВЕРХ', cDown: 'ВНИЗ', cWidth: 'ШИРИНА КАРТЫ', cScale: 'МАСШТАБ (%)', cCur: 'Тек: ', cHint: 'Изменения видны СРАЗУ на приборке KOMBI!',
-    },
-    en: {
-        mode: 'Output mode', dialStyle: 'Dial style', dOem: 'OEM POLY', dCustom: 'CUSTOM M', theme: 'Dial theme', dials: 'Dials & needles', speed: 'Digital speed',
-        cons: 'Consumption / BC', widget: 'Right widget', alerts: 'Alerts & Turn',
-        map: 'Fullscreen map', mask: 'Curved mask', bottom: 'Bottom strip',
-        sendLogs: 'SEND LOGS', sending: 'SENDING LOGS...', logsOk: 'Logs sent',
-        logsErr: 'Log upload failed', on: 'ON', off: 'OFF',
-        mOff: 'OFF', mPark: 'PARKED P', mDrive: 'ACTIVE',
-        wBc: 'BC / CONS', wVit: 'B58 / TPMS', wMed: 'MEDIA',
-        bOem: 'OEM STRIP', bFull: 'THEME', cal: 'CALIBRATE', back: 'BACK', guide: 'GUIDE', autoOem: 'AUTO G05 OEM', autoM: 'AUTO M-SPORT', autoComp: 'AUTO COMPACT', rstEl: 'RESET ITEM', rstAll: 'RESET ALL', tMap: 'MAP', tSpeed: 'SPEED', tRight: 'BC/RIGHT', tDials: 'DIALS', tTurn: 'TURN', tAlert: 'ALERTS', tBot: 'BOTTOM',
-        cInsetX: 'INSET X (LEFT / RIGHT)', cTopY: 'TOP Y', cBotY: 'BOTTOM Y', cFeather: 'FEATHER (px)', cHoriz: 'HORIZONTAL', cVert: 'VERTICAL', cUp: 'UP', cDown: 'DOWN', cWidth: 'CARD WIDTH', cScale: 'SCALE (%)', cCur: 'Cur: ', cHint: 'Changes appear INSTANTLY on KOMBI!',
-    },
-};
 
 function pickNum(v, keys) {
     if (typeof v === 'number' && isFinite(v)) return v;
@@ -105,10 +69,14 @@ async function background(ctx) {
     const startedAt = Date.now();
     const dataDir = ctx.dataDir || '';
     const calStore = CAL.createCalStore(dataDir);
+    // The last line the portal already has, so every upload continues where the previous one stopped, also after a restart
+    const cursorFile = dataDir ? path.join(dataDir, 'log-cursor.json') : '';
+    let lastSentLine = '';
+    try { lastSentLine = String(JSON.parse(fs.readFileSync(cursorFile, 'utf8')).last || ''); } catch (e) { /* first run */ }
     const calUi = { active: false, target: 'map', guide: true };
 
     const state = {
-        speed: 0, speedAt: 0, rpm: 0, gear: 'P', driveMode: 'HYBRID',
+        speed: 0, speedAt: 0, rpm: 0, gear: 'P', driveMode: null, driveRaw: undefined,
         soc: null, range: null, rangeEl: null, fuel: null, odo: null,
         oilC: null, coolantC: null, b12: null, outsideC: null, powerPct: null,
         tripKm: 0, lastOdo: null,
@@ -125,6 +93,8 @@ async function background(ctx) {
         lastStructKey: '',
         capsLine: 'waiting for cluster-render...',
         refusedReason: '',
+        retryAt: 0, wantKey: '', wantAt: 0,
+        logDueAt: 0, logFails: 0, errReason: '', errSentAt: 0, wasActive: false,
         logSending: false,
         logNotice: '',
         logNoticeErr: false,
@@ -148,18 +118,23 @@ async function background(ctx) {
     }
 
     function readFlags() {
+        const dialStyle = settings.get('dialStyle') || 'oem_poly';
+        const speedMode = settings.get('showSpeed') || 'on';
         return {
             mode: settings.get('mode') || 'off',
-            dialStyle: settings.get('dialStyle') || 'oem_poly',
+            dialStyle: dialStyle,
             theme: settings.get('theme') || 'g05_hybrid',
             showDials: (settings.get('showDials') || 'on') !== 'off',
-            showSpeed: (settings.get('showSpeed') || 'on') !== 'off',
+            // 'on' = automatic: the genuine speed is always visible next to the genuine dials, so no second one there
+            speedMode: speedMode,
+            showSpeed: speedMode === 'always' || (speedMode !== 'off' && dialStyle !== 'oem_poly'),
             showConsumption: (settings.get('showConsumption') || 'on') !== 'off',
             rightWidget: settings.get('rightWidget') || 'bc',
             showAlerts: (settings.get('showAlerts') || 'on') !== 'off',
             mapHost: (settings.get('mapHost') || 'on') !== 'off',
             showMask: (settings.get('showMask') || 'on') !== 'off',
             bottomOem: (settings.get('bottomStrip') || 'oem') !== 'full',
+            autoLogs: (settings.get('autoLogs') || 'on') !== 'off',
         };
     }
 
@@ -184,7 +159,7 @@ async function background(ctx) {
     function teardown(reason) {
         if (!rt.active && !rt.hosted && !rt.cutoutSet) return;
         if (rt.hosted) { try { cr.unhost('map'); } catch (e) { /* */ } }
-        if (rt.cutoutSet) { for (let ci = 0; ci < 4; ci++) { try { cr.cutout('panel', null, ci); } catch (e) { /* */ } } }
+        if (rt.cutoutSet) { for (let ci = 0; ci < 8; ci++) { try { cr.cutout('panel', null, ci); } catch (e) { /* */ } } }
         ['contourRef', 'leftDialRef', 'rightDialRef', 'leftOvRef', 'rightOvRef', 'bottomRef', 'alertRef'].forEach(dropRef);
         rt.active = false; rt.hosted = false; rt.cutoutSet = false;
         rt.lastStructKey = '';
@@ -204,10 +179,15 @@ async function background(ctx) {
         ].join('|');
 
         if (rt.active && rt.lastStructKey !== structKey) {
-            teardown('reconfigure');
+            // A rebuild makes the map blink, so a series of calibration taps gives one rebuild, after the last tap
+            if (rt.wantKey !== structKey) { rt.wantKey = structKey; rt.wantAt = Date.now(); }
+            if (Date.now() - rt.wantAt >= 400) teardown('reconfigure');
+        } else {
+            rt.wantKey = '';
         }
 
         if (!rt.active) {
+            if (Date.now() < rt.retryAt) return;
             if (cr.caps.cutout) {
                 if (f.dialStyle === 'oem_poly') {
                     const cuts = R.oemCutoutsFor(cal);
@@ -224,7 +204,7 @@ async function background(ctx) {
                 rt.contourRef = cr.effect({
                     target: 'panel', klass: 'overlay', z: 1,
                     x: 0, y: 0, w: 1920, h: 720,
-                    fs: R.contourShader(f.bottomOem, f.dialStyle, cal.map),
+                    fs: R.contourShader(f.bottomOem, f.dialStyle, cal.map, cal),
                 });
             }
             if (!f.bottomOem) {
@@ -375,7 +355,13 @@ async function background(ctx) {
         }
     }
 
-    function sendLogsNow(onDone) {
+    function readLines() {
+        const disk = LOG_SENDER.readDiskLog(dataDir, 'ab_x5cluster', 1500);
+        return disk.length ? disk : logBuf.lines();
+    }
+
+    /** By hand: the whole log. auto = { trigger, reason }: only what the portal does not have yet. */
+    function sendLogsNow(onDone, auto) {
         if (rt.logSending) return false;
         const f = readFlags();
         log.info('kombicluster snapshot: v=' + VERSION + ' backend=' + cr.backend + ' targets=' + cr.targets +
@@ -384,8 +370,10 @@ async function background(ctx) {
             ' dials=' + Number(f.showDials) + ' speed=' + Number(f.showSpeed) +
             ' cons=' + Number(f.showConsumption) + ' widget=' + f.rightWidget +
             ' alerts=' + Number(f.showAlerts) + ' mask=' + Number(f.showMask) +
-            ' bottom=' + (f.bottomOem ? 'oem' : 'full') + ' gear=' + state.gear + ' spd=' + Math.round(state.speed || 0) + ' cal=' + calStore.summary());
-        const lines = logBuf.lines();
+            ' bottom=' + (f.bottomOem ? 'oem' : 'full') + ' refused=' + (rt.refusedReason || '-') + ' drive=' + String(state.driveRaw) + ' range=' + state.range + '/' + state.rangeEl +
+            ' fuel=' + state.fuel + ' soc=' + state.soc + ' oil=' + state.oilC + ' v12=' + state.b12 + ' gear=' + state.gear + ' spd=' + Math.round(state.speed || 0) + ' cal=' + calStore.summary());
+        const all = readLines();
+        const lines = auto ? LOG_SENDER.linesAfter(all, lastSentLine) : all;
         rt.logSending = true;
         rt.logNotice = '';
         rt.logNoticeErr = false;
@@ -393,8 +381,8 @@ async function background(ctx) {
         const payload = {
             at: new Date().toISOString(),
             app: 'KombiCluster ' + VERSION,
-            trigger: 'manual',
-            reason: 'KombiCluster diagnostics',
+            trigger: auto ? auto.trigger : 'manual',
+            reason: auto ? auto.reason : 'KombiCluster diagnostics',
             stats: { upMin: Math.floor((Date.now() - startedAt) / 60000), rssMb: rssMb },
             lines: lines,
         };
@@ -403,20 +391,54 @@ async function background(ctx) {
             rt.logNoticeAt = Date.now();
             if (err) {
                 rt.logNoticeErr = true;
-                rt.logNotice = err.message || 'upload error';
-                log.warn('kombicluster log upload failed: ' + rt.logNotice);
+                rt.logNotice = err.code === 'NO_LIVE' ? 'NO_LIVE' : (err.message || 'upload error');
+                if (rt.logNotice !== rt.lastLogErr) { rt.lastLogErr = rt.logNotice; log.warn('kombicluster log upload failed: ' + (err.message || 'upload error')); }
             } else {
                 rt.logNoticeErr = false;
                 rt.logNotice = lines.length + ' lines';
-                log.info('kombicluster logs uploaded (' + lines.length + ' lines)');
+                rt.lastLogErr = '';
+                lastSentLine = lines[lines.length - 1] || lastSentLine;
+                if (cursorFile) { try { fs.writeFileSync(cursorFile, JSON.stringify({ last: lastSentLine })); } catch (e) { /* */ } }
             }
             if (onDone) onDone(err);
         });
         return true;
     }
 
+    /** Something went wrong: send within seconds, at most once every 10 min (the periodic upload brings the rest). */
+    function requestAutoLogs(reason) {
+        if (rt.errReason || (rt.errSentAt && Date.now() - rt.errSentAt < LOG_ERR_GAP_MS)) return;
+        rt.errReason = String(reason).slice(0, 120);
+        rt.logDueAt = Math.min(rt.logDueAt || Infinity, Date.now() + 5000); // the lines right after the error go along
+    }
+
+    /** Permanent logs: 1 min after start, every 30 min, and when the picture goes off. Nothing new = nothing sent. */
+    function autoLogs(now) {
+        if (!rt.logDueAt) rt.logDueAt = now + LOG_FIRST_MS;
+        if (rt.wasActive && !rt.active && now >= rt.retryAt) rt.logDueAt = Math.min(rt.logDueAt, now + 5000);
+        rt.wasActive = rt.active;
+        if (now < rt.logDueAt || rt.logSending) return;
+        rt.logDueAt = now + LOG_EVERY_MS;
+        if (!readFlags().autoLogs) { rt.errReason = ''; return; }
+        const why = rt.errReason;
+        if (!why && !rt.active && !LOG_SENDER.linesAfter(readLines(), lastSentLine).length) return;
+        sendLogsNow((err) => {
+            if (err) { // keep the lines and try again: the uplink can be missing for a while
+                rt.logDueAt = Date.now() + LOG_RETRY_MS[Math.min(rt.logFails++, LOG_RETRY_MS.length - 1)];
+                return;
+            }
+            rt.logFails = 0;
+            if (why) { rt.errReason = ''; rt.errSentAt = Date.now(); }
+        }, why ? { trigger: 'auto_error', reason: why } : { trigger: 'periodic', reason: 'KombiCluster permanent logs' });
+    }
+
     function tick() {
-        try { _tickInner(); } catch (e) { log.error('kombicluster tick err: ' + (e && e.message || e)); }
+        try { _tickInner(); } catch (e) {
+            const m = 'tick err: ' + (e && e.message || e);
+            if (m !== rt.lastTickErr) { rt.lastTickErr = m; log.error('kombicluster ' + m); } // 8 ticks/s: once per error
+            requestAutoLogs(m);
+        }
+        try { autoLogs(Date.now()); } catch (e) { rt.logDueAt = Date.now() + LOG_EVERY_MS; }
     }
     function _tickInner() {
         const now = Date.now();
@@ -451,7 +473,12 @@ async function background(ctx) {
     cr.on('refused', (op, ref, reason) => {
         rt.refusedReason = op + ': ' + reason;
         log.warn('kombicluster refused op=' + op + ' ref=' + ref + ' reason=' + reason);
-        if (op === 'layer' && ref === rt.contourRef) teardown('contour_refused');
+        // Without its windows, mask or map the picture would cover genuine dials: take it down, try again later
+        if (op === 'host' || op === 'cutout' || (op === 'layer' && ref && ref === rt.contourRef)) {
+            teardown(op + '_refused');
+            rt.retryAt = Date.now() + 10000;
+        }
+        requestAutoLogs('refused ' + op + ': ' + reason);
     });
 
     // 100% Read-only SOME/IP watches via kit/signals (exact G05 binary scaling)
@@ -502,12 +529,12 @@ async function background(ctx) {
     });
     watch('de.bmw.infotainment.drivingexcitement.FES', {
         statusFESVehicleDynamicSwitchHMI: (v) => {
-            const s = String((v && (v.driveMode || v.mode || v.statusFESVehicleDynamicSwitchHMI)) || '').toUpperCase();
-            if (s.indexOf('SPORT') >= 0) state.driveMode = 'SPORT';
-            else if (s.indexOf('ELEC') >= 0) state.driveMode = 'ELECTRIC';
-            else if (s.indexOf('ECO') >= 0) state.driveMode = 'ECO PRO';
-            else if (s.indexOf('COMF') >= 0) state.driveMode = 'COMFORT';
-            else if (s.indexOf('HYB') >= 0) state.driveMode = 'HYBRID';
+            state.driveMode = driveModeOf(v);
+            const raw = v && v.actualValueModeDrivingExperience;
+            if (raw !== state.driveRaw) {
+                state.driveRaw = raw;
+                log.info('kombicluster drive mode raw=' + String(raw) + ' shown=' + (state.driveMode || '-'));
+            }
         },
     });
     watch('de.bmw.infotainment.KombiIF', {
@@ -587,24 +614,24 @@ mgu.run({
         const bg = ctx.background || await background(ctx);
         const settings = ctx.settings;
         let hitZones = [];
+        let page = 'home', coarse = true;
+        const again = () => { bg.tick(); render(); };
 
-        const cycle = (key, list) => {
-            const cur = settings.get(key) || list[0];
-            const next = list[(list.indexOf(cur) + 1) % list.length];
-            settings.set(key, next);
-            bg.tick();
-            render();
+        const actions = {
+            go: (p) => { page = p; bg.calUi.active = p === 'adjust'; again(); },
+            set: (key, value) => { settings.set(key, value); again(); },
+            widget: (id) => {
+                if (id) settings.set('rightWidget', id);
+                settings.set('showConsumption', id ? 'on' : 'off');
+                again();
+            },
+            pick: (t) => { bg.calUi.target = t; again(); },
+            step: (c) => { coarse = c; render(); },
+            nudge: (t, field, delta) => { bg.calUi.target = t; bg.calStore.nudge(t, field, delta); again(); },
+            resetEl: (t) => { bg.calStore.resetTarget(t); again(); },
+            resetAll: () => { bg.calStore.applyAuto('auto', bg.cr.caps, bg.readFlags().dialStyle, bg.state.driveMode); again(); },
+            sendLogs: () => { bg.sendLogsNow(() => render()); render(); },
         };
-        const triggerLogs = () => {
-            bg.sendLogsNow(() => render());
-            render();
-        };
-
-        if (ctx.ui && typeof ctx.ui.onClick === 'function') {
-            ctx.ui.onClick('BTN_MODE', () => cycle('mode', MODES));
-            ctx.ui.onClick('BTN_LOGS', () => triggerLogs());
-            ctx.ui.onClick('BTN_THEME', () => cycle('theme', THEME_IDS));
-        }
 
         if (typeof ctx.onTap === 'function') {
             ctx.onTap((x, y) => {
@@ -619,226 +646,26 @@ mgu.run({
         }
 
         function render() {
-            const W = 1600, H = 520;
-            const cv = ctx.canvas(W, H);
-            cv.clear('#070A12');
+            const cv = ctx.canvas(SCREEN.W, SCREEN.H);
             hitZones = [];
-            const addZone = (x, y, w, h, key, act, r) => {
-                hitZones.push({ x: x, y: y, w: w, h: h, key: key, act: act });
-                if (typeof cv.target === 'function') cv.target(x, y, w, h, act, key, r || 12);
-            };
-
-            const lc = bg.currentLang();
-            const L = UI_STR[lc] || UI_STR.ro;
             const f = bg.readFlags();
-            const t = R.themeOf(f.theme);
-            const gate = bg.shouldRun();
-
-            const mTxt = f.mode === 'drive' ? L.mDrive : (f.mode === 'parked' ? L.mPark : L.mOff);
-            if (ctx.ui && typeof ctx.ui.text === 'function') {
-                ctx.ui.text('BTN_MODE', L.mode + ': ' + mTxt);
-                ctx.ui.text('BTN_LOGS', bg.rt.logSending ? L.sending : L.sendLogs);
-                ctx.ui.text('BTN_THEME', t.label);
+            if (page === 'adjust') { // the frame on the cluster must be around what the page moves
+                const tg = SCREEN.adjustTargets(f);
+                if (!tg.some((t) => t[0] === bg.calUi.target)) bg.calUi.target = tg[0][0];
             }
-
-            if (bg.calUi.active) {
-                const cal = bg.calStore.get();
-                const tgt = bg.calUi.target || 'map';
-                const btn = (x, y, w, h, lbl, col, active, act, key) => {
-                    cv.roundRect(x, y, w, h, 10, active ? '#132B47' : '#0E1420');
-                    cv.strokeRoundRect(x, y, w, h, 10, active ? 2 : 1.5, active ? col : [255, 255, 255, 42]);
-                    cv.text(lbl, x + w / 2, y + Math.round(h * 0.62), 17, active ? col : '#E2E8F0', { font: 'bold', align: 'center', literal: true });
-                    addZone(x, y, w, h, key || lbl, act, 10);
-                };
-                // Top bar: Title + Back
-                cv.text('KombiCluster ' + L.cal + '  (' + cal.preset + ')', 32, 40, 26, '#F8FAFC', { font: 'bold', literal: true });
-                btn(1372, 10, 196, 44, L.back, '#F59E0B', true, () => { bg.calUi.active = false; bg.tick(); render(); }, 'cal_back');
-
-                // Target selector tabs (all 7 KOMBI elements!)
-                const tDefs = [
-                    ['map', L.tMap], ['speed', L.tSpeed], ['right', L.tRight],
-                    ['dials', L.tDials], ['turn', L.tTurn], ['alert', L.tAlert], ['bottom', L.tBot],
-                ];
-                for (let ti = 0; ti < tDefs.length; ti++) {
-                    const tx = 32 + ti * 220;
-                    btn(tx, 68, 208, 48, tDefs[ti][1], '#38BDF8', tgt === tDefs[ti][0], () => { bg.calUi.target = tDefs[ti][0]; bg.tick(); render(); }, 'cal_t_' + tDefs[ti][0]);
-                }
-
-                // Left panel: Automatic calibration presets + Guide + Reset + Send Logs
-                cv.roundRect(32, 132, 650, 356, 14, '#0B111E');
-                cv.strokeRoundRect(32, 132, 650, 356, 14, 1.5, [255, 255, 255, 34]);
-                cv.text('AUTO / PRESETS', 54, 164, 16, '#94A3B8', { font: 'bold', literal: true });
-                btn(54, 178, 196, 52, L.autoOem, '#34C759', cal.preset === 'auto_g05_oem', () => { bg.calStore.applyAuto('auto_g05_oem', bg.cr.caps, f.dialStyle, bg.state.driveMode); bg.tick(); render(); }, 'cal_aoem');
-                btn(260, 178, 196, 52, L.autoM, '#38BDF8', cal.preset === 'auto_msport', () => { bg.calStore.applyAuto('auto_msport', bg.cr.caps, f.dialStyle, bg.state.driveMode); bg.tick(); render(); }, 'cal_am');
-                btn(466, 178, 196, 52, L.autoComp, '#F59E0B', cal.preset === 'auto_compact', () => { bg.calStore.applyAuto('auto_compact', bg.cr.caps, f.dialStyle, bg.state.driveMode); bg.tick(); render(); }, 'cal_acomp');
-
-                btn(54, 246, 196, 50, L.guide + ': ' + (bg.calUi.guide ? L.on : L.off), '#38BDF8', bg.calUi.guide, () => { bg.calUi.guide = !bg.calUi.guide; bg.tick(); render(); }, 'cal_guide');
-                btn(260, 246, 196, 50, L.rstEl, '#F59E0B', false, () => { bg.calStore.resetTarget(tgt); bg.tick(); render(); }, 'cal_rstel');
-                btn(466, 246, 196, 50, L.rstAll, '#EF4444', false, () => { bg.calStore.resetAll(); bg.tick(); render(); }, 'cal_rstall');
-
-                // Live numeric values of current target
-                const curVals = cal[tgt] || {};
-                const valLine = Object.keys(curVals).map((k) => k + ': ' + curVals[k]).join('   |   ');
-                cv.roundRect(54, 314, 608, 62, 10, '#070B14');
-                cv.text(tgt.toUpperCase() + '  ->  ' + valLine, 358, 353, 18, '#38BDF8', { font: 'bold', align: 'center', literal: true });
-
-                // Send calibrated logs straight to portal
-                const logCol2 = bg.rt.logSending ? '#F59E0B' : '#34C759';
-                btn(54, 396, 608, 64, bg.rt.logSending ? L.sending : (L.sendLogs + '  (cal.json)'), logCol2, true, triggerLogs, 'cal_logs');
-
-                // Right panel: Manual live nudge D-pad + Size / Feather controls
-                cv.roundRect(706, 132, 862, 356, 14, '#0B111E');
-                cv.strokeRoundRect(706, 132, 862, 356, 14, 1.5, [255, 255, 255, 34]);
-                const nudge = (field, delta) => () => { bg.calStore.nudge(tgt, field, delta); bg.tick(); render(); };
-
-                if (tgt === 'map') {
-                    cv.text(L.cInsetX, 732, 166, 15, '#94A3B8', { font: 'bold', literal: true });
-                    btn(732, 178, 120, 50, '-10', '#38BDF8', false, nudge('insetX', -10), 'cm_ix_m10');
-                    btn(862, 178, 100, 50, '-2', '#38BDF8', false, nudge('insetX', -2), 'cm_ix_m2');
-                    btn(972, 178, 100, 50, '+2', '#38BDF8', false, nudge('insetX', 2), 'cm_ix_p2');
-                    btn(1082, 178, 120, 50, '+10', '#38BDF8', false, nudge('insetX', 10), 'cm_ix_p10');
-
-                    cv.text(L.cTopY, 732, 256, 15, '#94A3B8', { font: 'bold', literal: true });
-                    btn(732, 268, 120, 50, '-10', '#38BDF8', false, nudge('topY', -10), 'cm_ty_m10');
-                    btn(862, 268, 100, 50, '-2', '#38BDF8', false, nudge('topY', -2), 'cm_ty_m2');
-                    btn(972, 268, 100, 50, '+2', '#38BDF8', false, nudge('topY', 2), 'cm_ty_p2');
-                    btn(1082, 268, 120, 50, '+10', '#38BDF8', false, nudge('topY', 10), 'cm_ty_p10');
-
-                    cv.text(L.cBotY, 732, 346, 15, '#94A3B8', { font: 'bold', literal: true });
-                    btn(732, 358, 120, 50, '-10', '#38BDF8', false, nudge('botY', -10), 'cm_by_m10');
-                    btn(862, 358, 100, 50, '-2', '#38BDF8', false, nudge('botY', -2), 'cm_by_m2');
-                    btn(972, 358, 100, 50, '+2', '#38BDF8', false, nudge('botY', 2), 'cm_by_p2');
-                    btn(1082, 358, 120, 50, '+10', '#38BDF8', false, nudge('botY', 10), 'cm_by_p10');
-
-                    cv.text(L.cFeather, 1240, 166, 15, '#94A3B8', { font: 'bold', literal: true });
-                    btn(1240, 178, 140, 62, '-6 px', '#34C759', false, nudge('feather', -6), 'cm_fe_m');
-                    btn(1396, 178, 140, 62, '+6 px', '#34C759', false, nudge('feather', 6), 'cm_fe_p');
-                    cv.text(L.cCur + cal.map.feather + ' px', 1388, 282, 22, '#34C759', { font: 'bold', align: 'center', literal: true });
-                } else {
-                    const xField = tgt === 'dials' ? 'insetX' : (tgt === 'bottom' ? null : 'dx');
-                    const yField = 'dy';
-                    const sField = (tgt === 'speed' || tgt === 'right') ? 'scale' : (tgt === 'turn' ? 'dw' : null);
-
-                    if (xField) {
-                        cv.text(L.cHoriz + ' (' + xField + ')', 732, 166, 15, '#94A3B8', { font: 'bold', literal: true });
-                        btn(732, 180, 130, 58, '<- 12', '#38BDF8', false, nudge(xField, -12), 'cn_xm12');
-                        btn(872, 180, 110, 58, '<- 2', '#38BDF8', false, nudge(xField, -2), 'cn_xm2');
-                        btn(992, 180, 110, 58, '+2 ->', '#38BDF8', false, nudge(xField, 2), 'cn_xp2');
-                        btn(1112, 180, 130, 58, '+12 ->', '#38BDF8', false, nudge(xField, 12), 'cn_xp12');
-                    }
-                    cv.text(L.cVert + ' (' + yField + ')', 732, 268, 15, '#94A3B8', { font: 'bold', literal: true });
-                    btn(732, 282, 130, 58, L.cUp + ' -12', '#38BDF8', false, nudge(yField, -12), 'cn_ym12');
-                    btn(872, 282, 110, 58, L.cUp + ' -2', '#38BDF8', false, nudge(yField, -2), 'cn_ym2');
-                    btn(992, 282, 110, 58, L.cDown + ' +2', '#38BDF8', false, nudge(yField, 2), 'cn_yp2');
-                    btn(1112, 282, 130, 58, L.cDown + ' +12', '#38BDF8', false, nudge(yField, 12), 'cn_yp12');
-
-                    if (sField) {
-                        const sStep = sField === 'dw' ? 20 : 5;
-                        const sUnit = sField === 'dw' ? ' px' : '%';
-                        cv.text(sField === 'dw' ? L.cWidth : L.cScale, 1280, 166, 15, '#94A3B8', { font: 'bold', literal: true });
-                        btn(1280, 180, 125, 62, '-' + sStep + sUnit, '#34C759', false, nudge(sField, -sStep), 'cn_sm');
-                        btn(1418, 180, 125, 62, '+' + sStep + sUnit, '#34C759', false, nudge(sField, sStep), 'cn_sp');
-                        cv.text(String(curVals[sField]) + sUnit, 1412, 288, 26, '#34C759', { font: 'bold', align: 'center', literal: true });
-                    }
-                    cv.text(L.cHint, 732, 422, 17, '#94A3B8', { literal: true });
-                }
-                return ctx.ui.image('MAIN_GFX', cv);
-            }
-
-            // Header
-            cv.text('KombiCluster  v' + VERSION, 32, 44, 28, '#F8FAFC', { font: 'bold', literal: true });
-            const statusCol = bg.rt.active ? '#34C759' : (f.mode === 'off' ? '#94A3B8' : '#F59E0B');
-            const statusTxt = bg.rt.active ? 'KOMBI ACTIVE' : (f.mode === 'off' ? L.mOff : ('WAIT: ' + gate.why.toUpperCase()));
-            cv.roundRect(1280, 14, 288, 38, 10, [255, 255, 255, 16]);
-            cv.strokeRoundRect(1280, 14, 288, 38, 10, 1.5, statusCol);
-            cv.text(statusTxt, 1424, 40, 18, statusCol, { font: 'bold', align: 'center', literal: true });
-
-            // Left: Live Schematic KOMBI Preview reflecting EVERY ON/OFF toggle in real time
-            const px = 32, py = 72, pw = 760, ph = 292;
-            cv.roundRect(px, py, pw, ph, 16, '#0B1222');
-            cv.strokeRoundRect(px, py, pw, ph, 16, 2, f.showDials ? t.accent : [255, 255, 255, 40]);
-
-            cv.roundRect(px + 96, py + 18, pw - 192, ph - 66, f.showMask ? 46 : 8, f.mapHost ? '#10254A' : '#080C14');
-            cv.text(f.mapHost ? 'FULLSCREEN MAP' : 'MAP OFF', px + pw / 2, py + 148, 20, f.mapHost ? '#7DD3FC' : '#475569', { font: 'bold', align: 'center', literal: true });
-
-            if (f.showAlerts) {
-                cv.roundRect(px + pw / 2 - 105, py + 24, 210, 34, 8, [12, 16, 24, 220]);
-                cv.strokeRoundRect(px + pw / 2 - 105, py + 24, 210, 34, 8, 1, '#F59E0B');
-                cv.text('TURN / ALERTS', px + pw / 2, py + 47, 14, '#F59E0B', { font: 'bold', align: 'center', literal: true });
-            }
-            if (f.showDials) {
-                cv.text(String(t.maxSpeed), px + 50, py + 145, 18, t.ring, { font: 'bold', align: 'center', literal: true });
-                cv.text(t.rightMode === 'rpm' ? '7k' : 'EV', px + pw - 50, py + 145, 18, t.ring, { font: 'bold', align: 'center', literal: true });
-            }
-            if (f.showSpeed) {
-                cv.roundRect(px + 116, py + 96, 128, 96, 12, [6, 10, 18, 170]);
-                cv.strokeRoundRect(px + 116, py + 96, 128, 96, 12, 1, [255, 255, 255, 45]);
-                cv.text(String(Math.round(bg.state.speed || 0)), px + 180, py + 144, 34, '#FFFFFF', { font: 'bold', align: 'center', literal: true });
-                cv.text((bg.state.gear || 'P') + ' · ' + (bg.state.driveMode || 'HYBRID'), px + 180, py + 178, 13, t.accent, { font: 'bold', align: 'center', literal: true });
-            }
-            if (f.showConsumption) {
-                cv.roundRect(px + pw - 252, py + 76, 136, 134, 12, [6, 10, 18, 170]);
-                cv.strokeRoundRect(px + pw - 252, py + 76, 136, 134, 12, 1, t.accent);
-                const wLbl = f.rightWidget === 'bc' ? L.wBc : (f.rightWidget === 'vitals' ? L.wVit : L.wMed);
-                cv.text(wLbl, px + pw - 184, py + 148, 15, t.accent, { font: 'bold', align: 'center', literal: true });
-            }
-            cv.roundRect(px + 24, py + ph - 38, pw - 48, 28, 6, f.bottomOem ? '#141B29' : '#0A0D14');
-            cv.text(f.bottomOem ? 'OEM BMW BOTTOM STRIP (1 CUTOUT)' : 'THEME BOTTOM BAR', px + pw / 2, py + ph - 19, 13, '#94A3B8', { font: 'bold', align: 'center', literal: true });
-
-            // Dedicated SEND LOGS + CALIBRARE buttons under preview
-            const lx = 32, ly = 382, lw = 260, lh = 64;
-            const logCol = bg.rt.logSending ? '#F59E0B' : (bg.rt.logNoticeErr ? '#EF4444' : '#38BDF8');
-            cv.roundRect(lx, ly, lw, lh, 12, '#0F1B2D');
-            cv.strokeRoundRect(lx, ly, lw, lh, 12, 2, logCol);
-            cv.text(bg.rt.logSending ? L.sending : L.sendLogs, lx + lw / 2, ly + 40, 18, logCol, { font: 'bold', align: 'center', literal: true });
-            addZone(lx, ly, lw, lh, 'send_logs', triggerLogs, 12);
-
-            const calBx = lx + lw + 16, calBw = 240;
-            cv.roundRect(calBx, ly, calBw, lh, 12, '#102238');
-            cv.strokeRoundRect(calBx, ly, calBw, lh, 12, 2, '#34C759');
-            cv.text(L.cal, calBx + calBw / 2, ly + 40, 18, '#34C759', { font: 'bold', align: 'center', literal: true });
-            addZone(calBx, ly, calBw, lh, 'open_cal', () => { bg.calUi.active = true; bg.tick(); render(); }, 12);
-
-            const showNotice = bg.rt.logNotice && (Date.now() - bg.rt.logNoticeAt < 20000);
-            const noticeTxt = showNotice
-                ? ((bg.rt.logNoticeErr ? L.logsErr + ': ' : L.logsOk + ' (') + bg.rt.logNotice + (bg.rt.logNoticeErr ? '' : ')'))
-                : ('Buf: ' + bg.logBuf.size() + ' | woc: ' + (bg.rt.woc.state || 'none'));
-            cv.text(noticeTxt, calBx + calBw + 16, ly + 38, 16, showNotice ? (bg.rt.logNoticeErr ? '#EF4444' : '#34C759') : '#94A3B8', { literal: true });
-
-            // Right: 2-column x 5-row grid of 1-tap controls
-            const gx = 820, gw = 362, gh = 54, gGapX = 20, gGapY = 10;
-            const wTxt = f.rightWidget === 'bc' ? L.wBc : (f.rightWidget === 'vitals' ? L.wVit : L.wMed);
-            const dsTxt = f.dialStyle === 'custom_m' ? L.dCustom : L.dOem;
-            const cells = [
-                { k: 'mode', lbl: L.mode, val: mTxt, on: f.mode !== 'off', act: () => cycle('mode', MODES) },
-                { k: 'dialStyle', lbl: L.dialStyle, val: dsTxt, on: true, act: () => cycle('dialStyle', DIAL_STYLES) },
-                { k: 'theme', lbl: L.theme, val: t.label, on: true, act: () => cycle('theme', THEME_IDS) },
-                { k: 'showDials', lbl: L.dials, val: f.showDials ? L.on : L.off, on: f.showDials, act: () => cycle('showDials', ON_OFF) },
-                { k: 'showSpeed', lbl: L.speed, val: f.showSpeed ? L.on : L.off, on: f.showSpeed, act: () => cycle('showSpeed', ON_OFF) },
-                { k: 'showConsumption', lbl: L.cons, val: f.showConsumption ? L.on : L.off, on: f.showConsumption, act: () => cycle('showConsumption', ON_OFF) },
-                { k: 'rightWidget', lbl: L.widget, val: wTxt, on: f.showConsumption, act: () => cycle('rightWidget', WIDGET_IDS) },
-                { k: 'showAlerts', lbl: L.alerts, val: f.showAlerts ? L.on : L.off, on: f.showAlerts, act: () => cycle('showAlerts', ON_OFF) },
-                { k: 'mapHost', lbl: L.map, val: f.mapHost ? L.on : L.off, on: f.mapHost, act: () => cycle('mapHost', ON_OFF) },
-                { k: 'showMask', lbl: L.mask, val: f.showMask ? L.on : L.off, on: f.showMask, act: () => cycle('showMask', ON_OFF) },
-                { k: 'bottomStrip', lbl: L.bottom, val: f.bottomOem ? L.bOem : L.bFull, on: f.bottomOem, act: () => cycle('bottomStrip', BOTTOM_MODES) },
-            ];
-            for (let i = 0; i < cells.length; i++) {
-                const col = i % 2, row = Math.floor(i / 2);
-                const cx = gx + col * (gw + gGapX);
-                const cy = py + row * (gh + gGapY);
-                const c = cells[i];
-                const accent = c.on ? '#34C759' : '#64748B';
-                cv.roundRect(cx, cy, gw, gh, 12, c.on ? '#111C2D' : '#0E121B');
-                cv.strokeRoundRect(cx, cy, gw, gh, 12, 1.5, c.on ? [52, 199, 89, 140] : [255, 255, 255, 28]);
-                cv.roundRect(cx + 8, cy + 12, 4, gh - 24, 2, accent);
-                cv.text(c.lbl, cx + 22, cy + 34, 16, '#E2E8F0', { literal: true });
-                cv.text(c.val, cx + gw - 16, cy + 34, 15, accent, { font: 'bold', align: 'right', literal: true });
-                addZone(cx, cy, gw, gh, c.k, c.act, 12);
-            }
-
-            cv.text('cluster-render: ' + bg.rt.capsLine +
-                (bg.rt.refusedReason ? '  |  refused: ' + bg.rt.refusedReason : ''), 32, 492, 16, '#64748B', { literal: true });
-
+            const lang = bg.currentLang();
+            const fresh = bg.rt.logNotice && Date.now() - bg.rt.logNoticeAt < (bg.rt.logNoticeErr ? 60000 : 20000);
+            const text = bg.rt.logNotice === 'NO_LIVE' ? SCREEN.UI_STR[lang].noLive : bg.rt.logNotice;
+            SCREEN.drawPage(cv, {
+                page: page, lang: lang, flags: f, version: VERSION,
+                themes: THEME_IDS.map((id) => [id, R.themeOf(id).label]), accent: R.themeOf(f.theme).accent,
+                active: bg.rt.active, why: bg.shouldRun().why, speed: bg.state.speed,
+                cal: bg.calStore.get(), target: bg.calUi.target, coarse: coarse,
+                logSending: bg.rt.logSending, notice: fresh ? { text: text, err: bg.rt.logNoticeErr } : null,
+            }, actions, (x, y, w, h, key, act) => {
+                hitZones.push({ x: x, y: y, w: w, h: h, key: key, act: act });
+                if (typeof cv.target === 'function') cv.target(x, y, w, h, act, key, 12);
+            });
             return ctx.ui.image('MAIN_GFX', cv);
         }
 

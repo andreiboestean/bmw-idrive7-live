@@ -36,7 +36,7 @@ function readAsset(rel) {
 let REC = null;
 try { REC = require('./kit/record'); } catch (e) {
     try { REC = require('/kit-rt/record'); } catch (e2) {
-        try { REC = require((process.env.KIT_RT || '') + '/record'); } catch (e3) { REC = null; }
+        try { REC = require(require('path').join(process.env.IDRIVE7_APPS_DIR || require('path').resolve(__dirname, '..', '..', '..', '..', 'idrive7-apps'), 'kit', 'runtime', 'record')); } catch (e3) { REC = null; }
     }
 }
 const COVER_CELLS = 30;

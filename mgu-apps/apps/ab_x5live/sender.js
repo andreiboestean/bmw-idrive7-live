@@ -7,7 +7,7 @@
  *   header Authorization: Bearer <token>. Prin proxy-ul SOCKS5 al Tailscale-ului de pe head unit
  *   (127.0.0.2:1055) când proxyPort > 0, direct altfel (simulare pe Mac).
  * - 200 -> scoate din coadă ce s-a trimis; citește răspunsul JSON pentru comenzi ușoare (wantLogs).
- *   401 -> se oprește până la o configurare nouă. Altceva -> reîncearcă: 0.5, 1, 2, 5, 10 min.
+ *   401 -> reîncearcă la 5 minute (poate fi trecător: portal mutat sau repornit). Altceva -> reîncearcă: 0.5, 1, 2, 5, 10 min.
  * - postLogs(payload, cb): POST gzip spre /api/car/logs (același token + proxy, timeout scurt 10s).
  * - Configurarea (host, port, token, proxy) stă în dataDir/x5live.json, scrisă la instalare; nu e în pachet.
  */
@@ -19,6 +19,7 @@ const zlib = require('zlib');
 
 const MAX_QUEUE = 500, BATCH = 50;
 const BACKOFF_MS = [10000, 20000, 30000, 60000, 120000];
+const UNAUTH_RETRY_MS = 5 * 60000; // a refusal can be temporary (portal being moved or restarted)
 
 function readJson(file, dflt) {
     try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return dflt; }
@@ -127,7 +128,6 @@ class Sender {
         }
         if (this.busy || !this.queue.length) return;
         if (!this.cfg && !this.reloadConfig()) { this.lastError = 'not configured'; return; }
-        if (this.unauthorized && !force) return;
         if (!force && Date.now() < this.nextTry) return;
         this.busy = true;
         this.busySince = Date.now();
@@ -140,7 +140,7 @@ class Sender {
             if (!err && code === 200) {
                 this.queue.splice(0, batch.length);
                 try { writeJson(this.qFile, this.queue); } catch (e) { this.log.warn('queue write: ' + e.message); }
-                this.fails = 0; this.httpErrors = 0; this.nextTry = 0; this.lastOk = Date.now(); this.lastError = null;
+                this.fails = 0; this.httpErrors = 0; this.nextTry = 0; this.unauthorized = false; this.lastOk = Date.now(); this.lastError = null;
                 if (resp && resp.wantLogs && typeof this.onWantLogs === 'function') {
                     try { this.onWantLogs(Number(resp.logLines) || 500); } catch (e) { /* */ }
                 } else if (typeof this.onFlushed === 'function') {
@@ -149,7 +149,7 @@ class Sender {
                 if (this.queue.length) setImmediate(() => this.flush(false));
                 return;
             }
-            if (code === 401) { this.unauthorized = true; this.lastError = 'token refused'; this.log.warn('portal refused the token'); return; }
+            if (code === 401) { this.unauthorized = true; this.nextTry = Date.now() + UNAUTH_RETRY_MS; this.lastError = 'token refused'; this.log.warn('portal refused the token'); return; }
             this.lastError = err ? err.message : 'HTTP ' + code;
             this.nextTry = Date.now() + BACKOFF_MS[Math.min(this.fails, BACKOFF_MS.length - 1)];
             this.fails++;
