@@ -79,7 +79,7 @@ const TXT = {
         val: {
             mdOn: 'HUD + bord', on: 'Pornit', off: 'Oprit', auto: 'Auto', hud_only: 'Doar HUD', moving: 'In mers', park: 'Doar parcat',
             all: 'Mereu', overspeed: 'Peste limita', center_low: 'Jos, centru', always: 'Mereu', onlyOver: 'Doar peste limita',
-            ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Intunecat', light: 'Deschis', sun: 'Auto (soare)',
+            ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Intunecat', light: 'Deschis', sun: 'Auto (masina)',
         },
     },
     ru: {
@@ -99,7 +99,7 @@ const TXT = {
         val: {
             manual: 'Вручную', mdOn: 'HUD + приборы', on: 'Вкл', off: 'Выкл', auto: 'Авто', hud_only: 'Только HUD', moving: 'В движении', park: 'На парковке',
             all: 'Всегда', overspeed: 'При превышении', center_low: 'Внизу, центр', always: 'Всегда', onlyOver: 'При превышении',
-            ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Тёмное', light: 'Светлое', sun: 'Авто (солнце)',
+            ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Тёмное', light: 'Светлое', sun: 'Авто (машина)',
         },
     },
     en: {
@@ -108,7 +108,7 @@ const TXT = {
         hint: { master: 'Turn everything off with one tap', pos: 'Where the notifications sit on HUD and cluster', portal: 'What the car sends to the portal' },
         posOpen: 'Adjust position', posRow: 'Notifications on HUD and cluster',
         key: { hudWheel: 'Wheel heating (HUD)' },
-        val: { dark: 'Dark', light: 'Light', sun: 'Auto (sun)', auto: 'Auto', mdOn: 'HUD + cluster', hud_only: 'HUD only', moving: 'When moving', always: 'Always', onlyOver: 'Only when speeding', center_low: 'Bottom centre', park: 'Parked only', ro: 'Romana', ru: 'Русский', en: 'English' },
+        val: { dark: 'Dark', light: 'Light', sun: 'Auto (car)', auto: 'Auto', mdOn: 'HUD + cluster', hud_only: 'HUD only', moving: 'When moving', always: 'Always', onlyOver: 'Only when speeding', center_low: 'Bottom centre', park: 'Parked only', ro: 'Romana', ru: 'Русский', en: 'English' },
     },
 };
 

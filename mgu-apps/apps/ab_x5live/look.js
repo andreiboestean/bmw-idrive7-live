@@ -1,11 +1,13 @@
 'use strict';
 /**
- * look.js - BMW Live's day / night look (0.4.19): a light palette by day, the dark (OLED) one by night.
+ * look.js - BMW Live's day / night look (0.4.19; OEM sensor + 0 deg sun fix in 0.4.43): a light palette by day,
+ * the dark (OLED) one by night.
  *
- * Setting "look": auto (default) | dark | light. Auto follows the sun at the car's position (NOAA sunrise / sunset,
- * civil twilight -6 deg, so the screen turns dark at dusk, not at the last light); with no GPS fix yet, 07:00-18:00
- * local time counts as day. The page palettes (split_ui INK, the settings and network sheets) are changed in place,
- * so every draw call that reads them follows on the next frame. HUD / KOMBI overlays keep their own colours.
+ * Setting "look": sun (Auto, default) | dark | light. Auto prefers the car's native OEM light sensor signal
+ * (de.bmw.infotainment.vehicle.Vehicle.statusDayNightChangeOver: TAG = light, NACHT = dark) so tunnels, garages,
+ * dusk and rain follow iDrive/CarPlay immediately. When the car signal has not arrived yet, Auto falls back to
+ * NOAA sunrise / sunset at the car's GPS position (horizon 0 deg, not -6 deg civil twilight), and without a GPS
+ * fix yet, 07:00-18:00 local time (Europe/Chisinau DST when host TZ is UTC, as on HU_MGU).
  *
  * Node.js v8 strict: no ?., ??, catch {}, replaceAll, flatMap.
  */
@@ -21,8 +23,36 @@ const LIGHT = {
     blue: '#007AFF', amber: '#FF9500', red: '#FF3B30', green: '#34C759', violet: '#AF52DE', focus: '#007AFF',
 };
 
-/** Sun elevation threshold for "day" (degrees): civil twilight. */
-const DAY_ELEV = -6;
+/** Sun elevation threshold for "day" (degrees): horizon (0 deg = true sunset / sunrise, matching headlights). */
+const DAY_ELEV = 0;
+
+/** BMW OEM statusDayNightChangeOver enum (de.bmw.infotainment.vehicle.Vehicle, 100% read-only). */
+const DAY_NIGHT = { KEINE_AENDERUNG: 0, TAG: 1, NACHT: 2, SIGNAL_UNGUELTIG: 3 };
+
+/** Decode OEM statusDayNightChangeOver -> 'light' (TAG/1), 'dark' (NACHT/2), or null (no change / invalid). */
+function decodeDayNight(v) {
+    if (v === null || v === undefined) return null;
+    const x = typeof v === 'object' ? v.dayNightChangeOver : v;
+    const c = typeof x === 'string' ? DAY_NIGHT[x] : (typeof x === 'number' ? x : null);
+    if (c === 1) return 'light';
+    if (c === 2) return 'dark';
+    return null;
+}
+
+/** Last Sunday of month0 (0-based: 2 = March, 9 = October) at 01:00 UTC (EU / Europe/Chisinau DST rule). */
+function lastSundayUtc(year, month0) {
+    const last = new Date(Date.UTC(year, month0 + 1, 0, 1, 0, 0));
+    last.setUTCDate(last.getUTCDate() - last.getUTCDay());
+    return last.getTime();
+}
+
+/** Local hour (0..23) in Europe/Chisinau (EET UTC+2 / EEST UTC+3) without relying on ICU/OS TZ. */
+function chisinauHour(ms) {
+    const d = new Date(ms);
+    const y = d.getUTCFullYear();
+    const dst = ms >= lastSundayUtc(y, 2) && ms < lastSundayUtc(y, 9);
+    return (d.getUTCHours() + (dst ? 3 : 2)) % 24;
+}
 
 /** The sun's elevation (degrees) at lat / lon at time ms (NOAA approximation, good to ~0.5 deg). */
 function sunElevation(lat, lon, ms) {
@@ -48,18 +78,20 @@ function sunElevation(lat, lon, ms) {
     return 90 - Math.acos(Math.max(-1, Math.min(1, cosZ))) / RAD;
 }
 
-/** Day at this place and time: the sun above civil twilight; without a position, 07:00-18:00 local. */
+/** Day at this place and time: sun above horizon (0 deg); without GPS, 07:00-18:00 local (Chisinau when OS TZ is UTC). */
 function isDay(pos, ms) {
     if (pos && typeof pos.lat === 'number' && typeof pos.lon === 'number' && !(pos.lat === 0 && pos.lon === 0)) {
         return sunElevation(pos.lat, pos.lon, ms) > DAY_ELEV;
     }
-    const h = new Date(ms).getHours();
+    const d = new Date(ms);
+    const h = d.getTimezoneOffset() !== 0 ? d.getHours() : chisinauHour(ms);
     return h >= 7 && h < 18;
 }
 
-/** 'light' or 'dark' for setting value v ('auto' | 'dark' | 'light'). */
-function modeFor(v, pos, ms) {
+/** 'light' or 'dark' for setting value v ('sun'|'auto'|'dark'|'light'), preferring OEM carMode when valid. */
+function modeFor(v, pos, ms, carMode) {
     if (v === 'dark' || v === 'light') return v;
+    if (carMode === 'light' || carMode === 'dark') return carMode;
     return isDay(pos, ms) ? 'light' : 'dark';
 }
 
@@ -116,4 +148,4 @@ function createLook(palettes, onApply) {
     };
 }
 
-module.exports = { createLook, modeFor, isDay, sunElevation, LIGHT, accentFor, THEME_ACCENTS };
+module.exports = { createLook, modeFor, isDay, sunElevation, decodeDayNight, chisinauHour, DAY_ELEV, DAY_NIGHT, LIGHT, accentFor, THEME_ACCENTS };

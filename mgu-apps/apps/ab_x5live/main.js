@@ -60,6 +60,7 @@ let MD_LIMITS = null;
 try { MD_LIMITS = require('./md_limits'); } catch (e) { /* optional */ }
 
 const W = 1600;
+const VEHICLE = 'de.bmw.infotainment.vehicle.Vehicle';
 const VEHICLE2 = 'de.bmw.infotainment.vehicle.Vehicle2', CDS = 'de.bmw.infotainment.vehicle.CDS', KOMBI = 'de.bmw.infotainment.KombiIF';
 const EFF2 = 'de.bmw.infotainment.drivingexcitement.Efficiencytainment2', LSC = 'de.bmw.infotainment.lsc.LSCDataSink';
 const DOORS = 'de.bmw.body.DoorsWindowsRoofMirrors', KOMBI2 = 'de.bmw.infotainment.KombiInterface_2';
@@ -119,7 +120,7 @@ function stageFromSelection(v) {
     return 0;
 }
 const canUpload = require('./log_policy');
-let VERSION = '0.4.40';
+let VERSION = '0.4.41';
 try { VERSION = require('./kit/app-spec.json').version || VERSION; } catch (e) { /* */ }
 
 /** Ce merită arătat pe telefon (coduri; portalul hotărăște ce notifică). */
@@ -157,6 +158,7 @@ class CarState {
         this.soc = null; this.rangeEl = null; this.charge = null; this.chargeKw = null; this.chargePowerRaw = null; this.hvV = null; this.hvTemp = null;
         this.b12 = null; this.outside = null;
         this.oilC = null; this.coolantC = null; this.wheelHeat = null;
+        this.dayNight = null; this.dayNightAt = 0;
         this.lockCode = null; this.doors = {}; this.trunk = null; this.hood = null; this.windows = {}; this.sunroof = null;
         this.service = null; this.pos = null; this.tyres = null;
         this.lastReal = 0; this.demo = false;
@@ -752,6 +754,21 @@ async function background(bg) {
             }
         },
     }, '1', { pollMs: 15000 });
+    // 0.4.41: OEM day/night light sensor (100% read-only SOME/IP, TAG = light, NACHT = dark)
+    w0(VEHICLE, {
+        statusDayNightChangeOver: (v) => {
+            raw('dayNight', v);
+            const mode = LOOK.decodeDayNight(v);
+            if (mode !== null) {
+                if (car.dayNight !== mode) {
+                    car.dayNight = mode;
+                    car.dayNightAt = Date.now();
+                    log.info('x5live dayNight: ' + mode);
+                }
+                car.real();
+            }
+        },
+    }, '1', { pollMs: 30000 });
 
     let lastTick = Date.now();
     setInterval(() => {
@@ -1237,6 +1254,7 @@ mgu.run({
         if (typeof ctx.settings.onChange === 'function') ctx.settings.onChange((k) => {
             if (k === 'look' || k === 'theme') {
                 lookAt = 0;
+                if (k === 'look') look.apply(LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, Date.now(), car.dayNight), ctx.settings.get('theme'));
                 if (k === 'theme') look.setTheme(ctx.settings.get('theme'));
             }
         });
@@ -1492,10 +1510,14 @@ mgu.run({
 
         // ecranul arată date care se schimbă rar: 2 cadre pe secundă ajung (0.1 desena 10 și ținea ~5% procesor)
         const renderMain = () => {
-            // 0.4.19: day / night look (setting "look": sun | light | dark), checked every 30 s
-            if (Date.now() - lookAt > 30000) {
-                lookAt = Date.now();
-                if (look.apply(LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, lookAt), ctx.settings.get('theme'))) log.info('x5live look: ' + look.mode());
+            // 0.4.41: day / night look (OEM light sensor first, then sun 0 deg fallback), immediate on sensor change or every 30 s
+            const nowMs = Date.now();
+            if (nowMs - lookAt > 30000 || (car.dayNightAt && car.dayNightAt > lookAt)) {
+                lookAt = nowMs;
+                const wantedLook = LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, lookAt, car.dayNight);
+                if (look.apply(wantedLook, ctx.settings.get('theme'))) {
+                    log.info('x5live look: ' + look.mode() + (car.dayNight && (ctx.settings.get('look') || 'sun') === 'sun' ? ' (car)' : ' (sun)'));
+                }
             }
             const kt = ctx.theme(), s = sender.status();
             const t = look.mode() === 'light'

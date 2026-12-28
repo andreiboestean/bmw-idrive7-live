@@ -2,7 +2,7 @@
   "id": "ab_x5live",
   "title": "BMW Live",
   "description": "BMW Live - unified read-only PHEV telemetry, B58/TPMS/12V alerts, MD/RO/BG/GR speed camera & road-limit HUD/KOMBI alerts, Briefing and Borders over Tailscale; Music card from the car (read-only) / Energy card and a settings hub.",
-  "version": "0.4.40",
+  "version": "0.4.41",
   "vendor": "custom",
   "loggingId": "OAX5",
   "iconGlyph": "X5",
@@ -11,6 +11,10 @@
   ],
   "autostart": true,
   "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "OEM day/night light sensor for automatic UI theme",
+      "statusDayNightChangeOver": "rs"
+    },
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
     },
@@ -754,7 +758,7 @@
       "options": [
         [
           "sun",
-          "Auto (sun)"
+          "Auto (car)"
         ],
         [
           "light",

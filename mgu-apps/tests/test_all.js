@@ -829,7 +829,7 @@ test('X5 Sim + BMW Live Russian: every Cyrillic character the apps draw exists i
 test('0.4.8+ release: BMW Live everything on, X5 Radar and X5 Sim everything off, once over saved settings', () => {
     const load = (a) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', a, 'app.json'), 'utf8'));
     const live = load('ab_x5live'), radar = load('ab_x5radar'), sim = load('ab_x5sim');
-    assert.strictEqual(live.version, '0.4.40');
+    assert.strictEqual(live.version, '0.4.41');
     assert.strictEqual(radar.version, '0.3.14');
     assert.strictEqual(sim.version, '0.4.10');
     const byKey = (spec) => { const m = {}; spec.settings.forEach((s) => { m[s.key] = s; }); return m; };
@@ -1609,17 +1609,27 @@ test('BMW Live 0.4.22: resource budget - LIVE frame < 1 ms and < 20 KB, cover pi
     assert.ok(/settings\.get\('coverPix'\) !== 'off'/.test(fs.readFileSync(path.join(__dirname, '..', 'apps', 'ab_x5live', 'main.js'), 'utf8')));
 });
 
-test('BMW Live 0.4.19: day / night look - sun at the car, light palette in place, dark restored exactly', () => {
+test('BMW Live 0.4.41: day / night look - OEM statusDayNightChangeOver first, horizon 0 deg sun fallback, local TZ without GPS', () => {
     const LOOK = require(path.join(__dirname, '..', 'apps', 'ab_x5live', 'look.js'));
     const UI = require(path.join(__dirname, '..', 'apps', 'ab_x5live', 'split_ui'));
     const chisinau = { lat: 47.02, lon: 28.83 };
-    const noon = Date.UTC(2026, 11, 19, 10, 0), night = Date.UTC(2026, 11, 19, 20, 0), dusk = Date.UTC(2026, 11, 19, 14, 50);
+    const noon = Date.UTC(2026, 11, 19, 10, 0), night = Date.UTC(2026, 11, 19, 20, 0), dusk = Date.UTC(2026, 11, 28, 14, 35);
     assert.ok(LOOK.sunElevation(chisinau.lat, chisinau.lon, noon) > 15, 'noon in December: sun up');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon), 'light');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, night), 'dark');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, dusk), 'light', '16:50 local: still civil twilight');
-    assert.strictEqual(LOOK.modeFor('dark', chisinau, noon), 'dark');
-    assert.strictEqual(LOOK.modeFor('light', chisinau, night), 'light');
+    assert.strictEqual(LOOK.DAY_ELEV, 0, 'horizon threshold 0 deg');
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'TAG' }), 'light');
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'NACHT' }), 'dark');
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 1 }), 'light');
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 2 }), 'dark');
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'KEINE_AENDERUNG' }), null);
+    assert.strictEqual(LOOK.decodeDayNight(null), null);
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, 'dark'), 'dark');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, 'light'), 'light');
+    assert.strictEqual(LOOK.modeFor('dark', chisinau, noon, 'light'), 'dark');
+    assert.strictEqual(LOOK.modeFor('light', chisinau, night, 'dark'), 'light');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, null), 'light');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, null), 'dark');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, dusk, null), 'dark');
+    assert.strictEqual(LOOK.modeFor('sun', null, Date.UTC(2026, 11, 28, 16, 30), null), 'dark');
     const before = JSON.stringify(UI.INK), splitBefore = UI.SPLIT.bgOled;
     const look = LOOK.createLook([UI.INK], () => UI.refreshPalette());
     assert.strictEqual(look.apply('light'), true);
@@ -1632,6 +1642,8 @@ test('BMW Live 0.4.19: day / night look - sun at the car, light palette in place
     const live = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'ab_x5live', 'app.json'), 'utf8'));
     const st = live.settings.find((x) => x.key === 'look');
     assert.ok(st && st.default === 'sun' && st.hidden, 'look setting (sun by default, in the hub)');
+    const vehSig = live.signals['de.bmw.infotainment.vehicle.Vehicle'];
+    assert.ok(vehSig && vehSig.statusDayNightChangeOver === 'rs' && vehSig._optional, 'OEM day/night signal must be optional read-only (rs)');
 });
 
 test('BMW Live 0.4.19: CarPlay JPEG cover (jpeg_decoder.js) decoded, made small, kept per file', () => {
