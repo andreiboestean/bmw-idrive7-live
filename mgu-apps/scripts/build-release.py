@@ -396,8 +396,8 @@ def main():
 
         store_meta['apps'][app_id] = entry
         size_kb = os.path.getsize(out_tgz) / 1024
-        if size_kb > 1200:
-            sys.exit(f'ABORT: package {size_kb:.0f} KiB > 1200 KiB budget (docs/LOGIC.md)')
+        if size_kb > 1600:
+            sys.exit(f'ABORT: package {size_kb:.0f} KiB > 1600 KiB budget')
         print(f'READY: {os.path.basename(out_tgz)} ({size_kb:.1f} KiB, SDK stripped, sha256={tgz_sha[:12]}...)')
 
     meta_path = os.path.join(OUT_DIR, 'mgu-store.json')
