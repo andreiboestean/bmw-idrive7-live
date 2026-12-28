@@ -67,5 +67,8 @@ if [ -d "${BASE_DIR}/idrive7-apps" ]; then
   COMPOSE_ARGS+=(--profile sim)
 fi
 docker compose "${COMPOSE_ARGS[@]}" up -d --build
+if docker ps --format '{{.Names}}' | grep -qx 'x5-sim'; then
+  docker restart x5-sim >/dev/null
+fi
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ls -lh "${REL_DIR}"
