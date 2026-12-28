@@ -7,8 +7,9 @@
 *.pem
 *.key
 
-# Runtime data & databases
-data/
+# Runtime data & databases (anchored so portal/src/data/ seed is kept!)
+/data/
+/portal/data/
 deploy/data/
 *.db
 *.db-*

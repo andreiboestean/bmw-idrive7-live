@@ -42,7 +42,13 @@ jobs:
       - name: Build clean SDK-free .tgz release assets
         env:
           IDRIVE7_APPS_DIR: /tmp/idrive7-apps
-        run: python3 mgu-apps/scripts/build-release.py
+          KIT_RT: /tmp/idrive7-apps/kit/runtime
+        run: |
+          mkdir -p /tmp/idrive7-apps/oap-sdk
+          printf '// ephemeral build placeholder — stripped by build-release.py\nmodule.exports = {};\n' > /tmp/idrive7-apps/oap-sdk/index.js
+          printf '{"name":"oap-sdk","version":"0.0.0-stub","main":"index.js"}\n' > /tmp/idrive7-apps/oap-sdk/package.json
+          python3 mgu-apps/scripts/build-release.py
+          rm -rf /tmp/idrive7-apps/oap-sdk
 
       - name: Create GitHub Release with attached MGU Store assets
         uses: softprops/action-gh-release@v2

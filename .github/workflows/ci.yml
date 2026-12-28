@@ -19,10 +19,8 @@ jobs:
           fetch-depth: 0
       - name: Run public PII & secret audit script
         run: bash scripts/audit-public.sh
-      - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gitleaks secret scan (open-source CLI)
+        run: docker run --rm -v "${{ github.workspace }}:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source=/repo --redact --verbose
 
   mgu-tests:
     name: MGU Apps Unit Tests
