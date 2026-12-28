@@ -114,7 +114,7 @@
 
     function normalizeMode(m) {
         var u = String(m || 'ELECTRIC').toUpperCase();
-        if (u === 'HYBRID' || u === 'COMFORT' || u === 'SPORT') return u;
+        if (u === 'HYBRID' || u === 'COMFORT' || u === 'ADAPTIVE' || u === 'BATTERY' || u === 'SPORT') return u;
         return 'ELECTRIC';
     }
 

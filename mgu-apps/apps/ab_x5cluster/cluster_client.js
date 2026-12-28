@@ -169,9 +169,16 @@ class ClusterClient extends EventEmitter {
     _pump() {
         if (!this.sock || !this.ready || this.blocked) return;
         this.layers.forEach((l, ref) => {
-            if (this.blocked || l.kind !== 'image' || !l.whole || !l.image) return;
+            if (this.blocked || l.kind !== 'image' || !(l.whole || l.dirty) || !l.image) return;
+            const q = l.whole ? null : l.dirty;
+            let px = l.image;
+            if (q) {
+                px = Buffer.alloc(q.w * q.h * 4);
+                for (let y = 0; y < q.h; y++) { const o = ((q.y + y) * l.iw + q.x) * 4; l.image.copy(px, y * q.w * 4, o, o + q.w * 4); }
+            }
             l.whole = false;
-            if (!this.sock.write(frameMessage(ref, 0, [], l.image))) this.blocked = true;
+            l.dirty = null;
+            if (!this.sock.write(frameMessage(ref, 0, q ? [q] : [], px))) this.blocked = true;
         });
     }
 
@@ -219,6 +226,26 @@ class ClusterClient extends EventEmitter {
         if (!l || l.kind !== 'image' || !rgbaBuf || rgbaBuf.length !== l.image.length) return false;
         rgbaBuf.copy(l.image);
         l.whole = true;
+        this._pump();
+        return true;
+    }
+
+    /** Clears rect a, puts the picture px at rect b (either may be null) and sends only the rectangle around both. */
+    replaceRect(ref, a, b, px) {
+        const l = this.layers.get(ref);
+        if (!l || l.kind !== 'image') return false;
+        const bad = (q) => q && !(q.x >= 0 && q.y >= 0 && q.w > 0 && q.h > 0 && q.x + q.w <= l.iw && q.y + q.h <= l.ih);
+        if (bad(a) || bad(b) || (b && px.length !== b.w * b.h * 4)) return false;
+        if (a) for (let y = 0; y < a.h; y++) { const o = ((a.y + y) * l.iw + a.x) * 4; l.image.fill(0, o, o + a.w * 4); }
+        if (b) for (let y = 0; y < b.h; y++) px.copy(l.image, ((b.y + y) * l.iw + b.x) * 4, y * b.w * 4, (y + 1) * b.w * 4);
+        if (!l.sent) { l.sent = true; l.whole = true; } // the first picture of a layer is a whole one
+        [a, b].forEach((q) => {
+            if (!q) return;
+            const d = l.dirty;
+            if (!d) { l.dirty = { x: q.x, y: q.y, w: q.w, h: q.h }; return; }
+            const x = Math.min(d.x, q.x), y = Math.min(d.y, q.y);
+            l.dirty = { x: x, y: y, w: Math.max(d.x + d.w, q.x + q.w) - x, h: Math.max(d.y + d.h, q.y + q.h) - y };
+        });
         this._pump();
         return true;
     }

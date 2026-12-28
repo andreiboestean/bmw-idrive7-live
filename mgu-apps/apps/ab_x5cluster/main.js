@@ -12,15 +12,18 @@ const signals = require('./kit/signals');
 const { Canvas } = require('./kit/canvas');
 const { ClusterClient } = require('./cluster_client');
 const R = require('./cluster_renderer');
+const OEM = require('./oem_layers');
+const oemCutoutsNow = require('./oem_dials').cutoutsFor, oemLook = require('./oem_dials').lookOf, oemMid = require('./oem_dials').midOf;
 const LOG_SENDER = require('./log_sender');
 const CAL = require('./cal_store');
 const SCREEN = require('./screen');
 
 const driveModeOf = require('./drive_mode').driveModeOf;
-const VERSION = '0.4.3';
+const VERSION = '0.4.4';
 const LOG_FIRST_MS = 60000, LOG_EVERY_MS = 30 * 60000, LOG_ERR_GAP_MS = 10 * 60000;
 const LOG_RETRY_MS = [60000, 120000, 300000, 600000];
 const WOC_STATUS_PATH = '/run/waze-on-cluster/status.json';
+const OEM_CARD_DY = 24; // below the fade of the replica plate
 const THEME_IDS = ['g05_hybrid', 'm_sport', 'electric'];
 
 function pickNum(v, keys) {
@@ -76,10 +79,11 @@ async function background(ctx) {
     const calUi = { active: false, target: 'map', guide: true };
 
     const state = {
-        speed: 0, speedAt: 0, rpm: 0, gear: 'P', driveMode: null, driveRaw: undefined,
+        speed: 0, speedAt: 0, rpm: 0, rpmAt: 0, gear: 'P', driveMode: null, driveRaw: undefined, ready: false,
         soc: null, range: null, rangeEl: null, fuel: null, odo: null,
-        oilC: null, coolantC: null, b12: null, outsideC: null, powerPct: null,
+        oilC: null, coolantC: null, b12: null, outsideC: null, powerPct: null, powerAt: 0,
         tripKm: 0, lastOdo: null,
+        bc: { cons1: null, spd1: null, cons2: null, spd2: null, consUnit: '', spdUnit: '', km: null, min: null }, // BMW's own trip computer
         tpms: { fl: null, fr: null, rl: null, rr: null },
         media: { title: '', artist: '', position: 0, duration: 0 },
     };
@@ -87,8 +91,8 @@ async function background(ctx) {
     const cr = new ClusterClient('ab_x5cluster');
     const rt = {
         active: false, hosted: false, cutoutSet: false,
-        contourRef: 0, leftDialRef: 0, rightDialRef: 0, leftOvRef: 0, rightOvRef: 0, bottomRef: 0, alertRef: 0,
-        lastDialKey: '', lastOvKey: '', lastRightKey: '', lastBotKey: '', lastAlertKey: '',
+        contourRef: 0, oem: false, leftOvRef: 0, rightOvRef: 0, bottomRef: 0, alertRef: 0,
+        powerLogAt: 0, lastOvKey: '', lastRightKey: '', lastBotKey: '', lastAlertKey: '',
         woc: { state: 'none' }, lastWocAt: 0,
         lastStructKey: '',
         capsLine: 'waiting for cluster-render...',
@@ -101,8 +105,7 @@ async function background(ctx) {
         logNoticeAt: 0,
     };
 
-    const leftDialCv = new Canvas(R.RECT_LEFT_DIAL.w, R.RECT_LEFT_DIAL.h);
-    const rightDialCv = new Canvas(R.RECT_RIGHT_DIAL.w, R.RECT_RIGHT_DIAL.h);
+    const oem = OEM.createOemLayers(cr, Canvas);
     const leftOvCv = new Canvas(R.RECT_LEFT_OV.w, R.RECT_LEFT_OV.h);
     const rightOvCv = new Canvas(R.RECT_RIGHT_OV.w, R.RECT_RIGHT_OV.h);
     const bottomCv = new Canvas(R.RECT_BOTTOM.w, R.RECT_BOTTOM.h);
@@ -124,16 +127,16 @@ async function background(ctx) {
             mode: settings.get('mode') || 'off',
             dialStyle: dialStyle,
             theme: settings.get('theme') || 'g05_hybrid',
-            showDials: (settings.get('showDials') || 'on') !== 'off',
             // 'on' = automatic: the genuine speed is always visible next to the genuine dials, so no second one there
             speedMode: speedMode,
-            showSpeed: speedMode === 'always' || (speedMode !== 'off' && dialStyle !== 'oem_poly'),
+            showSpeed: speedMode === 'always' && dialStyle === 'oem_poly', // the replica has its own digits
             showConsumption: (settings.get('showConsumption') || 'on') !== 'off',
             rightWidget: settings.get('rightWidget') || 'bc',
+            centerView: dialStyle === 'custom_m' && settings.get('centerView') === 'bmw' ? 'bmw' : 'map',
             showAlerts: (settings.get('showAlerts') || 'on') !== 'off',
             mapHost: (settings.get('mapHost') || 'on') !== 'off',
-            showMask: (settings.get('showMask') || 'on') !== 'off',
-            bottomOem: (settings.get('bottomStrip') || 'oem') !== 'full',
+            showMask: dialStyle === 'custom_m' || (settings.get('showMask') || 'on') !== 'off',
+            bottomOem: dialStyle === 'custom_m' || (settings.get('bottomStrip') || 'oem') !== 'full',
             autoLogs: (settings.get('autoLogs') || 'on') !== 'off',
         };
     }
@@ -142,6 +145,11 @@ async function background(ctx) {
         const m = settings.get('mode') || 'off';
         if (m === 'off') return { ok: false, why: 'off' };
         if (!cr.hasPanel()) return { ok: false, why: 'no_renderer' };
+        if (settings.get('dialStyle') === 'custom_m') {
+            // It covers the genuine speed and dials: only with windows for the telltales, and only while the car sends its speed
+            if (!cr.caps.cutout) return { ok: false, why: 'no_renderer' };
+            if (!OEM.speedFresh(state, Date.now())) return { ok: false, why: 'no_speed' };
+        }
         if (m === 'parked') {
             if (state.gear !== 'P') return { ok: false, why: 'gear' };
             if (!(typeof state.speed === 'number' && Math.abs(state.speed) < 0.5)) return { ok: false, why: 'moving' };
@@ -160,17 +168,18 @@ async function background(ctx) {
         if (!rt.active && !rt.hosted && !rt.cutoutSet) return;
         if (rt.hosted) { try { cr.unhost('map'); } catch (e) { /* */ } }
         if (rt.cutoutSet) { for (let ci = 0; ci < 8; ci++) { try { cr.cutout('panel', null, ci); } catch (e) { /* */ } } }
-        ['contourRef', 'leftDialRef', 'rightDialRef', 'leftOvRef', 'rightOvRef', 'bottomRef', 'alertRef'].forEach(dropRef);
+        oem.stop(); rt.oem = false;
+        ['contourRef', 'leftOvRef', 'rightOvRef', 'bottomRef', 'alertRef'].forEach(dropRef);
         rt.active = false; rt.hosted = false; rt.cutoutSet = false;
         rt.lastStructKey = '';
-        rt.lastDialKey = ''; rt.lastOvKey = ''; rt.lastRightKey = ''; rt.lastBotKey = ''; rt.lastAlertKey = '';
+        rt.lastOvKey = ''; rt.lastRightKey = ''; rt.lastBotKey = ''; rt.lastAlertKey = '';
         log.info('kombicluster: stopped (' + (reason || 'off') + ')');
     }
 
     function ensureStarted() {
-        const f = readFlags();
+        const f = readFlags(), own = f.dialStyle === 'custom_m';
         const cal = calStore.get();
-        const structKey = [
+        const structKey = own ? [f.dialStyle, f.mapHost, f.showAlerts, cal.turn.dx, cal.turn.dy, cal.turn.dw].join('|') : [
             f.dialStyle, f.bottomOem, f.mapHost, f.showMask, f.showAlerts,
             cal.map.insetX, cal.map.topY, cal.map.botY, cal.map.feather,
             cal.dials.insetX, cal.dials.dy,
@@ -189,8 +198,9 @@ async function background(ctx) {
         if (!rt.active) {
             if (Date.now() < rt.retryAt) return;
             if (cr.caps.cutout) {
-                if (f.dialStyle === 'oem_poly') {
-                    const cuts = R.oemCutoutsFor(cal);
+                if (own || f.dialStyle === 'oem_poly') {
+                    const cuts = own ? oemCutoutsNow(oemLook(state), f.centerView, !!(f.showAlerts && R.activeAlert(state, currentLang()))) : R.oemCutoutsFor(cal);
+                    rt.cuts = cuts;
                     let any = false;
                     for (let ci = 0; ci < cuts.length; ci++) {
                         if (cr.cutout('panel', cuts[ci], ci)) any = true;
@@ -200,7 +210,11 @@ async function background(ctx) {
                     rt.cutoutSet = cr.cutout('panel', R.bottomCutoutFor(cal), 0);
                 }
             }
-            if (f.showMask) {
+            if (own) {
+                oem.setWindow(rt.cutoutSet ? oemMid(rt.cuts) : null);
+                rt.oem = oem.start(state);
+                if (!rt.oem) { rt.active = true; teardown('no_layers'); rt.retryAt = Date.now() + 10000; return; }
+            } else if (f.showMask) {
                 rt.contourRef = cr.effect({
                     target: 'panel', klass: 'overlay', z: 1,
                     x: 0, y: 0, w: 1920, h: 720,
@@ -216,34 +230,18 @@ async function background(ctx) {
                 });
             }
             if (f.mapHost && cr.supportsHosting()) {
-                const hostOpts = Object.assign({ target: 'map' }, R.hostRectFor(cal), {
+                const hostOpts = Object.assign({ target: 'map' }, R.hostRectFor(own ? null : cal), {
                     layout: cr.caps.host_layout ? 'ab_x5cluster/full' : 'woc/panel',
                 });
-                if (f.showAlerts) Object.assign(hostOpts, R.hostCardFor(cal));
+                if (f.showAlerts) Object.assign(hostOpts, R.hostCardFor(own ? { turn: Object.assign({}, cal.turn, { dy: cal.turn.dy + OEM_CARD_DY }) } : cal));
                 rt.hosted = cr.host('panel', hostOpts);
             }
             rt.active = true;
             rt.lastStructKey = structKey;
-            log.info('kombicluster: started theme=' + f.theme + ' dials=' + Number(f.showDials) +
+            log.info('kombicluster: started theme=' + f.theme + ' dials=' + f.dialStyle +
                 ' speed=' + Number(f.showSpeed) + ' cons=' + Number(f.showConsumption) +
                 ' widget=' + f.rightWidget + ' alerts=' + Number(f.showAlerts) +
                 ' hosted=' + Number(rt.hosted) + ' cutout=' + Number(rt.cutoutSet));
-        }
-
-        if (!f.showDials || f.dialStyle === 'oem_poly') {
-            dropRef('leftDialRef'); dropRef('rightDialRef'); rt.lastDialKey = '';
-        } else if (!rt.leftDialRef) {
-            rt.leftDialRef = cr.image({
-                target: 'panel', klass: 'overlay', z: 2,
-                x: R.RECT_LEFT_DIAL.x, y: R.RECT_LEFT_DIAL.y, w: R.RECT_LEFT_DIAL.w, h: R.RECT_LEFT_DIAL.h,
-                iw: R.RECT_LEFT_DIAL.w, ih: R.RECT_LEFT_DIAL.h, fps: 15, sampling: 'bilinear',
-            });
-            rt.rightDialRef = cr.image({
-                target: 'panel', klass: 'overlay', z: 2,
-                x: R.RECT_RIGHT_DIAL.x, y: R.RECT_RIGHT_DIAL.y, w: R.RECT_RIGHT_DIAL.w, h: R.RECT_RIGHT_DIAL.h,
-                iw: R.RECT_RIGHT_DIAL.w, ih: R.RECT_RIGHT_DIAL.h, fps: 15, sampling: 'bilinear',
-            });
-            rt.lastDialKey = '';
         }
 
         if (!f.showSpeed) {
@@ -289,28 +287,19 @@ async function background(ctx) {
             }
         }
 
-        const guideOn = !!(calUi.active && calUi.guide);
-        if (rt.leftDialRef || rt.rightDialRef) {
-            const ld = CAL.applyRect(R.RECT_LEFT_DIAL, cal.dials.insetX, cal.dials.dy, 100, 1920, 720);
-            const rd = CAL.applyRect(R.RECT_RIGHT_DIAL, -cal.dials.insetX, cal.dials.dy, 100, 1920, 720);
-            const dialKey = [f.theme, Math.round(state.speed || 0), Math.round((state.rpm || 0) / 50), state.soc, Math.round(state.fuel || 0), ld.x, ld.y, guideOn && calUi.target === 'dials'].join('|');
-            if (dialKey !== rt.lastDialKey) {
-                rt.lastDialKey = dialKey;
-                if (rt.leftDialRef) {
-                    cr.set(rt.leftDialRef, { x: ld.x, y: ld.y, w: ld.w, h: ld.h });
-                    R.drawLeftDial(leftDialCv, state, f.theme);
-                    if (guideOn && calUi.target === 'dials') R.drawCalFrame(leftDialCv, 'DIALS L');
-                    cr.pixels(rt.leftDialRef, asBuffer(leftDialCv.d));
-                }
-                if (rt.rightDialRef) {
-                    cr.set(rt.rightDialRef, { x: rd.x, y: rd.y, w: rd.w, h: rd.h });
-                    R.drawRightDial(rightDialCv, state, f.theme);
-                    if (guideOn && calUi.target === 'dials') R.drawCalFrame(rightDialCv, 'DIALS R');
-                    cr.pixels(rt.rightDialRef, asBuffer(rightDialCv.d));
-                }
-            }
+        // The replica's windows follow the look (icons above or below the speed), the middle view and a warning of ours
+        if (own && rt.cutoutSet) {
+            const want = oemCutoutsNow(oemLook(state), f.centerView, !!alertObj);
+            const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+            const diff = want.map((c, i) => i).filter((i) => !same(want[i], rt.cuts[i]));
+            let ok = true;
+            diff.forEach((i) => { if (!cr.cutout('panel', want[i], i)) ok = false; });
+            if (!ok) { teardown('cutout'); rt.retryAt = Date.now() + 10000; return; } // half-moved windows would hide telltales
+            rt.cuts = want;
+            oem.setWindow(oemMid(want));
         }
 
+        const guideOn = !!(calUi.active && calUi.guide);
         if (rt.leftOvRef) {
             const sr = CAL.applyRect(R.RECT_LEFT_OV, cal.speed.dx, cal.speed.dy, cal.speed.scale, 1920, 720);
             const ovKey = [f.theme, lc, Math.round(state.speed || 0), state.gear, state.driveMode, sr.x, sr.y, sr.w, sr.h, guideOn && calUi.target === 'speed'].join('|');
@@ -324,23 +313,23 @@ async function background(ctx) {
         }
 
         if (rt.rightOvRef) {
-            const rr = CAL.applyRect(R.RECT_RIGHT_OV, cal.right.dx, cal.right.dy, cal.right.scale, 1920, 720);
-            const rk = [f.theme, lc, f.rightWidget, state.range, state.rangeEl, state.fuel, state.tripKm.toFixed(1), state.odo,
+            const rr = CAL.applyRect(own ? (R.isBc(f.rightWidget) ? R.RECT_RIGHT_BC : R.RECT_RIGHT_OWN) : R.RECT_RIGHT_OV, cal.right.dx, cal.right.dy, cal.right.scale, 1920, 720);
+            const rk = [f.theme, lc, f.rightWidget, state.range, state.rangeEl, state.fuel, state.tripKm.toFixed(1), state.odo, JSON.stringify(state.bc),
                 state.oilC, state.coolantC, state.soc, state.b12,
                 state.tpms.fl, state.tpms.fr, state.tpms.rl, state.tpms.rr,
                 state.media.title, state.media.artist, Math.floor((state.media.position || 0) / 2),
-                rr.x, rr.y, rr.w, rr.h, guideOn && calUi.target === 'right'].join('|');
+                rr.x, rr.y, rr.w, rr.h, own, guideOn && calUi.target === 'right'].join('|');
             if (rk !== rt.lastRightKey) {
                 rt.lastRightKey = rk;
                 cr.set(rt.rightOvRef, { x: rr.x, y: rr.y, w: rr.w, h: rr.h });
-                R.drawRightOverlay(rightOvCv, state, f.theme, f.rightWidget, lc);
+                R.drawRightOverlay(rightOvCv, state, f.theme, f.rightWidget, lc, own);
                 if (guideOn && calUi.target === 'right') R.drawCalFrame(rightOvCv, 'BC / RIGHT');
                 cr.pixels(rt.rightOvRef, asBuffer(rightOvCv.d));
             }
         }
 
         if (rt.alertRef) {
-            const ar = CAL.applyRect(R.RECT_ALERT, cal.alert.dx, cal.alert.dy, 100, 1920, 720);
+            const ar = CAL.applyRect(R.RECT_ALERT, cal.alert.dx, cal.alert.dy + (own ? OEM_CARD_DY : 0), 100, 1920, 720);
             cr.set(rt.alertRef, { x: ar.x, y: ar.y, w: ar.w, h: ar.h });
         }
 
@@ -367,11 +356,11 @@ async function background(ctx) {
         log.info('kombicluster snapshot: v=' + VERSION + ' backend=' + cr.backend + ' targets=' + cr.targets +
             ' caps=' + rt.capsLine + ' woc=' + (rt.woc.state || 'none') +
             ' mode=' + f.mode + ' active=' + Number(rt.active) + ' hosted=' + Number(rt.hosted) +
-            ' dials=' + Number(f.showDials) + ' speed=' + Number(f.showSpeed) +
+            ' dials=' + f.dialStyle + ' speed=' + Number(f.showSpeed) +
             ' cons=' + Number(f.showConsumption) + ' widget=' + f.rightWidget +
             ' alerts=' + Number(f.showAlerts) + ' mask=' + Number(f.showMask) +
             ' bottom=' + (f.bottomOem ? 'oem' : 'full') + ' refused=' + (rt.refusedReason || '-') + ' drive=' + String(state.driveRaw) + ' range=' + state.range + '/' + state.rangeEl +
-            ' fuel=' + state.fuel + ' soc=' + state.soc + ' oil=' + state.oilC + ' v12=' + state.b12 + ' gear=' + state.gear + ' spd=' + Math.round(state.speed || 0) + ' cal=' + calStore.summary());
+            ' fuel=' + state.fuel + ' soc=' + state.soc + ' oil=' + state.oilC + ' v12=' + state.b12 + ' gear=' + state.gear + ' spd=' + Math.round(state.speed || 0) + ' power=' + state.powerPct + ' rpm=' + Math.round(state.rpm || 0) + ' cal=' + calStore.summary());
         const all = readLines();
         const lines = auto ? LOG_SENDER.linesAfter(all, lastSentLine) : all;
         rt.logSending = true;
@@ -474,7 +463,7 @@ async function background(ctx) {
         rt.refusedReason = op + ': ' + reason;
         log.warn('kombicluster refused op=' + op + ' ref=' + ref + ' reason=' + reason);
         // Without its windows, mask or map the picture would cover genuine dials: take it down, try again later
-        if (op === 'host' || op === 'cutout' || (op === 'layer' && ref && ref === rt.contourRef)) {
+        if (op === 'host' || op === 'cutout' || (op === 'layer' && ref && (ref === rt.contourRef || oem.owns(ref)))) {
             teardown(op + '_refused');
             rt.retryAt = Date.now() + 10000;
         }
@@ -502,7 +491,7 @@ async function background(ctx) {
             const raw = pickNum(v, ['actualValueRPMEngineCrankshaft', 'engineSpeed', 'rpm', 'value']);
             if (raw !== null) {
                 const rpm = (v && v.actualValueRPMEngineCrankshaft != null) ? raw * 0.25 : raw;
-                if (rpm >= 0 && rpm < 12000) state.rpm = rpm;
+                if (rpm >= 0 && rpm < 12000) { state.rpm = rpm; state.rpmAt = Date.now(); }
             }
         },
         statusEngineTemperature: (v) => {
@@ -521,6 +510,25 @@ async function background(ctx) {
         statusChargeOfBatteryHybrid: (v) => {
             const raw = pickNum(v, ['displayChargingConditionHighVoltageStorage', 'soc', 'value']);
             if (raw !== null && raw <= 200) state.soc = Math.min(100, Math.round(raw * 0.5));
+        },
+    });
+    watch('de.bmw.infotainment.drivingexcitement.Efficiencytainment2', {
+        // Shares of the electric and of the recuperation maximum, 255 = invalid. The scale is not checked on this car yet: the log has the raw values.
+        statusPowerRelativHybrid: (v) => {
+            if (!v || typeof v !== 'object') return;
+            const d = Number(v.displayActualValuePowerRelativeDrivingElectric), c = Number(v.displayActualValuePowerRelativeRecuperation);
+            const okD = d >= 0 && d <= 254, okC = c >= 0 && c <= 254, now = Date.now();
+            if (!okD && !okC) state.powerPct = null;
+            else state.powerPct = okC && c > 0 ? -Math.min(100, c) : (okD ? Math.min(100, d) : 0);
+            state.powerAt = now;
+            if (rt.active && now - rt.powerLogAt > 20000) { rt.powerLogAt = now; log.info('kombicluster power raw drive=' + d + ' charge=' + c + ' rpm=' + Math.round(state.rpm || 0)); }
+        },
+    });
+    // 10 / FAHREN = ready to drive (also in P); anything else is not
+    watch('de.bmw.infrastructure.VehicleCondition', {
+        VehicleCondition: (v) => {
+            const x = v && (v.statusConditionVehicle !== undefined ? v.statusConditionVehicle : (v.VehicleCondition && v.VehicleCondition.statusConditionVehicle));
+            if (x !== undefined) state.ready = x === 10 || x === 'FAHREN';
         },
     });
     watch('de.bmw.infrastructure.VehicleInformation', {
@@ -549,6 +557,21 @@ async function background(ctx) {
                 state.lastOdo = o;
                 state.odo = o;
             }
+        },
+        // Not seen on this car yet; what does not come stays '--' on the page
+        statusBordcomputerAverage: (v) => {
+            if (!v || typeof v !== 'object') return;
+            const val = (x) => (typeof x === 'number' && x >= 0 && x < 65535 ? x * 0.1 : null), b = state.bc;
+            b.cons1 = val(v.consumptionAverage1BC1); b.spd1 = val(v.speedAverage1BC1);
+            b.cons2 = val(v.consumptionAverage2BC2); b.spd2 = val(v.speedAverage2BC2);
+            const cu = v.statusUnitOfMeasurementConsumptionBC, su = v.statusUnitOfMeasurementSpeedBC;
+            b.consUnit = cu === 1 || /100KM/.test(cu) ? 'L/100' : (cu === 4 || /KM_/.test(cu) ? 'km/L' : (cu === 2 || cu === 3 || /MPG|MIL/.test(cu) ? 'mpg' : ''));
+            b.spdUnit = su === 1 || /^KM/.test(su) ? 'km/h' : (su === 2 || /^MPH/.test(su) ? 'mph' : '');
+        },
+        statusBordcomputerTravelData: (v) => {
+            if (!v || typeof v !== 'object') return;
+            state.bc.km = typeof v.wayPassed === 'number' && v.wayPassed >= 0 && v.wayPassed < 65535 ? v.wayPassed : null;
+            state.bc.min = v.rideDurationHours >= 0 && v.rideDurationHours < 65535 && v.rideDurationMinutes >= 0 && v.rideDurationMinutes < 60 ? v.rideDurationHours * 60 + v.rideDurationMinutes : null;
         },
         displayRangeElectricVehicle: (v) => {
             const n = pickNum(v, ['displayRangeElectricVehicle', 'value']);
@@ -597,8 +620,11 @@ async function background(ctx) {
     cr.connect();
     const timer = setInterval(tick, 120);
     if (timer.unref) timer.unref();
+    // The needles glide: nothing is drawn or sent while the values stand still
+    const needles = setInterval(() => { if (rt.oem) { try { oem.update(state, Date.now()); } catch (e) { teardown('draw'); rt.retryAt = Date.now() + 10000; requestAutoLogs('draw: ' + (e && e.message || e)); } } }, OEM.FRAME_MS);
+    if (needles.unref) needles.unref();
 
-    const shutdown = () => { clearInterval(timer); teardown('shutdown'); cr.close(); };
+    const shutdown = () => { clearInterval(timer); clearInterval(needles); teardown('shutdown'); cr.close(); };
     process.once('exit', shutdown);
     if (!ctx.isSimulator) {
         process.once('SIGTERM', () => { shutdown(); process.exit(0); });

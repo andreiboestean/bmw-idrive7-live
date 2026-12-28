@@ -1,4 +1,6 @@
 'use strict';
+const RR = require('./cluster_renderer');
+const BC = RR.BC_PAGES, nextBc = RR.nextBc;
 /**
  * screen.js - KombiCluster's page on the centre display (Node.js v8 strict). Three pages, one job each:
  *   home     : what the cluster shows (three choices) + a preview
@@ -12,11 +14,11 @@ const UI_STR = {
     ro: {
         on: 'Pornit', off: 'Oprit', back: 'Inapoi', settings: 'Alte setari', adjust: 'Potriveste pozitiile',
         mode: 'Imaginea pe bord', mOff: 'Oprita', mPark: 'Doar in P', mDrive: 'Mereu',
-        right: 'In dreapta', wBc: 'Consum', wVit: 'Motor / roti', wMed: 'Muzica', wNone: 'Nimic',
-        dials: 'Cadrane', dOem: 'BMW', dCustom: 'Desenate M',
-        sActive: 'Se vede pe bord', sOff: 'Oprita', sPark: 'Asteapta: treci in P', sNoRend: 'Asteapta: bordul nu raspunde', sRetry: 'Reincearca...',
-        map: 'Harta', alerts: 'Viraje si alerte', mask: 'Margini line la harta', speed: 'Viteza cu cifre', sAuto: 'Auto', always: 'Mereu',
-        theme: 'Culori', bottom: 'Bara de jos', bTheme: 'Desenata', needles: 'Ace pe cadrane', autoLogs: 'Loguri permanente',
+        right: 'In dreapta', wVit: 'Motor / roti', wMed: 'Muzica', wNone: 'Nimic',
+        dials: 'Cadrane', dOem: 'BMW', dCustom: 'Copie BMW',
+        sActive: 'Se vede pe bord', sOff: 'Oprita', sPark: 'Asteapta: treci in P', sNoRend: 'Asteapta: bordul nu raspunde', sNoSpd: 'Asteapta viteza de la masina', sRetry: 'Reincearca...',
+        center: 'In mijloc', cBmw: 'Asistenta BMW', map: 'Harta', alerts: 'Viraje si alerte', mask: 'Margini line la harta', speed: 'Viteza cu cifre', sAuto: 'Auto', always: 'Mereu',
+        theme: 'Culori', bottom: 'Bara de jos', bTheme: 'Desenata', autoLogs: 'Loguri permanente',
         sendLogs: 'Trimite logurile acum', sending: 'Se trimit...', logsOk: 'Loguri trimise', logsErr: 'Netrimise', noLive: 'porneste BMW Live',
         pick: 'Ce muti?', step: 'Pas', fine: 'Mic', coarse: 'Mare', rstEl: 'Reseteaza', rstAll: 'Reseteaza tot',
         hint: 'Se vede imediat pe bord.', hintOff: 'Porneste imaginea ca sa vezi mutarea pe bord.',
@@ -26,11 +28,11 @@ const UI_STR = {
     ru: {
         on: 'Вкл', off: 'Выкл', back: 'Назад', settings: 'Другие настройки', adjust: 'Подвинуть элементы',
         mode: 'Картинка на приборке', mOff: 'Выкл', mPark: 'Только в P', mDrive: 'Всегда',
-        right: 'Справа', wBc: 'Расход', wVit: 'Мотор / шины', wMed: 'Музыка', wNone: 'Ничего',
-        dials: 'Шкалы', dOem: 'BMW', dCustom: 'Рисованные M',
-        sActive: 'Видно на приборке', sOff: 'Выключено', sPark: 'Ждёт: включите P', sNoRend: 'Ждёт: приборка не отвечает', sRetry: 'Повтор...',
-        map: 'Карта', alerts: 'Повороты и предупреждения', mask: 'Мягкие края карты', speed: 'Скорость цифрами', sAuto: 'Авто', always: 'Всегда',
-        theme: 'Цвета', bottom: 'Нижняя полоса', bTheme: 'Рисованная', needles: 'Стрелки на шкалах', autoLogs: 'Логи постоянно',
+        right: 'Справа', wVit: 'Мотор / шины', wMed: 'Музыка', wNone: 'Ничего',
+        dials: 'Шкалы', dOem: 'BMW', dCustom: 'Копия BMW',
+        sActive: 'Видно на приборке', sOff: 'Выключено', sPark: 'Ждёт: включите P', sNoRend: 'Ждёт: приборка не отвечает', sNoSpd: 'Ждёт скорость от машины', sRetry: 'Повтор...',
+        center: 'В центре', cBmw: 'Ассистент BMW', map: 'Карта', alerts: 'Повороты и предупреждения', mask: 'Мягкие края карты', speed: 'Скорость цифрами', sAuto: 'Авто', always: 'Всегда',
+        theme: 'Цвета', bottom: 'Нижняя полоса', bTheme: 'Рисованная', autoLogs: 'Логи постоянно',
         sendLogs: 'Отправить логи сейчас', sending: 'Отправка...', logsOk: 'Логи отправлены', logsErr: 'Не отправлены', noLive: 'запустите BMW Live',
         pick: 'Что двигать?', step: 'Шаг', fine: 'Мелкий', coarse: 'Крупный', rstEl: 'Сбросить', rstAll: 'Сбросить всё',
         hint: 'Сразу видно на приборке.', hintOff: 'Включите картинку, чтобы видеть сдвиг.',
@@ -40,11 +42,11 @@ const UI_STR = {
     en: {
         on: 'On', off: 'Off', back: 'Back', settings: 'More settings', adjust: 'Adjust positions',
         mode: 'Picture on the cluster', mOff: 'Off', mPark: 'Only in P', mDrive: 'Always',
-        right: 'On the right', wBc: 'Consumption', wVit: 'Engine / tyres', wMed: 'Music', wNone: 'Nothing',
-        dials: 'Dials', dOem: 'BMW', dCustom: 'Drawn M',
-        sActive: 'Showing on the cluster', sOff: 'Off', sPark: 'Waiting: shift to P', sNoRend: 'Waiting: cluster not answering', sRetry: 'Trying again...',
-        map: 'Map', alerts: 'Turns and alerts', mask: 'Soft map edges', speed: 'Digital speed', sAuto: 'Auto', always: 'Always',
-        theme: 'Colours', bottom: 'Bottom bar', bTheme: 'Drawn', needles: 'Dial needles', autoLogs: 'Permanent logs',
+        right: 'On the right', wVit: 'Engine / tyres', wMed: 'Music', wNone: 'Nothing',
+        dials: 'Dials', dOem: 'BMW', dCustom: 'BMW replica',
+        sActive: 'Showing on the cluster', sOff: 'Off', sPark: 'Waiting: shift to P', sNoRend: 'Waiting: cluster not answering', sNoSpd: 'Waiting for the car speed', sRetry: 'Trying again...',
+        center: 'In the middle', cBmw: 'BMW assist view', map: 'Map', alerts: 'Turns and alerts', mask: 'Soft map edges', speed: 'Digital speed', sAuto: 'Auto', always: 'Always',
+        theme: 'Colours', bottom: 'Bottom bar', bTheme: 'Drawn', autoLogs: 'Permanent logs',
         sendLogs: 'Send the logs now', sending: 'Sending...', logsOk: 'Logs sent', logsErr: 'Not sent', noLive: 'start BMW Live',
         pick: 'What to move?', step: 'Step', fine: 'Small', coarse: 'Large', rstEl: 'Reset', rstAll: 'Reset all',
         hint: 'Shows on the cluster at once.', hintOff: 'Turn the picture on to see it move.',
@@ -66,13 +68,14 @@ const ROWS = {
 
 /** Only what is on the cluster now can be moved. */
 function adjustTargets(f) {
-    const out = [];
-    if (f.mapHost || f.showMask) out.push(['map', 'tMap']);
-    if (f.dialStyle !== 'custom_m' || f.showDials) out.push(['dials', 'tDials']);
+    const out = [], own = f.dialStyle === 'custom_m'; // the replica has fixed places, measured on the genuine cluster
+    if (!own && (f.mapHost || f.showMask)) out.push(['map', 'tMap']);
+    if (!own) out.push(['dials', 'tDials']);
     if (f.showConsumption) out.push(['right', 'tRight']);
-    if (f.showSpeed) out.push(['speed', 'tSpeed']);
+    if (!own && f.showSpeed) out.push(['speed', 'tSpeed']);
     if (f.showAlerts) out.push(['turn', 'tTurn'], ['alert', 'tAlert']);
-    out.push(['bottom', 'tBot']);
+    if (!own) out.push(['bottom', 'tBot']);
+    if (!out.length) out.push(['right', 'tRight']);
     return out;
 }
 
@@ -80,6 +83,7 @@ function statusOf(L, m) {
     if (m.active) return { text: L.sActive, col: '#34C759' };
     if (m.why === 'off') return { text: L.sOff, col: '#94A3B8' };
     if (m.why === 'gear' || m.why === 'moving') return { text: L.sPark, col: '#F59E0B' };
+    if (m.why === 'no_speed') return { text: L.sNoSpd, col: '#F59E0B' };
     if (m.why === 'no_renderer') return { text: L.sNoRend, col: '#F59E0B' };
     return { text: L.sRetry, col: '#F59E0B' };
 }
@@ -153,13 +157,16 @@ function drawPage(cv, m, a, zone) {
         const rows = [
             [L.map, onOff('mapHost', f.mapHost)],
             [L.alerts, onOff('showAlerts', f.showAlerts)],
-            [L.mask, onOff('showMask', f.showMask)],
             [L.autoLogs, onOff('autoLogs', f.autoLogs)],
-            [L.speed, [['speed_on', L.sAuto, f.speedMode === 'on', () => a.set('showSpeed', 'on')], ['speed_always', L.always, f.speedMode === 'always', () => a.set('showSpeed', 'always')], ['speed_off', L.off, f.speedMode === 'off', () => a.set('showSpeed', 'off')]]],
-            [L.theme, m.themes.map((t) => ['theme_' + t[0], t[1], f.theme === t[0], () => a.set('theme', t[0])])],
-            [L.bottom, [['bottom_oem', 'BMW', f.bottomOem, () => a.set('bottomStrip', 'oem')], ['bottom_full', L.bTheme, !f.bottomOem, () => a.set('bottomStrip', 'full')]]],
         ];
-        if (custom) rows.push([L.needles, onOff('showDials', f.showDials)]); // BMW's own dials have their own needles
+        // The replica always has its mask, its speed and the BMW strip with the telltales
+        if (!custom) rows.push(
+            [L.mask, onOff('showMask', f.showMask)],
+            [L.speed, [['speed_on', L.sAuto, f.speedMode === 'on', () => a.set('showSpeed', 'on')], ['speed_always', L.always, f.speedMode === 'always', () => a.set('showSpeed', 'always')], ['speed_off', L.off, f.speedMode === 'off', () => a.set('showSpeed', 'off')]]],
+            [L.bottom, [['bottom_oem', 'BMW', f.bottomOem, () => a.set('bottomStrip', 'oem')], ['bottom_full', L.bTheme, !f.bottomOem, () => a.set('bottomStrip', 'full')]]]
+        );
+        else rows.push([L.center, [['center_map', L.map, f.centerView !== 'bmw', () => a.set('centerView', 'map')], ['center_bmw', L.cBmw, f.centerView === 'bmw', () => a.set('centerView', 'bmw')]]]);
+        rows.push([L.theme, m.themes.map((t) => ['theme_' + t[0], t[1], f.theme === t[0], () => a.set('theme', t[0])])]);
         rows.forEach((r, i) => {
             const x = i < 4 ? 32 : 816, y = 96 + (i % 4) * 80;
             fit(r[0], x, y + 40, 270, 22, '#E2E8F0');
@@ -186,7 +193,6 @@ function drawPage(cv, m, a, zone) {
         cv.polyline([[px + 170, py + 236], [px + 260, py + 180], [px + 330, py + 196], [px + 400, py + 120], [px + 470, py + 40]], 7, dim ? '#1E3A5F' : '#38BDF8');
     }
     [[px + 48, f.dialStyle], [px + pw - 48, f.dialStyle]].forEach((d) => {
-        if (d[1] === 'custom_m' && !f.showDials) return;
         cv.arc(d[0], py + 130, 30, 36, 220, 500, dim ? '#334155' : (d[1] === 'custom_m' ? m.accent : '#CBD5E1'));
     });
     if (f.showAlerts) {
@@ -200,7 +206,7 @@ function drawPage(cv, m, a, zone) {
     if (f.showConsumption) {
         cv.roundRect(px + pw - 256, py + 100, 146, 90, 12, '#0B101A');
         cv.strokeRoundRect(px + pw - 256, py + 100, 146, 90, 12, 1.5, m.accent);
-        fit(f.rightWidget === 'bc' ? L.wBc : (f.rightWidget === 'vitals' ? L.wVit : L.wMed), px + pw - 183, py + 152, 130, 20, '#F8FAFC', 'center', true);
+        fit(BC.indexOf(f.rightWidget) >= 0 ? 'BC ' + (BC.indexOf(f.rightWidget) + 1) + '/' + BC.length : (f.rightWidget === 'vitals' ? L.wVit : L.wMed), px + pw - 183, py + 152, 130, 20, '#F8FAFC', 'center', true);
     }
     cv.roundRect(px + 24, py + ph - 42, pw - 48, 28, 8, f.bottomOem ? '#1B2435' : m.accent);
 
@@ -208,7 +214,9 @@ function drawPage(cv, m, a, zone) {
     const group = (y, label, opts) => { txt(label, x, y + 20, 21, '#94A3B8'); choice(x, y + 34, w, 74, opts); };
     group(20, L.mode, [['mode_off', L.mOff, f.mode === 'off', () => a.set('mode', 'off')], ['mode_parked', L.mPark, f.mode === 'parked', () => a.set('mode', 'parked')], ['mode_drive', L.mDrive, f.mode === 'drive', () => a.set('mode', 'drive')]]);
     const wid = (id, l) => ['widget_' + id, l, f.showConsumption && f.rightWidget === id, () => a.widget(id)];
-    group(154, L.right, [wid('bc', L.wBc), wid('vitals', L.wVit), wid('media', L.wMed), ['widget_none', L.wNone, !f.showConsumption, () => a.widget('')]]);
+    const n = BC.indexOf(f.rightWidget), bcOn = f.showConsumption && n >= 0; // pressed again: the next page
+    const bc = ['widget_bc', bcOn ? 'BC ' + (n + 1) + '/' + BC.length : 'BC', bcOn, () => a.widget(bcOn ? nextBc(f.rightWidget) : (n >= 0 ? f.rightWidget : 'bc'))];
+    group(154, L.right, [bc, wid('vitals', L.wVit), wid('media', L.wMed), ['widget_none', L.wNone, !f.showConsumption, () => a.widget('')]]);
     group(288, L.dials, [['dials_oem', L.dOem, f.dialStyle !== 'custom_m', () => a.set('dialStyle', 'oem_poly')], ['dials_custom', L.dCustom, f.dialStyle === 'custom_m', () => a.set('dialStyle', 'custom_m')]]);
     btn(32, 430, 672, 70, L.adjust, 'open_adjust', () => a.go('adjust'), false);
     btn(x, 430, w, 70, L.settings, 'open_settings', () => a.go('settings'), false);

@@ -122,8 +122,8 @@ variants.forEach((v) => {
     console.log('  -> Saved 1:1 KOMBI preview: ' + v.file);
 });
 
-// 5. Verify individual toggles (showDials, showSpeed, showConsumption, showAlerts, showMask) & activeAlert
-const reqKeys = ['mode', 'theme', 'showDials', 'showSpeed', 'showConsumption', 'rightWidget', 'showAlerts', 'mapHost', 'showMask', 'bottomStrip'];
+// 5. Verify individual toggles (showSpeed, showConsumption, showAlerts, showMask) & activeAlert
+const reqKeys = ['mode', 'theme', 'showSpeed', 'showConsumption', 'rightWidget', 'showAlerts', 'mapHost', 'showMask', 'bottomStrip'];
 reqKeys.forEach((k) => assert.ok(spec.settings.some((x) => x.key === k), 'Missing setting: ' + k));
 assert.deepStrictEqual(spec.screens[0].buttons.map((b) => b[0]), ['BTN_SETTINGS'], 'the page has its own buttons, none twice');
 const coldAlert = R.activeAlert({ oilC: 42, rpm: 1400, tpms: {}, b12: 85 }, 'ro');
@@ -188,7 +188,7 @@ assert.strictEqual(R.safeText('Don\u2019t \u201cstop\u201d \u2116 1 \u0218i'), '
 {
     const SC = require(path.join(APP_DIR, 'screen'));
     const { themeOf, THEMES } = R;
-    const base = { mode: 'parked', dialStyle: 'oem_poly', theme: 'g05_hybrid', showDials: true, speedMode: 'on', showSpeed: false, showConsumption: true, rightWidget: 'bc', showAlerts: true, mapHost: true, showMask: true, bottomOem: true, autoLogs: true };
+    const base = { mode: 'parked', dialStyle: 'oem_poly', theme: 'g05_hybrid', speedMode: 'on', showSpeed: false, showConsumption: true, rightWidget: 'bc', showAlerts: true, mapHost: true, showMask: true, bottomOem: true, autoLogs: true };
     const strs = Object.keys(SC.UI_STR.ro).sort().join();
     ['ru', 'en'].forEach((l) => assert.strictEqual(Object.keys(SC.UI_STR[l]).sort().join(), strs, l + ' texts complete'));
     const draw = (page, flags, lang, target) => {
@@ -206,7 +206,7 @@ assert.strictEqual(R.safeText('Don\u2019t \u201cstop\u201d \u2116 1 \u0218i'), '
         if (process.env.KC_UI_OUT) writePng(path.join(process.env.KC_UI_OUT, [page, lang, flags.dialStyle, target].join('_') + '.png'), cv.w, cv.h, cv.d);
         return { zones, calls };
     };
-    const custom = Object.assign({}, base, { dialStyle: 'custom_m', showSpeed: true, bottomOem: false });
+    const custom = Object.assign({}, base, { dialStyle: 'custom_m', showSpeed: false });
     ['ro', 'ru', 'en'].forEach((l) => [base, custom].forEach((f) => {
         assert.strictEqual(draw('home', f, l, 'map').zones.length, 11);
         draw('settings', f, l, 'map');
@@ -306,4 +306,81 @@ console.log('ALL KOMBICLUSTER TESTS PASSED!');
             });
         });
     });
+})();
+
+// 9. The BMW replica: windows, needles, data freshness, the layers it sends
+(function testReplica() {
+    const O = require(path.join(APP_DIR, 'oem_dials')), LY = require(path.join(APP_DIR, 'oem_layers')), KIT = require(path.join(APP_DIR, 'cluster_renderer'));
+    const cuts = O.CUTOUTS;
+    ['sport', 'hybrid'].forEach((look) => ['map', 'bmw'].forEach((view) => [false, true].forEach((al) => { const cuts = O.cutoutsFor(look, view, al);
+    assert.strictEqual(cuts.length, 8);
+    cuts.forEach((c, i) => {
+        ['x', 'y', 'w', 'h'].forEach((k) => assert.strictEqual(c[k], Math.round(c[k])));
+        assert.ok(c.x >= 0 && c.y >= 0 && c.w > 0 && c.h > 0 && c.x + c.w <= 1920 && c.y + c.h <= 720, 'window inside the panel');
+        cuts.forEach((d, j) => assert.ok(j <= i || c.x + c.w <= d.x || d.x + d.w <= c.x || c.y + c.h <= d.y || d.y + d.h <= c.y, 'windows overlap'));
+    }); })));
+    assert.deepStrictEqual(O.cutoutsFor('hybrid', 'map', false), cuts);
+    assert.ok(O.cutoutsFor('electric', 'bmw', true)[6].y >= KIT.RECT_ALERT.y + 24 + KIT.RECT_ALERT.h, 'our warning stands above the BMW view');
+    const rd = (o) => O.readyOf(Object.assign({ rpm: 0, rpmAt: 1, speed: 0, gear: 'P' }, o));
+    assert.deepStrictEqual([rd({}), rd({ ready: true }), rd({ gear: 'D' }), rd({ gear: 'D', speed: 4 }), rd({ ready: true, rpm: 900 }), rd({ ready: true, rpmAt: 0 })], [false, true, true, false, false, false], 'READY');
+    const inside = (b, r) => b.x >= r.x && b.y >= r.y && b.x + b.w <= r.x + r.w && b.y + b.h <= r.y + r.h;
+    for (let v = 0; v <= 260; v += 0.05) assert.ok(inside(O.needleBox(O.speedRay(v), O.NEEDLE.speed), LY.REGION.speed), 'speed needle ' + v);
+    for (let v = -100; v <= 40; v += 0.05) assert.ok(inside(O.needleBox(O.powerRay(v), O.NEEDLE.power), LY.REGION.power), 'power needle ' + v);
+    assert.strictEqual(LY.speedFresh({ speed: 80, speedAt: 1000 }, 3000), true);
+    assert.strictEqual(LY.speedFresh({ speed: 80, speedAt: 1000 }, 4001), false, 'an old speed must not stay on the panel');
+    assert.strictEqual(LY.speedFresh({ speed: 0, speedAt: 1000 }, 90000), true);
+    assert.strictEqual(LY.speedFresh({ speed: 0, speedAt: 0 }, 1000), false, 'never received');
+    assert.strictEqual(LY.powerNow({ powerPct: 40, powerAt: 1000 }, 3000), null);
+    assert.strictEqual(O.plate(false).length, 1920 * 720 * 4); assert.strictEqual(O.plate(true).length, 1920 * 720 * 4);
+    const P = KIT.RECT_RIGHT_OWN, px = O.plate(false), al = (x, y) => px[(y * 1920 + x) * 4 + 3];
+    assert.ok(P.x >= 1180 && P.x + 318 * P.w / 350 <= 1600, 'the panel stands between the turn card and the figures');
+    [[250, 330], [300, 480], [450, 250], [960, 130], [960, 560], [1480, 250], [1600, 420]].forEach((q) => assert.ok(al(q[0], q[1]) < 150, 'the map shows at ' + q));
+    [[20, 300], [120, 400], [960, 640], [960, 40]].forEach((q) => assert.ok(al(q[0], q[1]) > 240, 'no map at ' + q));
+
+    // a fake renderer: every picture has the size of its layer, a needle frame stays inside it, unchanged data sends nothing
+    let n = 0; const refs = [], sent = [];
+    const cr = {
+        image: (o) => { const r = { id: ++n, o: o }; refs.push(r); return r; },
+        pixels: (r, px) => { assert.strictEqual(px.length, r.o.iw * r.o.ih * 4); sent.push(r); },
+        replaceRect: (r, a, b, px) => { if (b) { assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= r.o.iw && b.y + b.h <= r.o.ih); assert.strictEqual(px.length, b.w * b.h * 4); } sent.push(r); },
+        set: (r, o) => { assert.ok(refs.indexOf(r) >= 0); Object.assign(r.o, o); },
+        drop: (r) => { refs.splice(refs.indexOf(r), 1); },
+    };
+    const now = Date.now(), st = { speed: 50, speedAt: now, powerPct: 20, powerAt: now + 1000, soc: 60, fuel: 30, rpm: 0, rpmAt: 1, gear: 'D' };
+    const L = LY.createOemLayers(cr, Canvas);
+    assert.strictEqual(L.start(st), true);
+    assert.strictEqual(refs.length, 9);
+    assert.ok(L.owns(refs[0]) && !L.owns({}));
+    sent.length = 0; L.update(st, now); assert.strictEqual(sent.length, 0, 'nothing changed, nothing sent');
+    st.speed = 60; L.update(st, now); assert.ok(sent.length >= 2 && sent.every((r) => r.o.w < 1920), 'the plate is not sent again');
+    // Sport: its own picture, revs on the right, the battery beside; old revs = no needle; an unknown mode never looks like Sport
+    for (let v = 0; v <= 100; v += 0.05) assert.ok(inside(O.needleBox(O.rpmRay(v), O.NEEDLE.power), LY.REGION.power), 'rev needle ' + v);
+    [[null, 0, 'electric'], [null, 900, 'engine'], ['HYBRID', 0, 'hybrid'], ['COMFORT', 1500, 'engine'], ['BATTERY CONTROL', 900, 'engine'], ['ELECTRIC', 0, 'electric'], ['SPORT', 0, 'sport'], ['SPORT PLUS', 3000, 'sport']]
+        .forEach((q) => assert.strictEqual(O.lookOf({ driveMode: q[0], rpm: q[1], rpmAt: 1 }), q[2]));
+    assert.strictEqual(O.rightPos({ rpm: 3750, rpmAt: now }, 'sport', now).v, 50);
+    assert.strictEqual(O.rightPos({ rpm: 3750, rpmAt: now - 4000 }, 'sport', now).v, null, 'old revs must not stay');
+    assert.strictEqual(O.rightPos({ rpm: 0, rpmAt: 0 }, 'sport', now).v, null, 'never received');
+    assert.strictEqual(O.lookOf({ driveMode: null, driveRaw: 'SOMETHING_NEW', rpm: 0, rpmAt: 1 }), 'hybrid', 'unknown mode: the whole scales');
+    // photos of the car: Sport standing has no needles; with the engine on and the car standing the power needle is at 0
+    assert.strictEqual(O.rightPos({ rpm: 0, rpmAt: now, speed: 0 }, 'sport', now).v, null);
+    assert.strictEqual(O.speedPos({ speed: 0, speedAt: now }, 'sport'), null); assert.ok(O.speedPos({ speed: 0, speedAt: now }, 'hybrid') !== null);
+    assert.strictEqual(O.powerPos({ rpm: 900, rpmAt: now, speed: 0, powerPct: null }, now), 0);
+    [[{ gear: 'D', speed: 0 }, 'sport', 'ready'], [{ gear: 'D', speed: 30 }, 'sport', 'zero'], [{ gear: 'D', speed: 30 }, 'hybrid', 'edrive'], [{ gear: 'D', speed: 0 }, 'electric', 'ready'], [{ gear: 'D', speed: 30, rpm: 1500 }, 'engine', '']]
+        .forEach((q) => assert.strictEqual(O.readyKey(Object.assign({ rpm: 0, rpmAt: now }, q[0]), q[1]), q[2]));
+    assert.strictEqual(O.plate('sport').length, 1920 * 720 * 4);
+    sent.length = 0; Object.assign(st, { driveMode: 'SPORT', rpm: 3000, rpmAt: now, coolantC: 90 }); L.update(st, now);
+    assert.ok(sent.some((r) => r.o.w === 1920), 'the Sport picture is sent'); assert.ok(refs.some((r) => r.o.y === O.speedBox('sport').y && r.o.w === O.speedBox('sport').w), 'the speed moves'); assert.ok(refs.some((r) => r.o.x === O.readyBox('sport').x && r.o.y === O.readyBox('sport').y), 'READY moves into the rev counter');
+    // the BC button: four pages, round; each one draws, also with no data at all
+    assert.deepStrictEqual(KIT.BC_PAGES.map(KIT.nextBc), ['bctrip', 'bc1', 'bc2', 'bc']); assert.strictEqual(KIT.nextBc('media'), 'bc');
+    const ids = spec.settings.find((x) => x.key === 'rightWidget').options.map((x) => x[0]);
+    KIT.BC_PAGES.forEach((p) => { assert.ok(ids.indexOf(p) >= 0, p); [true, false].forEach((own) => [{}, { bc: { cons1: 7.4, min: 72, km: 63 }, odo: 1, range: 2, tripKm: 0 }].forEach((s) => ['ro', 'ru', 'en'].forEach((l) => KIT.drawRightOverlay(new Canvas(350, 370), s, 'g05_hybrid', p, l, own)))); });
+    // BMW's middle view: the map is black at the edge of the window and untouched far away; the shared plate is not changed
+    const mid = O.midOf(O.cutoutsFor('hybrid', 'bmw', false)), alphaAt = (p, x, y) => p[(y * 1920 + x) * 4 + 3], pl = O.plate('hybrid'), before = alphaAt(pl, 700, 420), pf = O.plateFor('hybrid', mid);
+    assert.strictEqual(O.midOf(O.CUTOUTS), null); assert.ok(alphaAt(pf, 701, 420) > 250 && alphaAt(pf, 1217, 420) > 250 && alphaAt(pf, 960, mid.y - 1) > 245);
+    for (let x = 740; x < 1180; x += 20) for (let y = 180; y < 254; y += 6) assert.strictEqual(alphaAt(pf, x, y), alphaAt(pl, x, y), 'the turn card stays clear'); assert.strictEqual(alphaAt(pl, 700, 420), before); assert.strictEqual(alphaAt(pf, 300, 420), alphaAt(pl, 300, 420));
+    sent.length = 0; L.setWindow(mid); L.update(st, now); assert.ok(sent.some((r) => r.o.w === 1920)); sent.length = 0; L.setWindow(mid); L.update(st, now); assert.ok(!sent.some((r) => r.o.w === 1920));
+    L.stop(); assert.strictEqual(refs.length, 0);
+    const refuse = Object.assign({}, cr, { image: (o) => (refs.length >= 4 ? null : cr.image(o)) });
+    assert.strictEqual(LY.createOemLayers(refuse, Canvas).start(st), false); assert.strictEqual(refs.length, 0, 'a refused layer takes the rest down');
+    console.log('PASS: BMW replica: windows, needles, stale data, layers');
 })();

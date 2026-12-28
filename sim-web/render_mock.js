@@ -27,14 +27,13 @@ function redirectSocket(mockPath) {
 
 function scaleInto(iw, ih, w, h, img) {
     if (iw === w && ih === h) return Buffer.from(img);
-    const out = Buffer.alloc(w * h * 4);
+    const out = Buffer.alloc(w * h * 4); // bilinear, as the head unit samples these layers
     for (let y = 0; y < h; y++) {
-        const sy = Math.min(ih - 1, Math.floor(y * ih / h));
+        const fy = Math.max(0, Math.min(ih - 1, (y + 0.5) * ih / h - 0.5)), y0 = Math.floor(fy), y1 = Math.min(ih - 1, y0 + 1), wy = fy - y0;
         for (let x = 0; x < w; x++) {
-            const sx = Math.min(iw - 1, Math.floor(x * iw / w));
-            const si = (sy * iw + sx) * 4;
-            const di = (y * w + x) * 4;
-            out[di] = img[si]; out[di + 1] = img[si + 1]; out[di + 2] = img[si + 2]; out[di + 3] = img[si + 3];
+            const fx = Math.max(0, Math.min(iw - 1, (x + 0.5) * iw / w - 0.5)), x0 = Math.floor(fx), x1 = Math.min(iw - 1, x0 + 1), wx = fx - x0;
+            const a = (y0 * iw + x0) * 4, b = (y0 * iw + x1) * 4, c = (y1 * iw + x0) * 4, e = (y1 * iw + x1) * 4, di = (y * w + x) * 4;
+            for (let n = 0; n < 4; n++) out[di + n] = (img[a + n] * (1 - wx) + img[b + n] * wx) * (1 - wy) + (img[c + n] * (1 - wx) + img[e + n] * wx) * wy;
         }
     }
     return out;

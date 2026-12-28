@@ -3,13 +3,15 @@
  * cluster_renderer.js - Fullscreen curved KOMBI graphics for KombiCluster (1920x720, Node.js v8 strict).
  *
  * Layer stack on cluster-render `panel` (leaving z=6..8 free for BMW Live radar/B58/TPMS alerts!):
- *   - cutouts: 7 windows to the genuine dials (oem_poly, oemCutoutsFor) or #0 the OEM bottom strip (custom_m)
+ *   - cutouts: 7 windows to the genuine dials (oem_poly, oemCutoutsFor); custom_m (the replica): the 8 of oem_geom.js
  *   - hosted map (`ab_x5cluster/full` or `woc/panel`): x=144, y=0, w=1632, h=640 (with card_x/top/w)
  *   - z=1 (`effect` GLSL): curved hexagonal/oval SDF vignette fading map edges smoothly into outer dials
- *   - z=2 (`image` x2): leftDial (440x640 @ 0,0) + rightDial (440x640 @ 1480,0) curved rings + needles
+ *     (custom_m has the ready-made plate of oem_layers.js instead, with its light and levels on z=2, needles and digits on z=3)
  *   - z=4 (`image` x2): leftOverlay (300x210 @ 380,255) + rightOverlay (340x360 @ 1190,165) transparent HUDs
  *   - z=3 (`image`, only if bottomStrip==='full'): bottomBar (1920x85 @ 0,635)
  */
+
+const OEM = require('./oem_dials');
 
 const HOST_RECT = { x: 144, y: 0, w: 1632, h: 640 };
 // The driver camera hides about x 743..1163 down to y 127 (photo, 27 Dec 2026), so the turn card and the alert sit below it
@@ -22,10 +24,13 @@ const BOTTOM_CUTOUT = { x: 0, y: 635, w: 1920, h: 85 };
 const OEM_LEFT = 306, OEM_RIGHT = 340, OEM_TOP = 112, OEM_BOTTOM = 545, OEM_CORNER_W = 104, OEM_CORNER_H = 58;
 const OEM_NOTCH_W = 20, OEM_NOTCH_H = 45; // the left "20" reaches x 317, just above the bottom window
 
-const RECT_LEFT_DIAL = { x: 0, y: 0, w: 440, h: 640 };
-const RECT_RIGHT_DIAL = { x: 1480, y: 0, w: 440, h: 640 };
 const RECT_LEFT_OV = { x: 372, y: 245, w: 300, h: 210 };
 const RECT_RIGHT_OV = { x: 1185, y: 165, w: 350, h: 370 };
+const RECT_RIGHT_OWN = { x: 1300, y: 192, w: 308, h: 326 }; // the replica: next to the figures of the right scale
+const RECT_RIGHT_BC = { x: 1194, y: 236, w: 350, h: 370 }; // the trip computer, at BMW's own place, 1:1
+const BC_PAGES = ['bc', 'bctrip', 'bc1', 'bc2']; // the BC button goes round these
+const isBc = (id) => BC_PAGES.indexOf(id) >= 0;
+const nextBc = (id) => BC_PAGES[(BC_PAGES.indexOf(id) + 1) % BC_PAGES.length];
 const RECT_BOTTOM = { x: 0, y: 635, w: 1920, h: 85 };
 const RECT_ALERT = { x: 650, y: 246, w: 540, h: 64 };
 
@@ -81,17 +86,17 @@ function themeOf(id) { return THEMES[id] || THEMES.g05_hybrid; }
 
 const STR = {
     ro: {
-        kmh: 'km/h', range: 'Autonomie', cons: 'Consum est.', trip: 'Cursa', odo: 'Kilometraj', ev: 'EV',
+        kmh: 'km/h', range: 'Autonomie', cons: 'Consum est.', trip: 'Cursa', odo: 'Kilometraj', ev: 'EV', total: 'Total', bcRange: 'total / electric', bcAvg: 'Media', bcTrip: 'de la pornire',
         oil: 'Ulei B58', cool: 'Racire', hv: 'Baterie HV', b12: 'Baterie 12V', tyres: 'Anvelope (bar)',
         noMedia: 'Fara redare media', coldB58: 'MOTOR B58 RECE', lowTyre: 'PRESIUNE ANVELOPE', low12v: 'BATERIE 12V SLABA',
     },
     ru: {
-        kmh: 'км/ч', range: 'Запас хода', cons: 'Расход', trip: 'Поездка', odo: 'Пробег', ev: 'ЭЛ',
+        kmh: 'км/ч', range: 'Запас хода', cons: 'Расход', trip: 'Поездка', odo: 'Пробег', ev: 'ЭЛ', total: 'Общ. проб.', bcRange: 'общий / электро', bcAvg: 'Среднее', bcTrip: 'с начала',
         oil: 'Масло B58', cool: 'Охл.', hv: 'Батарея', b12: '12 В', tyres: 'Шины (бар)',
         noMedia: 'Нет медиа', coldB58: 'ХОЛОДНЫЙ B58', lowTyre: 'ДАВЛЕНИЕ ШИН', low12v: 'НИЗКИЙ 12 В',
     },
     en: {
-        kmh: 'km/h', range: 'Range', cons: 'Est. cons.', trip: 'Trip', odo: 'Odometer', ev: 'EV',
+        kmh: 'km/h', range: 'Range', cons: 'Est. cons.', trip: 'Trip', odo: 'Odometer', ev: 'EV', total: 'Total', bcRange: 'total / electric', bcAvg: 'Average', bcTrip: 'since start',
         oil: 'B58 Oil', cool: 'Coolant', hv: 'HV Battery', b12: '12V', tyres: 'Tyres (bar)',
         noMedia: 'No media', coldB58: 'B58 ENGINE COLD', lowTyre: 'CHECK TYRE PRESSURE', low12v: 'LOW 12V BATTERY',
     },
@@ -245,169 +250,12 @@ function drawCalFrame(cv, label) {
     return cv;
 }
 
-// Exact BMW G-series faceted polygonal dial vertices (in 440x640 local dial canvas, t in [0..1] bottom->top)
-const LEFT_POLY = [
-    [356, 562], // 0
-    [252, 548], // 30
-    [156, 446], // 60
-    [118, 342], // 100
-    [146, 232], // 150
-    [224, 152], // 210
-    [332, 118], // 270
-    [396, 104], // 330 / 260
-];
-
-function dialPoint(side, t, radiusOffset) {
-    const u = clamp(t, 0, 1) * (LEFT_POLY.length - 1);
-    const i = Math.min(LEFT_POLY.length - 2, Math.floor(u));
-    const f = u - i;
-    const p0 = LEFT_POLY[i], p1 = LEFT_POLY[i + 1];
-    const lx = p0[0] + (p1[0] - p0[0]) * f;
-    const ly = p0[1] + (p1[1] - p0[1]) * f;
-    // Inward normal pointing toward center of cluster
-    const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-    const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    // Left rail goes upward (dy < 0); inward normal is (-dy, dx) / len
-    const nx = -dy / len, ny = dx / len;
-    const r = radiusOffset || 0;
-    const fx = lx + nx * r;
-    const fy = ly + ny * r;
-    if (side < 0) return { x: fx, y: fy };
-    return { x: 440 - fx, y: fy };
-}
-
-function drawCurvedBand(cv, side, t0, t1, rIn, rOut, col, steps) {
-    const n = steps || 36;
-    for (let i = 0; i < n; i++) {
-        const a = t0 + (t1 - t0) * (i / n);
-        const b = t0 + (t1 - t0) * ((i + 1) / n);
-        const p1 = dialPoint(side, a, rIn);
-        const p2 = dialPoint(side, a, rOut);
-        const p3 = dialPoint(side, b, rOut);
-        const p4 = dialPoint(side, b, rIn);
-        cv.quad([[p1.x, p1.y], [p2.x, p2.y], [p3.x, p3.y], [p4.x, p4.y]], col);
-    }
-}
-
 function rgbaOf(hex, alpha) {
     const h = String(hex || '#FFFFFF').replace('#', '');
     const r = parseInt(h.slice(0, 2), 16) || 255;
     const g = parseInt(h.slice(2, 4), 16) || 255;
     const b = parseInt(h.slice(4, 6), 16) || 255;
     return [r, g, b, Math.round(clamp(alpha, 0, 1) * 255)];
-}
-
-/** Left curved speedometer ring (440x640, transparent interior). */
-function drawLeftDial(cv, state, theme) {
-    cv.clear([0, 0, 0, 0]);
-    const t = themeOf(theme);
-    const speed = typeof state.speed === 'number' && isFinite(state.speed) ? Math.max(0, state.speed) : 0;
-    const pct = clamp(speed / t.maxSpeed, 0, 1);
-
-    // Subtle dark outer aura + glow halo + crisp white BMW ring
-    drawCurvedBand(cv, -1, 0, 1, -18, 12, rgbaOf('#000000', 0.65), 36);
-    drawCurvedBand(cv, -1, 0, 1, -8, 16, rgbaOf(t.glow, 0.24), 36);
-    drawCurvedBand(cv, -1, 0, 1, -2, 3, t.ring, 40);
-
-    // Active speed sweep glow
-    if (pct > 0.005) {
-        drawCurvedBand(cv, -1, 0, pct, 3, 24, rgbaOf(t.accent, 0.42), Math.max(6, Math.round(36 * pct)));
-        drawCurvedBand(cv, -1, 0, pct, 2, 7, t.accent, Math.max(6, Math.round(36 * pct)));
-    }
-
-    // Major ticks + labels
-    const ticks = t.speedTicks;
-    for (let i = 0; i < ticks.length; i++) {
-        const u = ticks[i] / t.maxSpeed;
-        const pOut = dialPoint(-1, u, 2);
-        const pIn = dialPoint(-1, u, 16);
-        cv.line(pOut.x, pOut.y, pIn.x, pIn.y, 2.5, t.ring);
-        const pLbl = dialPoint(-1, u, 42);
-        cv.text(String(ticks[i]), pLbl.x, pLbl.y + 8, i === ticks.length - 1 ? 22 : 24, t.text, { font: 'bold', align: 'center', literal: true });
-    }
-
-    // Crisp needle at current speed
-    const nOut = dialPoint(-1, pct, -6);
-    const nIn = dialPoint(-1, pct, 34);
-    cv.line(nOut.x, nOut.y, nIn.x, nIn.y, 6, rgbaOf(t.needle, 0.45));
-    cv.line(nOut.x, nOut.y, nIn.x, nIn.y, 3, t.needle);
-
-    // Bottom fuel mini-bar on far-left corner
-    const fuelPct = state.fuel != null ? clamp(state.fuel / 69, 0, 1) : null;
-    if (fuelPct != null) {
-        cv.roundRect(24, 535, 10, 82, 4, [255, 255, 255, 36]);
-        const fh = Math.max(6, Math.round(82 * fuelPct));
-        cv.roundRect(24, 535 + 82 - fh, 10, fh, 4, fuelPct < 0.15 ? '#EF4444' : t.accent2);
-        cv.text('F', 29, 526, 14, t.dim, { font: 'bold', align: 'center', literal: true });
-    }
-    return cv;
-}
-
-/** Right curved power / RPM ring (440x640, placed at x=1480, transparent interior). */
-function drawRightDial(cv, state, theme) {
-    cv.clear([0, 0, 0, 0]);
-    const t = themeOf(theme);
-    const rpm = typeof state.rpm === 'number' && isFinite(state.rpm) ? Math.max(0, state.rpm) : 0;
-    const maxRpm = 7000;
-    const pct = t.rightMode === 'rpm'
-        ? clamp(rpm / maxRpm, 0, 1)
-        : clamp(state.powerPct != null ? (state.powerPct + 20) / 120 : (rpm > 0 ? 0.25 + 0.75 * (rpm / maxRpm) : 0.22), 0, 1);
-
-    drawCurvedBand(cv, +1, 0, 1, -18, 12, rgbaOf('#000000', 0.65), 36);
-    drawCurvedBand(cv, +1, 0, 1, -8, 16, rgbaOf(t.glow, 0.24), 36);
-    drawCurvedBand(cv, +1, 0, 1, -2, 3, t.ring, 40);
-
-    // Redline or eDrive zone
-    if (t.rightMode === 'rpm') {
-        drawCurvedBand(cv, +1, 6 / 7, 1, 2, 10, t.redline, 10);
-    } else {
-        drawCurvedBand(cv, +1, 0, 0.18, 2, 10, '#38BDF8', 8);
-        drawCurvedBand(cv, +1, 0.18, 0.58, 2, 8, rgbaOf(t.accent, 0.75), 14);
-    }
-
-    // Active sweep
-    if (pct > 0.005) {
-        const swCol = (t.rightMode === 'rpm' && pct > 0.84) ? t.redline : t.accent;
-        drawCurvedBand(cv, +1, 0, pct, 3, 24, rgbaOf(swCol, 0.42), Math.max(6, Math.round(36 * pct)));
-        drawCurvedBand(cv, +1, 0, pct, 2, 7, swCol, Math.max(6, Math.round(36 * pct)));
-    }
-
-    if (t.rightMode === 'rpm') {
-        for (let r = 0; r <= 7; r++) {
-            const u = r / 7;
-            const pOut = dialPoint(+1, u, 2);
-            const pIn = dialPoint(+1, u, 16);
-            cv.line(pOut.x, pOut.y, pIn.x, pIn.y, 2.5, r >= 6 ? t.redline : t.ring);
-            const pLbl = dialPoint(+1, u, 40);
-            cv.text(String(r), pLbl.x, pLbl.y + 8, 24, r >= 6 ? t.redline : t.text, { font: 'bold', align: 'center', literal: true });
-        }
-    } else {
-        const labels = [[0.06, 'CHG'], [0.22, 'OFF'], [0.40, '20'], [0.58, '40'], [0.76, '60'], [0.92, '100']];
-        for (let i = 0; i < labels.length; i++) {
-            const u = labels[i][0];
-            const pOut = dialPoint(+1, u, 2);
-            const pIn = dialPoint(+1, u, 15);
-            cv.line(pOut.x, pOut.y, pIn.x, pIn.y, 2.5, t.ring);
-            const pLbl = dialPoint(+1, u, 44);
-            cv.text(labels[i][1], pLbl.x, pLbl.y + 7, i < 2 ? 17 : 22, i === 0 ? '#38BDF8' : t.text, { font: 'bold', align: 'center', literal: true });
-        }
-    }
-
-    // Crisp needle
-    const nOut = dialPoint(+1, pct, -6);
-    const nIn = dialPoint(+1, pct, 34);
-    cv.line(nOut.x, nOut.y, nIn.x, nIn.y, 6, rgbaOf(t.needle, 0.45));
-    cv.line(nOut.x, nOut.y, nIn.x, nIn.y, 3, t.needle);
-
-    // Far-right HV SOC mini-bar
-    if (state.soc != null) {
-        const sp = clamp(state.soc / 100, 0, 1);
-        cv.roundRect(404, 535, 10, 82, 4, [255, 255, 255, 36]);
-        const sh = Math.max(6, Math.round(82 * sp));
-        cv.roundRect(404, 535 + 82 - sh, 10, sh, 4, '#38BDF8');
-        cv.text('EV', 409, 526, 13, '#38BDF8', { font: 'bold', align: 'center', literal: true });
-    }
-    return cv;
 }
 
 /** Transparent left digital speed + gear + drive mode floating over the map (300x210). */
@@ -431,15 +279,64 @@ function drawLeftOverlay(cv, state, theme, lc) {
 }
 
 /** Transparent right switchable widget (BC / B58+PHEV / Media / Clean) floating over the map (350x370). */
-function drawRightOverlay(cv, state, theme, widgetMode, lc) {
+/** Dark backing without an edge, for the replica dials: the genuine text there has no card either. */
+function softBacking(cv) {
+    const d = cv.d;
+    for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) {
+        const q = clamp(Math.min(x, cv.w - 1 - x) / 44, 0, 1) * clamp(Math.min(y, cv.h - 1 - y) / 56, 0, 1), o = (y * cv.w + x) * 4;
+        d[o] = 5; d[o + 1] = 9; d[o + 2] = 16; d[o + 3] = Math.round(222 * q * q * (3 - 2 * q));
+    }
+}
+
+/** One page of the trip computer as BMW draws it: mileage on a slanted line, what it is about, two rows. No value = '--'. */
+function drawBc(cv, state, page, lc, plain) {
+    const L = langOf(lc), b = state.bc || {}, W = '#F1F3F7', C = '#6FD9F8', G = [200, 204, 212, 255];
+    if (plain) { // dark behind the text only
+        const d = cv.d;
+        for (let y = 0; y < 262; y++) for (let x = 0; x < cv.w; x++) {
+            const q = clamp(Math.min(x, cv.w - 1 - x) / 30, 0, 1) * clamp(Math.min(y, 261 - y) / 24, 0, 1), o = (y * cv.w + x) * 4;
+            d[o] = 5; d[o + 1] = 9; d[o + 2] = 16; d[o + 3] = Math.round(214 * q * q * (3 - 2 * q));
+        }
+    }
+    const T = (s, x, y, size, col, bold, align) => cv.text(String(s), x, y, size, col, { font: bold ? 'bold' : 'regular', align: align || 'left', literal: true });
+    const num = (v, k) => (typeof v === 'number' && isFinite(v) ? v.toFixed(k || 0) : '--');
+    const odo = num(state.odo) + ' km', ow = cv.textWidth(odo, 23, { font: 'bold', literal: true });
+    T(L.total, 24, 32, 21, G); T(odo, 324 - ow, 32, 23, W, true);
+    cv.convex([[24, 47], [84, 47], [80, 51], [24, 51]], W); cv.convex([[89, 47], [330, 47], [325, 51], [85, 51]], W);
+    const head = { bc: [L.range, L.bcRange], bctrip: [L.trip, L.bcTrip], bc1: [L.bcAvg, 'BC 1'], bc2: [L.bcAvg, 'BC 2'] }[page];
+    T(head[0], 93, 94, 24, W); T(head[1], 93, 134, 24, W, true);
+    const row = (y, v, unit, col) => { T(v, 249, y, 28, col, true, 'right'); T(unit, 259, y, 21, col); };
+    const pin = (y, col) => { cv.circle(103, y - 10, 4, col); cv.fillRect(110, y - 12, 14, 4, col); cv.triangle([[122, y - 17], [131, y - 10], [122, y - 3]], col); cv.fillRect(133, y - 18, 3, 16, col); };
+    const car = (y, col) => { cv.strokeRoundRect(97, y - 17, 34, 15, 4, 2.5, col); cv.fillRect(131, y - 13, 4, 7, col); cv.convex([[116, y - 15], [107, y - 8], [114, y - 8], [111, y - 3], [121, y - 11], [114, y - 11]], col); };
+    const avg = (y, col) => { cv.arc(114, y - 10, 7, 9.5, 0, 360, col); cv.line(105, y - 1, 123, y - 19, 2.5, col); };
+    if (page === 'bc') {
+        pin(186, W); row(186, num(state.range), 'km', W); car(235, C); row(235, num(state.rangeEl), 'km', C);
+    } else if (page === 'bctrip') {
+        const m = b.min;
+        pin(186, W); row(186, typeof b.km === 'number' ? num(b.km) : num(state.tripKm, 1), 'km', W);
+        cv.arc(114, 225, 8, 10.5, 0, 360, W); cv.line(114, 225, 114, 219, 2.5, W); cv.line(114, 225, 119, 227, 2.5, W);
+        row(235, typeof m === 'number' ? Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + (m % 60) : '--', 'h', W);
+    } else {
+        const two = page === 'bc2';
+        avg(186, W); row(186, num(two ? b.cons2 : b.cons1, 1), b.consUnit || '', W); avg(235, W); row(235, num(two ? b.spd2 : b.spd1), b.spdUnit || '', W);
+    }
+    return cv;
+}
+
+function drawRightOverlay(cv, state, theme, widgetMode, lc, plain) {
     cv.clear([0, 0, 0, 0]);
     if (widgetMode === 'clean') return cv;
+    if (plain && isBc(widgetMode)) return drawBc(cv, state, widgetMode, lc, true);
     const t = themeOf(theme), L = langOf(lc);
 
     // Near-opaque backing: at alpha 138 the map labels were readable through the numbers (car photo, 27 Dec 2026)
-    cv.roundRect(10, 10, 330, 350, 20, [6, 10, 18, 240]);
-    cv.strokeRoundRect(10, 10, 330, 350, 20, 1.5, [255, 255, 255, 34]);
-    cv.roundRect(22, 30, 4, 310, 2, t.accent);
+    if (plain) softBacking(cv);
+    else {
+        cv.roundRect(10, 10, 330, 350, 20, [6, 10, 18, 240]);
+        cv.strokeRoundRect(10, 10, 330, 350, 20, 1.5, [255, 255, 255, 34]);
+        cv.roundRect(22, 30, 4, 310, 2, t.accent);
+    }
+    if (isBc(widgetMode) && widgetMode !== 'bc') return drawBc(cv, state, widgetMode, lc, false);
 
     if (widgetMode === 'bc') {
         const range = state.range != null ? String(Math.round(state.range)) : '--';
@@ -596,9 +493,19 @@ function compositePreview(CanvasCtor, state, opts) {
     full.line(1090, 260, 1050, 120, 12, '#38BDF8');
     full.quad([[960, 445], [986, 510], [960, 494], [934, 510]], '#E0F2FE');
 
+    if (o.dialStyle === 'custom_m') {
+        const cuts = OEM.cutoutsFor(OEM.lookOf(state), o.centerView, false);
+        OEM.compose(full, CanvasCtor, state, OEM.midOf(cuts));
+        cuts.forEach((r) => full.fillRect(r.x, r.y, r.w, r.h, '#101418'));
+        if (widget !== 'clean') {
+            const cv = drawRightOverlay(new CanvasCtor(RECT_RIGHT_OV.w, RECT_RIGHT_OV.h), state, theme, widget, lc, true);
+            OEM.blend(full, cv.d, cv.w, cv.h, isBc(widget) ? RECT_RIGHT_BC : RECT_RIGHT_OWN);
+        }
+        return full;
+    }
+
     // Same mask as on the car, then the windows: the genuine dials themselves are not simulated, their place stays dark
     const d = full.d;
-    const oem = o.dialStyle !== 'custom_m';
     const geom = contourGeom(bottomOem, o.dialStyle, o.cal && o.cal.map, o.cal);
     for (let y = 0; y < 720; y++) {
         for (let x = 0; x < 1920; x++) {
@@ -639,9 +546,6 @@ function compositePreview(CanvasCtor, state, opts) {
         }
     };
 
-    if (!oem) blit(drawLeftDial(new CanvasCtor(RECT_LEFT_DIAL.w, RECT_LEFT_DIAL.h), state, theme), RECT_LEFT_DIAL.x, RECT_LEFT_DIAL.y);
-    if (!oem) blit(drawRightDial(new CanvasCtor(RECT_RIGHT_DIAL.w, RECT_RIGHT_DIAL.h), state, theme), RECT_RIGHT_DIAL.x, RECT_RIGHT_DIAL.y);
-    if (!oem) blit(drawLeftOverlay(new CanvasCtor(RECT_LEFT_OV.w, RECT_LEFT_OV.h), state, theme, lc), RECT_LEFT_OV.x, RECT_LEFT_OV.y);
     if (widget !== 'clean') {
         blit(drawRightOverlay(new CanvasCtor(RECT_RIGHT_OV.w, RECT_RIGHT_OV.h), state, theme, widget, lc), RECT_RIGHT_OV.x, RECT_RIGHT_OV.y);
     }
@@ -651,8 +555,8 @@ function compositePreview(CanvasCtor, state, opts) {
 
 module.exports = {
     HOST_RECT, HOST_CARD, BOTTOM_CUTOUT,
-    RECT_LEFT_DIAL, RECT_RIGHT_DIAL, RECT_LEFT_OV, RECT_RIGHT_OV, RECT_BOTTOM, RECT_ALERT,
+    RECT_LEFT_OV, RECT_RIGHT_OV, RECT_RIGHT_OWN, RECT_RIGHT_BC, BC_PAGES, isBc, nextBc, RECT_BOTTOM, RECT_ALERT,
     THEMES, themeOf, contourGeom, contourVis, contourShader, hostRectFor, hostCardFor, oemCutoutsFor, bottomCutoutFor, drawCalFrame,
-    drawLeftDial, drawRightDial, drawLeftOverlay, drawRightOverlay, drawBottomBar, activeAlert, drawAlertBanner,
+    drawLeftOverlay, drawRightOverlay, drawBottomBar, activeAlert, drawAlertBanner,
     compositePreview, safeText,
 };

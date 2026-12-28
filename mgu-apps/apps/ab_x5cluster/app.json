@@ -1,8 +1,8 @@
 {
   "id": "ab_x5cluster",
   "title": "KombiCluster",
-  "description": "Fullscreen curved KOMBI cluster for BMW G05 45e: CarPlay/Waze/Google/Apple map, OEM Poligonal & Custom M dials, live auto & manual in-car calibration for map and all elements (speed, dials, consumption/BC/B58/Media, turn card, alerts, bottom strip), and direct portal log upload. 100% read-only SOME/IP.",
-  "version": "0.4.3",
+  "description": "Fullscreen curved KOMBI cluster for BMW G05 45e: CarPlay/Waze/Google/Apple map, genuine dials or a full replica of them, live auto & manual in-car calibration for map and all elements (speed, dials, consumption/BC/B58/Media, turn card, alerts, bottom strip), and direct portal log upload. 100% read-only SOME/IP.",
+  "version": "0.4.4",
   "vendor": "custom",
   "loggingId": "OAKC",
   "iconGlyph": "KC",
@@ -21,7 +21,8 @@
     },
     "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
       "statusChargeOfBatteryHybrid": "rs",
-      "statusBatteryTemperature": "rs"
+      "statusBatteryTemperature": "rs",
+      "statusPowerRelativHybrid": "rs"
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
       "_optional": "drive mode and torque",
@@ -29,12 +30,18 @@
       "statusSwitchDriveDynamicSport2": "rs",
       "statusActualValueTorque2": "rs"
     },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "ready to drive (READY in P)",
+      "VehicleCondition": "s"
+    },
     "de.bmw.infrastructure.VehicleInformation": {
       "statusGearboxDrive": "s",
       "DataPowerTrain2": "s"
     },
     "de.bmw.infotainment.KombiIF": {
       "_optional": "fuel, range and odometer",
+      "statusBordcomputerAverage": "rs",
+      "statusBordcomputerTravelData": "rs",
       "statusRangeTankStatus": "rs",
       "displayRangeElectricVehicle": "rs"
     },
@@ -99,7 +106,7 @@
         ],
         [
           "custom_m",
-          "Custom M Poligonal"
+          "Drawn by the app (as BMW)"
         ]
       ]
     },
@@ -120,22 +127,6 @@
         [
           "electric",
           "eDrive Cyan"
-        ]
-      ]
-    },
-    {
-      "key": "showDials",
-      "label": "Curved dials & needles",
-      "type": "choice",
-      "default": "on",
-      "options": [
-        [
-          "on",
-          "On"
-        ],
-        [
-          "off",
-          "Off"
         ]
       ]
     },
@@ -183,7 +174,19 @@
       "options": [
         [
           "bc",
-          "Consumption / BC"
+          "BC: range"
+        ],
+        [
+          "bctrip",
+          "BC: trip"
+        ],
+        [
+          "bc1",
+          "BC: average 1"
+        ],
+        [
+          "bc2",
+          "BC: average 2"
         ],
         [
           "vitals",
@@ -192,6 +195,22 @@
         [
           "media",
           "Media"
+        ]
+      ]
+    },
+    {
+      "key": "centerView",
+      "label": "Middle of the BMW replica",
+      "type": "choice",
+      "default": "map",
+      "options": [
+        [
+          "map",
+          "Map"
+        ],
+        [
+          "bmw",
+          "BMW's own view (Assisted Driving)"
         ]
       ]
     },

@@ -350,11 +350,11 @@ function renderTargetPng(targetName, width, height) {
                     out[di + 2] = src[si + 2];
                     out[di + 3] = 255;
                 } else {
-                    const inv = 1 - a;
-                    out[di] = Math.round(src[si] * a + out[di] * inv);
-                    out[di + 1] = Math.round(src[si + 1] * a + out[di + 1] * inv);
-                    out[di + 2] = Math.round(src[si + 2] * a + out[di + 2] * inv);
-                    out[di + 3] = Math.min(255, Math.round(out[di + 3] + a * 255));
+                    const oa = out[di + 3] / 255 * (1 - a), na = a + oa; // source over, straight alpha
+                    out[di] = Math.round((src[si] * a + out[di] * oa) / na);
+                    out[di + 1] = Math.round((src[si + 1] * a + out[di + 1] * oa) / na);
+                    out[di + 2] = Math.round((src[si + 2] * a + out[di + 2] * oa) / na);
+                    out[di + 3] = Math.round(na * 255);
                 }
             }
         }
@@ -464,7 +464,6 @@ async function boot() {
         const clu = loadApp('ab_x5cluster', clusterAppDir, CLUSTER_DATA, {
             mode: 'off',
             theme: 'g05_hybrid',
-            showDials: 'on',
             showSpeed: 'on',
             showConsumption: 'on',
             rightWidget: 'bc',
@@ -506,11 +505,13 @@ async function boot() {
         emitSomeIp('de.bmw.infrastructure.VehicleInformation', 'VehicleCondition', {
             statusConditionVehicle: sim.speed > 0 ? 'FAHREN' : 'WOHNEN',
         });
+        emitSomeIp('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 'FAHREN' }); // always ready to drive
         emitSomeIp('de.bmw.infrastructure.VehicleInformation', 'DataPowerTrain2', {
             statusGearSelectionDrive: sim.gear || 'D',
         });
         emitSomeIp('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', {
             driveMode: sim.driveMode || 'HYBRID',
+            actualValueModeDrivingExperience: { ELECTRIC: 'PHEV_ELECTRIC_INDIVIDUAL', HYBRID: 'PHEV_HYBRID_STANDARD', COMFORT: 4, ADAPTIVE: 10, BATTERY: 'PHEV_BATTERY_CONTROL', SPORT: 'SPORT_INDIVIDUAL' }[sim.driveMode || 'HYBRID'],
         });
         emitSomeIp('de.bmw.infotainment.hmi.hmimediastate.HmiMediaState', 'playerMetadata', {
             firstLineText: MEDIA_TRACKS[0].title,
@@ -538,11 +539,25 @@ async function boot() {
             range: sim.range,
             mileageKilometre: sim.odo,
         });
+        // Trip computer: synthetic values using BMW's field names and scales
+        emitSomeIp('de.bmw.infotainment.KombiIF', 'statusBordcomputerAverage', {
+            consumptionAverage1BC1: 74, speedAverage1BC1: 463, consumptionAverage2BC2: 91, speedAverage2BC2: 512,
+            statusUnitOfMeasurementConsumptionBC: 'VERBRAUCH_IN_L_S_100KM', statusUnitOfMeasurementSpeedBC: 'KM_S_H__KM',
+        });
+        emitSomeIp('de.bmw.infotainment.KombiIF', 'statusBordcomputerTravelData', { rideDurationHours: 1, rideDurationMinutes: 12, wayPassed: 63 });
         emitSomeIp('de.bmw.infotainment.KombiIF', 'displayRangeElectricVehicle', {
             displayRangeElectricVehicle: sim.rangeEl,
         });
         emitSomeIp('de.bmw.infotainment.drivingexcitement.Efficiencytainment2', 'statusChargeOfBatteryHybrid', {
             displayChargingConditionHighVoltageStorage: sim.soc * 2,
+        });
+        // Synthetic load from speed and acceleration; nothing electric while the engine runs
+        const dv = sim.speed - (typeof sim.lastV === 'number' ? sim.lastV : sim.speed);
+        sim.lastV = sim.speed;
+        const load = sim.speed > 0 && sim.rpm < 300 ? Math.max(-100, Math.min(100, 6 + sim.speed * 0.45 + dv * 9)) : 0;
+        emitSomeIp('de.bmw.infotainment.drivingexcitement.Efficiencytainment2', 'statusPowerRelativHybrid', {
+            displayActualValuePowerRelativeDrivingElectric: Math.round(Math.max(0, load)),
+            displayActualValuePowerRelativeRecuperation: Math.round(Math.max(0, -load)),
         });
         emitSomeIp('de.bmw.infotainment.drivingexcitement.Efficiencytainment2', 'statusBatteryTemperature', {
             actualValueTemperatureHighVoltageStorage: sim.hvTemp + 50,
@@ -687,10 +702,10 @@ const server = http.createServer(async (req, res) => {
             active: activeCidApp === 'ab_x5cluster' && (cset.mode || 'off') !== 'off',
             dialStyle: cset.dialStyle || 'oem_poly',
             theme: cset.theme || 'g05_hybrid',
+            centerView: cset.centerView || 'map',
             mapHost: (cset.mapHost || 'on') !== 'off',
             showMask: (cset.showMask || 'on') !== 'off',
             bottomOem: (cset.bottomStrip || 'oem') !== 'full',
-            showDials: (cset.showDials || 'on') !== 'off',
             showSpeed: (cset.showSpeed || 'on') !== 'off',
             showConsumption: (cset.showConsumption || 'on') !== 'off',
             rightWidget: cset.rightWidget || 'bc',

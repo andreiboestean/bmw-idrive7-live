@@ -13,7 +13,7 @@ function driveModeOf(v) {
     if (raw === undefined || raw === null) return null;
     const k = String(raw).trim().toUpperCase();
     if (DRIVE_MODES[k]) return DRIVE_MODES[k];
-    if (!/^(PHEV_)?(SPORT|COMFORT|ECO_PRO|ADAPTIVE|HYBRID|ELECTRIC)(_[A-Z]+)*$/.test(k)) return null;
+    if (!/^(PHEV_)?(SPORT|COMFORT|ECO_PRO|ADAPTIVE|HYBRID|ELECTRIC|BATTERY)(_[A-Z]+)*$/.test(k)) return null;
     return k.replace(/^PHEV_/, '').replace(/_STANDARD$/, '').replace(/_/g, ' ');
 }
 

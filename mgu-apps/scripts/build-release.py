@@ -29,9 +29,10 @@ OUT_DIR = os.path.join(REPO_ROOT, 'release-out')
 KIT_ROOT = os.environ.get('IDRIVE7_APPS_DIR', os.path.join(os.path.dirname(REPO_ROOT), 'idrive7-apps'))
 
 SECRET_RE = re.compile(
-    r'(100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|WBA[A-Z0-9]{14}|Bearer\s+[A-Za-z0-9_\-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN\s+(?:RSA|OPENSSH|EC)\s+PRIVATE\s+KEY)',
+    r'(100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|Bearer\s+[A-Za-z0-9_\-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN\s+(?:RSA|OPENSSH|EC)\s+PRIVATE\s+KEY)',
     re.IGNORECASE,
 )
+VIN_RE = re.compile(r'\bWBA[A-HJ-NPR-Z0-9]{14}\b')
 
 
 def sha256_file(path):
@@ -53,7 +54,7 @@ def scan_dir_for_secrets(folder):
                 text = open(fp, 'r', encoding='utf-8', errors='ignore').read()
             except Exception:
                 continue
-            m = SECRET_RE.search(text)
+            m = SECRET_RE.search(text) or VIN_RE.search(text)
             if m:
                 hits.append((fp, m.group(0)[:24]))
     if hits:
@@ -396,8 +397,9 @@ def main():
 
         store_meta['apps'][app_id] = entry
         size_kb = os.path.getsize(out_tgz) / 1024
-        if size_kb > 1600:
-            sys.exit(f'ABORT: package {size_kb:.0f} KiB > 1600 KiB budget')
+        max_kb = 4096 if app_id == 'ab_x5cluster' else 1600
+        if size_kb > max_kb:
+            sys.exit(f'ABORT: package {size_kb:.0f} KiB > {max_kb} KiB budget')
         print(f'READY: {os.path.basename(out_tgz)} ({size_kb:.1f} KiB, SDK stripped, sha256={tgz_sha[:12]}...)')
 
     meta_path = os.path.join(OUT_DIR, 'mgu-store.json')

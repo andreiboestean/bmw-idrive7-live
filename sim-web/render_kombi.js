@@ -1105,7 +1105,7 @@
         var styleKey = (mapMedia && mapMedia.style && (mapMedia.style === 'waze' || mapMedia.style === 'google' || mapMedia.style === 'google_sat' || mapMedia.style === 'bmw')) ? mapMedia.style : 'waze';
         var customEl = mapMedia && mapMedia.customEl;
         var hasCustom = !!(customEl && ((customEl.videoWidth && customEl.readyState >= 2) || (customEl.naturalWidth && customEl.complete)));
-        var poly = buildG05Polygon(electric, cal);
+        var poly = cal && cal.full ? new Path2D('M0 0H1920V720H0Z') : buildG05Polygon(electric, cal);
         var feather = (cal && typeof cal.feather === 'number') ? cal.feather : 32;
 
         // Advance car position smoothly along the real Chisinau street route based on live s.speed (km/h)
@@ -1142,9 +1142,9 @@
         if (hasCustom) {
             var sw = customEl.videoWidth || customEl.naturalWidth;
             var sh = customEl.videoHeight || customEl.naturalHeight;
-            var scale = Math.max(1620 / sw, 520 / sh);
+            var full = !!(cal && cal.full), scale = full ? Math.max(1632 / sw, 640 / sh) : Math.max(1620 / sw, 520 / sh);
             var dw = sw * scale, dh = sh * scale;
-            ctx.drawImage(customEl, 960 - dw / 2, 330 - dh / 2, dw, dh);
+            ctx.drawImage(customEl, 960 - dw / 2, (full ? 320 : 330) - dh / 2, dw, dh);
         } else {
             // Heading-up camera centered on real car GPS position at screen (960, 445), zoomed 1.28x for crisp in-car scale!
             var CAR_SX = 960, CAR_SY = 445, MAP_ZOOM = 1.28;
@@ -1229,6 +1229,134 @@
         }
     }
 
+    /** BMW's green assistance icons: above the speed line (straight photo of the assisted view); in Sport below it, with ASSIST PLUS. */
+    function drawAssistIcons(ctx, s, t, sport) {
+        var green = '#7be02c', y = sport ? 484 : 303, x = sport ? 0 : 6;
+        ctx.save(); ctx.translate(x, 0); ctx.strokeStyle = green; ctx.fillStyle = green; ctx.lineWidth = 4; ctx.lineJoin = ctx.lineCap = 'round';
+        if (s.accActive) { // the car ahead, its distance bars and the gauge
+            ctx.beginPath(); ctx.moveTo(376, y - 10); ctx.lineTo(382, y - 22); ctx.lineTo(406, y - 22); ctx.lineTo(412, y - 10); ctx.closePath(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(372, y - 10); ctx.lineTo(416, y - 10); ctx.lineTo(416, y - 2); ctx.lineTo(402, y + 4); ctx.lineTo(372, y + 4); ctx.closePath(); ctx.fill();
+            ctx.fillRect(372, y + 9, 26, 5); ctx.fillRect(372, y + 18, 22, 5);
+            ctx.beginPath(); ctx.arc(426, y + 24, 20, Math.PI * 1.02, Math.PI * 1.9); ctx.stroke(); ctx.beginPath(); ctx.moveTo(429, y + 22); ctx.lineTo(422, y + 10); ctx.stroke();
+        }
+        if (s.lkaActive) { // steering wheel
+            ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(515, y, 30, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(488, y - 6); ctx.lineTo(542, y - 6); ctx.lineTo(539, y + 5); ctx.lineTo(527, y + 9); ctx.lineTo(522, y + 27); ctx.lineTo(508, y + 27); ctx.lineTo(503, y + 9); ctx.lineTo(491, y + 5); ctx.closePath(); ctx.fill();
+            if (sport && s.accActive) { t('ASSIST', 621, y - 2, 21, green, 'center', 0.8); t('PLUS', 621, y + 18, 21, green, 'center', 0.8); }
+        }
+        ctx.restore();
+        if (s.lkaActive) { // the lane icon outside the scale
+            ctx.save(); ctx.strokeStyle = green; ctx.fillStyle = green; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(129, 160); ctx.lineTo(129, 217); ctx.stroke(); ctx.setLineDash([11, 6]); ctx.beginPath(); ctx.moveTo(87, 160); ctx.lineTo(87, 217); ctx.stroke();
+            ctx.translate(112, 191); ctx.rotate(0.42); ctx.beginPath(); ctx.roundRect(-9, -20, 18, 40, 6); ctx.fill(); ctx.fillStyle = '#05070b'; ctx.fillRect(-6, -9, 12, 6); ctx.fillRect(-6, 9, 12, 4);
+            ctx.restore();
+        }
+    }
+
+    /** BMW's Assisted Driving View, drawn after the photo; on the car BMW's own shows through the window. */
+    function drawAssistedView(ctx, s, t) {
+        var on = s.accActive || s.lkaActive, g = '#74d62e', bg = '#05070b';
+        var poly = function (p) { ctx.beginPath(); p.forEach(function (q, i) { if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); };
+        var fade = function (x0, y0, x1, y1, stops) { var f = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach(function (q) { f.addColorStop(q[0], q[1]); }); return f; };
+        var clear = 'rgba(5,7,11,0)';
+        ctx.save(); ctx.fillStyle = bg; ctx.fillRect(702, 284, 514, 373);
+        ctx.save(); ctx.beginPath(); ctx.rect(702, 284, 514, 373); ctx.clip();
+        // three lanes; they fade out to the sides, at the horizon and at the bottom
+        ctx.fillStyle = fade(0, 270, 0, 600, [[0, '#15171c'], [0.45, '#2b2e36'], [0.8, '#2a2d34'], [1, bg]]);
+        poly([[925, 270], [1018, 270], [1300, 600], [632, 600]]); ctx.fill();
+        ctx.fillStyle = fade(0, 270, 0, 600, [[0, 'rgba(150,156,170,.10)'], [0.7, 'rgba(150,156,170,.20)'], [1, clear]]);
+        poly([[952, 270], [994, 270], [1098, 600], [836, 600]]); ctx.fill();
+        // green field up to the car ahead
+        if (on) { ctx.fillStyle = fade(0, 385, 0, 520, [[0, 'rgba(116,214,46,0)'], [0.35, 'rgba(116,214,46,.38)'], [1, 'rgba(116,214,46,.82)']]); poly([[914, 385], [1030, 385], [1073, 519], [866, 519]]); ctx.fill(); }
+        // lane lines, thin far away and wide close by
+        var line = function (x0, x1, k) { poly([[x0 - 1, 282], [x0 + 1, 282], [x1 + 4 * k, 598], [x1 - 3 * k, 598]]); ctx.fill(); };
+        ctx.fillStyle = s.lkaActive ? fade(0, 282, 0, 600, [[0, 'rgba(116,214,46,.15)'], [0.25, g], [0.85, g], [1, 'rgba(116,214,46,.2)']]) : fade(0, 282, 0, 600, [[0, 'rgba(190,194,204,.1)'], [0.4, '#a5a9b3'], [0.85, '#a5a9b3'], [1, 'rgba(190,194,204,.1)']]);
+        ctx.save(); if (s.lkaActive) { ctx.shadowColor = 'rgba(116,214,46,.55)'; ctx.shadowBlur = 8; } line(951, 838, 1); line(995, 1096, 1); ctx.restore();
+        ctx.fillStyle = fade(702, 0, 1216, 0, [[0, bg], [0.2, clear], [0.8, clear], [1, bg]]); ctx.fillRect(702, 256, 514, 401);
+        ctx.fillStyle = fade(780, 0, 1160, 0, [[0, 'rgba(90,125,165,0)'], [0.5, 'rgba(120,160,205,.55)'], [1, 'rgba(90,125,165,0)']]); ctx.fillRect(780, 268, 380, 2);
+        // a saloon from behind
+        var car = function (x, y, k, body, dark, roof) {
+            ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+            var sh = ctx.createRadialGradient(0, 0, 10, 0, 0, 80); sh.addColorStop(0, 'rgba(0,0,0,.75)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.save(); ctx.translate(0, 4); ctx.scale(1, 0.22); ctx.fillStyle = sh; ctx.fillRect(-80, -80, 160, 160); ctx.restore();
+            ctx.fillStyle = '#08090b'; ctx.beginPath(); ctx.roundRect(-55, -16, 19, 21, 4); ctx.roundRect(36, -16, 19, 21, 4); ctx.fill();
+            ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(-63, -77, 14, 9, 4); ctx.roundRect(49, -77, 14, 9, 4); ctx.fill();
+            ctx.fillStyle = fade(0, -98, 0, -58, [[0, roof], [1, body]]); ctx.beginPath(); ctx.moveTo(-50, -58); ctx.bezierCurveTo(-44, -78, -38, -94, -29, -96); ctx.quadraticCurveTo(0, -101, 29, -96); ctx.bezierCurveTo(38, -94, 44, -78, 50, -58); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = fade(0, -92, 0, -56, [[0, '#0c0e12'], [1, '#2b3038']]); ctx.beginPath(); ctx.moveTo(-41, -57); ctx.quadraticCurveTo(-34, -84, -27, -90); ctx.quadraticCurveTo(0, -94, 27, -90); ctx.quadraticCurveTo(34, -84, 41, -57); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = fade(0, -60, 0, 0, [[0, roof], [0.18, body], [0.6, dark], [1, '#0e1013']]); ctx.beginPath(); ctx.moveTo(-50, -58); ctx.quadraticCurveTo(0, -63, 50, -58); ctx.quadraticCurveTo(60, -50, 60, -36); ctx.lineTo(58, -10); ctx.quadraticCurveTo(56, -3, 46, -3); ctx.lineTo(-46, -3); ctx.quadraticCurveTo(-56, -3, -58, -10); ctx.lineTo(-60, -36); ctx.quadraticCurveTo(-60, -50, -50, -58); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#4a1216'; poly([[-58, -45], [-29, -42], [-31, -34], [-59, -34]]); ctx.fill(); poly([[58, -45], [29, -42], [31, -34], [59, -34]]); ctx.fill();
+            ctx.fillStyle = '#c9303a'; ctx.fillRect(-57, -38, 25, 2.5); ctx.fillRect(32, -38, 25, 2.5);
+            ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(-20, -31, 40, 10, 2); ctx.fill(); ctx.fillStyle = '#0a0b0e'; ctx.fillRect(-46, -12, 92, 6);
+            ctx.fillStyle = '#7d828c'; ctx.beginPath(); ctx.roundRect(-43, -11, 16, 5, 2); ctx.roundRect(27, -11, 16, 5, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-46, -59.5, 92, 1.5); ctx.restore();
+        };
+        if (s.accActive) {
+            car(971, 409, 0.40, '#7b808a', '#474b53', '#a4a9b3');
+            ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath();
+            ctx.moveTo(942, 401); ctx.lineTo(940, 415); ctx.lineTo(955, 415); ctx.moveTo(987, 415); ctx.lineTo(1002, 415); ctx.lineTo(1000, 401); ctx.stroke();
+        }
+        car(968, 560, 1, '#5d626c', '#2c2f36', '#8a8f9a');
+        ctx.restore();
+        if (on) { // the message box: which help is on (cruise alone, or cruise with steering)
+            ctx.strokeStyle = fade(702, 0, 1216, 0, [[0, 'rgba(215,218,226,0)'], [0.12, '#d7dae2'], [0.88, '#d7dae2'], [1, 'rgba(215,218,226,0)']]); ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(710, 624); ctx.quadraticCurveTo(724, 612, 748, 612); ctx.lineTo(1184, 612); ctx.quadraticCurveTo(1208, 612, 1222, 624); ctx.stroke();
+            t('Assisted Driving', 958, 642, 32, '#f1f3f7', 'center', 0.82);
+            var ic = function (x, c, wheel) {
+                ctx.strokeStyle = ctx.fillStyle = c; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+                ctx.beginPath(); ctx.moveTo(x + 3, 678); ctx.lineTo(x + 7, 669); ctx.lineTo(x + 23, 669); ctx.lineTo(x + 27, 678); ctx.stroke(); ctx.beginPath(); ctx.roundRect(x, 677, 30, 9, 3); ctx.fill(); ctx.fillRect(x + 2, 686, 6, 5);
+                ctx.beginPath(); ctx.arc(x + 34, 697, 13, Math.PI * 1.05, Math.PI * 1.95); ctx.moveTo(x + 35, 696); ctx.lineTo(x + 30, 688); ctx.stroke();
+                if (wheel) { ctx.beginPath(); ctx.arc(x + 52, 682, 11, 0, Math.PI * 2); ctx.moveTo(x + 42, 680); ctx.lineTo(x + 62, 680); ctx.moveTo(x + 52, 681); ctx.lineTo(x + 52, 692); ctx.stroke(); }
+            };
+            ic(890, s.lkaActive ? '#e6e8ed' : g, false); ic(988, s.lkaActive ? g : '#6c7079', true);
+            ctx.fillStyle = '#4a4d55'; ctx.fillRect(964, 668, 2, 30);
+            ctx.fillStyle = '#f1f3f7'; if (s.lkaActive) ctx.fillRect(980, 706, 78, 5); else ctx.fillRect(884, 706, 58, 5);
+        }
+        ctx.restore();
+    }
+
+    /** What the genuine cluster shows inside the app's windows (places from the car photos): strip, AUTO H, parking brake, speed limit. */
+    function drawGenuineUnderReplica(ctx, s, modeCfg, bmwView) {
+        var now = new Date(), two = function (n) { return String(n).padStart(2, '0'); };
+        var t = function (str, x, y, size, col, align, narrow) {
+            ctx.save(); ctx.translate(x, y); ctx.scale(narrow || 0.86, 1);
+            ctx.font = '700 ' + size + 'px Arial, "Liberation Sans", sans-serif'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = col; ctx.fillText(str, 0, 0); ctx.restore();
+        };
+        var sport = /^SPORT/.test(s.driveMode || '');
+        ctx.save();
+        ctx.fillStyle = '#05070b';
+        [[0, 657, 1920, 63], [410, 580, 806, 77], sport ? [365, 452, 300, 62] : [366, 262, 204, 78], [1768, 0, 152, 213], [1826, 213, 94, 60], [1856, 273, 64, 150], [0, 0, 198, 165], [0, 165, 138, 58]]
+            .forEach(function (r) { ctx.fillRect(r[0], r[1], r[2], r[3]); });
+        ctx.fillStyle = '#ffffff';
+        if (!sport) ctx.fillRect(410, 646, 280, 8);
+        t('km/h', 414, 617, 24, '#c8cbd2', 'left', 0.78);
+        drawAssistIcons(ctx, s, t, sport);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; // the ends of BMW's line in the message window
+        ctx.beginPath();
+        if (sport) { ctx.moveTo(404, 650); ctx.lineTo(435, 637); ctx.lineTo(745, 637); ctx.moveTo(1216, 637); ctx.lineTo(1173, 637); }
+        else { ctx.moveTo(690, 650); ctx.lineTo(712, 647); ctx.lineTo(724, 638); ctx.lineTo(742, 617); ctx.moveTo(1216, 650); ctx.lineTo(1184, 647); ctx.lineTo(1172, 638); ctx.lineTo(1150, 617); }
+        ctx.stroke();
+        t(String(Math.round(s.range || 0)), 180, 702, 38, '#f1f3f7'); t('km', 262, 702, 26, '#c8cbd2');
+        t(two(now.getHours()) + ':' + two(now.getMinutes()), 398, 702, 38, '#f1f3f7', 'center');
+        var cyan = '#8fdcf2';
+        var name = { ELECTRIC: ['ELECTRIC', 'INDIVIDUAL'], SPORT: ['SPORT', 'INDIVIDUAL'], BATTERY: ['BATTERY', 'CONTROL'] }[s.driveMode] || [s.driveMode || modeCfg.label], nameCol = s.driveMode === 'ELECTRIC' ? cyan : (sport ? '#ffffff' : '#9a9da4');
+        name.forEach(function (w, i) { t(w, 1220, name.length > 1 ? 677 + i * 25 : 691, 24, nameCol, 'left', 0.86); });
+        t(String(s.gear || 'P'), 1402, 698, 38, '#f1f3f7', 'center');
+        var out = Number(s.outsideC || 0);
+        t((out >= 0 ? '+' : '') + out.toFixed(1) + ' \u00b0C', 1662, 698, 34, '#f1f3f7', 'right');
+        t(String(Math.round(s.rangeEl || 0)), 1732, 698, 36, cyan); t('km', 1784, 698, 26, cyan);
+        if (Number(s.speed || 0) < 0.5) t('AUTO H', 1826, 200, 29, '#5fd43a', 'center', 0.8);
+        if (s.gear === 'P') {
+            ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(1873, 236, 18, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(1873, 236, 27, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(1873, 236, 27, Math.PI - 0.8, Math.PI + 0.8); ctx.stroke();
+            t('P', 1873, 245, 25, '#ff2a2a', 'center');
+        }
+        if (bmwView) drawAssistedView(ctx, s, t);
+        ctx.restore();
+        drawSpeedLimitSign(ctx, 540, 618, 34, s.speedLimit || 50);
+    }
+
     function renderKombi(ctx, s, tokens, bcMode, bgImages, mapPreview, arPhoto, clusterOpts) {
         if (mapPreview && mapPreview.hosted) return renderHosted(ctx, s, tokens, bcMode, bgImages, mapPreview);
         var W = 1920, H = 720;
@@ -1255,25 +1383,9 @@
 
         if (cluCustomM) {
             if (clusterOpts.mapHost !== false) {
-                drawFullscreenLiveMap(ctx, s, false, clusterOpts.calibrator, clusterOpts.showMask, bgImages, clusterOpts.mapMedia);
+                drawFullscreenLiveMap(ctx, s, false, { full: true }, false, bgImages, clusterOpts.mapMedia); // the app's plate gives the shape
             }
-            if (clusterOpts.bottomOem) {
-                var nowC = new Date();
-                var hhmmC = String(nowC.getHours()).padStart(2, '0') + ':' + String(nowC.getMinutes()).padStart(2, '0');
-                ctx.save();
-                ctx.fillStyle = '#CBD5E1';
-                ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-                ctx.textBaseline = 'middle';
-                ctx.textAlign = 'left';
-                ctx.fillText(String(Math.round(s.range || 224)) + ' km   ' + hhmmC, 210, 668);
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#F8FAFC';
-                ctx.fillText('Total ' + String(Math.round(s.odo || 76504)) + ' km', 960, 668);
-                ctx.textAlign = 'right';
-                ctx.fillStyle = modeCfg.accent;
-                ctx.fillText(modeCfg.label + '   ' + String(s.gear || 'D') + '   +' + Number(s.outsideC || 4).toFixed(1) + ' °C', 1710, 668);
-                ctx.restore();
-            }
+            drawGenuineUnderReplica(ctx, s, modeCfg, clusterOpts.centerView === 'bmw');
             return;
         }
 

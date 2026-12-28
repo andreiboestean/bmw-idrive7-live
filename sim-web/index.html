@@ -797,10 +797,20 @@
           <button class="ctrl-btn" onclick="document.getElementById('carplayFile').click()">+ Apple / CarPlay</button>
           <button class="ctrl-btn" id="qfResetMedia" style="display:none" onclick="clearCustomMapMedia()">Reset</button>
         </div>
+        <div class="chip-row">
+          <button class="ctrl-btn mode-btn" data-mode="ELECTRIC" onclick="setMode('ELECTRIC')">ELECTRIC</button>
+          <button class="ctrl-btn mode-btn" data-mode="HYBRID" onclick="setMode('HYBRID')">HYBRID</button>
+          <button class="ctrl-btn mode-btn" data-mode="ADAPTIVE" onclick="setMode('ADAPTIVE')">ADAPTIVE</button>
+          <button class="ctrl-btn mode-btn" data-mode="BATTERY" onclick="setMode('BATTERY')">BATTERY CONTROL</button>
+          <button class="ctrl-btn mode-btn sport" data-mode="SPORT" onclick="setMode('SPORT')">SPORT</button>
+          <button class="ctrl-btn" id="qfAcc" onclick="patchSim({accActive:!store.getState().accActive})">Cruise</button>
+          <button class="ctrl-btn" id="qfLka" onclick="patchSim({lkaActive:!store.getState().lkaActive})">Asistent bandă</button>
+          <button class="ctrl-btn" id="qfCenter" onclick="setClusterSetting('centerView', clusterState.centerView === 'bmw' ? 'map' : 'bmw')">Assisted Driving</button>
+          <button class="ctrl-btn" id="bcBtnBar" onclick="cycleBc()">BC</button>
+        </div>
         <div class="chip-row kombi-focus-only">
           <button class="ctrl-btn" id="qfOem" onclick="setClusterSetting('dialStyle','oem_poly')">OEM Poligonal</button>
-          <button class="ctrl-btn" id="qfCustom" onclick="setClusterSetting('dialStyle','custom_m')">Custom M</button>
-          <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','bc')">Consum / BC</button>
+          <button class="ctrl-btn" id="qfCustom" onclick="setClusterSetting('dialStyle','custom_m')">Copie BMW</button>
           <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','vitals')">B58 / TPMS</button>
           <button class="ctrl-btn" onclick="setClusterSetting('rightWidget','media')">Media</button>
           <button class="ctrl-btn" id="qfCalBtn" onclick="toggleCalibrator()">Calibrator</button>
@@ -912,7 +922,8 @@
       <div class="chip-row" style="margin-bottom:8px">
         <button class="ctrl-btn mode-btn active" data-mode="ELECTRIC" onclick="setMode('ELECTRIC')">ELECTRIC</button>
         <button class="ctrl-btn mode-btn" data-mode="HYBRID" onclick="setMode('HYBRID')">HYBRID</button>
-        <button class="ctrl-btn mode-btn" data-mode="COMFORT" onclick="setMode('COMFORT')">COMFORT</button>
+        <button class="ctrl-btn mode-btn" data-mode="ADAPTIVE" onclick="setMode('ADAPTIVE')">ADAPTIVE</button>
+        <button class="ctrl-btn mode-btn" data-mode="BATTERY" onclick="setMode('BATTERY')">BATTERY CONTROL</button>
         <button class="ctrl-btn mode-btn sport" data-mode="SPORT" onclick="setMode('SPORT')">SPORT</button>
       </div>
       <div class="chip-row">
@@ -1016,7 +1027,7 @@
 <script src="/core/signal_store.js?v=4"></script>
 <script src="/core/nav_engine.js?v=4"></script>
 <script src="/render_hud.js?v=4"></script>
-<script src="/render_kombi.js?v=23"></script>
+<script src="/render_kombi.js?v=25"></script>
 <script>
 const store = BMW_SIGNAL_STORE.createSignalStore();
 const bcModes = BMW_KOMBI_RENDERER.bcPages.map(page => page[0]);
@@ -1268,6 +1279,10 @@ function syncUiControls(s) {
   document.getElementById('v_navd').textContent = s.navDistM + 'm';
   document.getElementById('sel_turn').value = s.navTurn || 'right';
   document.getElementById('chk_acc').checked = !!s.accActive;
+  document.getElementById('qfAcc').classList.toggle('active', !!s.accActive);
+  document.getElementById('qfLka').classList.toggle('active', !!s.lkaActive);
+  document.getElementById('qfCenter').classList.toggle('active', clusterState.centerView === 'bmw');
+  syncBc();
   const whBtn = document.getElementById('wheelHeatBtn');
   if (whBtn) {
     whBtn.textContent = 'Volan încălzit: ' + (s.wheelHeat ? 'ON' : 'OFF');
@@ -1278,7 +1293,7 @@ function syncUiControls(s) {
   document.getElementById('windshieldFrame').className = 'windshield-frame ' + (isDay ? 'bg-day' : 'bg-night');
   document.getElementById('hudTag').textContent = (appearanceMode === 'auto' ? 'CARPLAY AUTO · ' : '') + (isDay ? 'ZI' : 'NOAPTE') + ' · 17.8×8.9 cm (2:1)';
   const kModeLabel = (currentCidApp === 'ab_x5cluster' && clusterState.active)
-    ? ('KombiCluster · ' + (clusterState.dialStyle === 'custom_m' ? 'CUSTOM M' : 'OEM POLIGONAL'))
+    ? ('KombiCluster · ' + (clusterState.dialStyle === 'custom_m' ? 'COPIE BMW' : 'OEM POLIGONAL'))
     : s.driveMode;
   document.getElementById('kombiTag').textContent = kModeLabel + ' · 1920×720';
   document.getElementById('liveSummary').textContent = Math.round(s.speed) + ' km/h · ' + s.driveMode;
@@ -1342,11 +1357,28 @@ async function applyPreset(name) {
   pollVersions();
 }
 
-function setMode(m) { patchSim({ driveMode: m }); }
+/** Like the car: Electric = engine off, Hybrid and Adaptive = engine only at speed, Battery Control = engine running, Sport = engine once it moves. */
+function setMode(m) {
+  const v = store.getState().speed, eng = m === 'BATTERY' || (m === 'SPORT' && v >= 1) || ((m === 'HYBRID' || m === 'ADAPTIVE') && v > 80);
+  const rpm = !eng ? 0 : (v < 1 ? 750 : Math.round(Math.min(6000, (m === 'SPORT' ? 1500 + v * 21 : 1050 + v * 8)) / 50) * 50);
+  const g = store.getState().gear;
+  patchSim({ driveMode: m, rpm: rpm, gear: g === 'D' || g === 'S' ? (m === 'SPORT' ? 'S' : 'D') : g });
+}
 function setBackdrop(bg) { patchSim({ hudBackdrop: bg }); }
-function cycleBc() {
+const CLU_BC = [['bc', 'Autonomie'], ['bctrip', 'Cursa'], ['bc1', 'Media 1'], ['bc2', 'Media 2']]; // the pages of the app
+function cluBcIdx() { return clusterState.showConsumption === false ? -1 : CLU_BC.findIndex((p) => p[0] === clusterState.rightWidget); }
+function syncBc() {
+  const i = cluBcIdx(), label = currentCidApp === 'ab_x5cluster' ? 'BC: ' + (i < 0 ? '–' : CLU_BC[i][1] + ' ' + (i + 1) + '/4') : 'BC: ' + bcLabels[bcIdx];
+  ['bcBtn', 'bcBtnBar'].forEach((id) => { document.getElementById(id).textContent = label; });
+}
+async function cycleBc() {
+  if (currentCidApp === 'ab_x5cluster') {
+    const next = CLU_BC[(cluBcIdx() + 1) % CLU_BC.length][0];
+    clusterState.rightWidget = next; clusterState.showConsumption = true; syncBc(); // at once, so quick presses count
+    await setClusterSetting('showConsumption', 'on'); await setClusterSetting('rightWidget', next);
+    return;
+  }
   bcIdx = (bcIdx + 1) % bcModes.length;
-  document.getElementById('bcBtn').textContent = 'BC: ' + bcLabels[bcIdx];
   syncUiControls(store.getState());
 }
 function closeSettingsDrawer() { document.getElementById('settingsDrawer').classList.remove('open'); }
@@ -1423,7 +1455,11 @@ async function refreshMasterButtons() {
   try {
     const qs = new URLSearchParams(window.location.search);
     const p = qs.get('app');
-    if (p === 'ab_x5cluster' || p === 'kombicluster') switchApp('ab_x5cluster');
+    // x5kombi.* (or ?app=replica): straight to our own cluster, large, also when standing still
+    if (p === 'replica' || (!p && /^x5kombi\./.test(window.location.hostname))) {
+      (async () => { for (const kv of [['mode', 'always'], ['mapHost', 'on'], ['dialStyle', 'custom_m']]) await setClusterSetting(kv[0], kv[1]); })().catch(() => {});
+      if (!qs.get('view')) setViewMode('kombi');
+    } else if (p === 'ab_x5cluster' || p === 'kombicluster') switchApp('ab_x5cluster');
     const v = qs.get('view');
     if (v === 'kombi' || v === 'cid') setViewMode(v);
     const th = qs.get('theme');
@@ -1536,7 +1572,7 @@ async function pollVersions() {
     if (v.navigation && v.navigation.navFull) applyNavigation(v.navigation);
     if (v.lang) currentLang = v.lang;
     if (v.chromeTabs) chromeTabsState = v.chromeTabs;
-    if (v.clusterState) clusterState = v.clusterState;
+    if (v.clusterState) { clusterState = v.clusterState; syncBc(); }
     if (typeof v.wheelHeat === 'boolean' && store.getState().wheelHeat !== v.wheelHeat) {
       store.patch({ wheelHeat: v.wheelHeat });
     }
