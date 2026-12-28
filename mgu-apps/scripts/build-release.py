@@ -316,9 +316,9 @@ def main():
     store_meta = {'apps': {}}
     checksums = []
 
-    # Strictly <= 2 production apps on HU_MGU: BMW Live (ab_x5live) + KombiCluster (ab_x5cluster).
-    # Standalone ab_x5radar (0.3.14) and ab_x5sim (0.4.10) updates remain retired permanently.
-    app_ids = [a for a in ('ab_x5live', 'ab_x5cluster') if os.path.isfile(os.path.join(APPS_DIR, a, 'app.json'))]
+    # Strictly 1 production app on HU_MGU: BMW Live (ab_x5live).
+    # KombiCluster (ab_x5cluster), ab_x5radar (0.3.14), and ab_x5sim (0.4.10) remain retired.
+    app_ids = [a for a in ('ab_x5live',) if os.path.isfile(os.path.join(APPS_DIR, a, 'app.json'))]
     if not app_ids:
         sys.exit('No apps found under apps/')
 
