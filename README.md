@@ -1,6 +1,6 @@
-# BMW iDrive 7 Live (`HU_MGU` + `KombiCluster` + `X5 Live PWA`)
+# BMW iDrive 7 Live (`HU_MGU` + `X5 Live PWA` + `3-Screen Simulator`)
 
-Open-source, **read-only** telemetry, cockpit overlay, digital instrument cluster, and iOS-native companion PWA ecosystem for **BMW G-Series (iDrive 7 / `HU_MGU`)**, engineered for BMW X5 xDrive45e (G05 PHEV) and adaptable to other G-series models.
+Open-source, **read-only** telemetry, cockpit HUD/KOMBI overlay, and iOS-native companion PWA ecosystem for **BMW G-Series (iDrive 7 / `HU_MGU`)**, engineered for BMW X5 xDrive45e (G05 PHEV) and adaptable to other G-series models.
 
 > **[Русская документация со скриншотами → `docs/GUIDE_RU.md`](docs/GUIDE_RU.md)**
 
@@ -8,7 +8,7 @@ Open-source, **read-only** telemetry, cockpit overlay, digital instrument cluste
 
 ## Safety & Security First
 
-- **100% Read-Only Vehicle Telemetry:** Neither `ab_x5live` nor `ab_x5cluster` ever writes to CAN/FlexRay, ECUs, drivetrain, steering, or safety systems. The only permitted HMI inputs are local CID touchpad/media buttons inside `ab_x5live`.
+- **100% Read-Only Vehicle Telemetry:** Never writes to CAN/FlexRay, ECUs, drivetrain, steering, or safety systems. The only permitted HMI inputs are local CID touchpad/media buttons inside `ab_x5live`.
 - **Zero-Trust Transport:** Car-to-portal communication uses a dedicated **Tailscale** WireGuard channel (`:8091`) exposing only 4 minimal `/api/car/*` endpoints authenticated via `Authorization: Bearer` (`crypto.timingSafeEqual`).
 - **OWASP Top 10:2025 Hardened:** Strict CSP (no `'unsafe-eval'` in prod), HSTS, `nosniff`, rate limiting, input validation, non-root Docker containers, `cap_drop: [ALL]`, and zero hardcoded VINs, plates, emails, or home coordinates.
 
@@ -16,20 +16,22 @@ Open-source, **read-only** telemetry, cockpit overlay, digital instrument cluste
 
 ## Components
 
-| Module | Directory | Description |
-|---|---|---|
-| **BMW Live** (`ab_x5live`) | [`mgu-apps/apps/ab_x5live`](mgu-apps/apps/ab_x5live) | Full in-car `HU_MGU` app (Node.js v8): CID dashboard + HUD & KOMBI alerts (`z=6..8`), heated steering wheel HUD indicator, GPS radar camera alerts (custom `iGO speedcam.txt` support), B58 cold-engine & TPMS/12V protectors, Energy/Music cards, Day/Night auto theme, RO/RU/EN UI. |
-| **KombiCluster** (`ab_x5cluster`) | [`mgu-apps/apps/ab_x5cluster`](mgu-apps/apps/ab_x5cluster) | Dedicated curved KOMBI overlay (`z=1..5`) with fullscreen CarPlay/Waze map host, `OEM Poligonal` & `Custom M` dials, 3 color themes (`G05 Hybrid`, `M Sport`, `eDrive Cyan`), 3 right widgets (`BC`, `B58+TPMS`, `Media`), and live 7-element pixel calibration (`cal.json`). |
-| **X5 Live PWA & Portal** | [`portal/`](portal/) | Self-hosted Next.js 14 + SQLite portal with an iOS Liquid Glass standalone PWA (`/live`) in **RO / RU / EN**: real-time HV & 12V battery, Charge ETA, LIFO Energy Pool, GPS trip maps, radar manager, generic expense webhook (`POST /api/integrations/expenses`), and **My BMW** appearance customizer (custom license plate + country badge, 11 OEM G05 paints, 6 photorealistic OEM M Sport wheels). |
-| **3-Screen Cockpit Simulator** | [`sim-web/`](sim-web/) | Permanent browser simulator rendering HUD + KOMBI + CID simultaneously for offline UI & regression testing. |
+| Module | Status | Directory | Description |
+|---|---|---|---|
+| **BMW Live** (`ab_x5live`) | **Active (Production)** | [`mgu-apps/apps/ab_x5live`](mgu-apps/apps/ab_x5live) | Sole production `HU_MGU` app (Node.js v8): CID dashboard + HUD & KOMBI alerts (`z=6..8`), heated steering wheel HUD indicator, GPS radar camera alerts (custom `iGO speedcam.txt` support), B58 cold-engine & TPMS/12V protectors, Energy/Music cards, OEM Day/Night sensor + sunset fallback, RO/RU/EN UI. |
+| **X5 Live PWA & Portal** | **Active (Production)** | [`portal/`](portal/) | Self-hosted Next.js 14 + SQLite portal with an iOS Liquid Glass standalone PWA (`/live`) in **RO / RU / EN**: real-time HV & 12V battery, Charge ETA, LIFO Energy Pool, GPS trip maps, radar manager, `/releases` MGU store page, generic expense webhook (`POST /api/integrations/expenses`), and **My BMW** appearance customizer (custom license plate + country badge, 11 OEM G05 paints, 6 photorealistic OEM M Sport wheels). |
+| **3-Screen Cockpit Simulator** | **Active (Dev/Sim)** | [`sim-web/`](sim-web/) | Permanent browser simulator rendering HUD + KOMBI + CID simultaneously for offline UI & regression testing. |
+| **KombiCluster** (`ab_x5cluster`) | **Archived / Experimental** | [`mgu-apps/apps/ab_x5cluster`](mgu-apps/apps/ab_x5cluster) | Experimental KOMBI cluster overlay (`z=1..5`) with CarPlay/Waze map host and custom dials. Kept in repo & simulator for reference, excluded from production MGU Store releases (stock OEM Live Cockpit Professional + `waze-on-cluster` is recommended on hardware due to `cluster-render` pixel memory limits). |
+
+> **Note:** Legacy directories `mgu-apps/apps/ab_x5radar` and `mgu-apps/apps/ab_x5sim` are retired predecessors whose features were merged into `ab_x5live` and `sim-web/`.
 
 ---
 
 ## Screenshots (100% Anonymized Demo Data)
 
-| Cockpit (HUD + KOMBI + CID) | KombiCluster (`Custom M`) |
+| Cockpit (HUD + KOMBI + CID) | BMW Live Settings Hub (CID) |
 |---|---|
-| ![Cockpit](docs/images/shot-01-cockpit-live.png) | ![KombiCluster Custom M](docs/images/shot-10-cluster-custom-m.png) |
+| ![Cockpit](docs/images/shot-01-cockpit-live.png) | ![BMW Live Settings](docs/images/shot-07-live-settings.png) |
 
 | X5 Live PWA — Custom Alpine White + 742M Jet Black | X5 Live PWA — My BMW Appearance Picker | X5 Live PWA — Black Sapphire + 747M Cerium |
 |---|---|---|
@@ -55,7 +57,20 @@ docker compose up -d --build
 - Running on a dedicated VM with Tailscale? Start the isolated `:8091` car-only proxy in Docker: `docker compose -f docker-compose.yml -f docker-compose.car-ingest.yml up -d`.
 - Customize your license plate, exterior BMW paint, and OEM wheels under **Service → My BMW** (`/live`).
 - Optional 3-screen cockpit simulator: `docker compose --profile sim up -d` (`http://127.0.0.1:8077`).
-- Recommended isolated VM architecture: see [`deploy/proxmox-vm/README.md`](deploy/proxmox-vm/README.md).
+- **One-command updates (code + SHA-256 verified MGU Store packages):** run `bash deploy/update.sh` on your host.
+- **Dedicated Proxmox / Ubuntu LTS VM provisioning:** see [`deploy/proxmox-vm/README.md`](deploy/proxmox-vm/README.md) and [`deploy/proxmox-vm/bootstrap-vm.sh`](deploy/proxmox-vm/bootstrap-vm.sh).
+
+### Key `.env` Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DEMO_MODE` | `false` | Set `true` to preview `/live` with synthetic Munich demo data |
+| `CAR_STATE_TOKEN` | *(required)* | 64-hex Bearer token shared with `ab_x5live` over Tailscale `:8091` |
+| `INTEGRATIONS_API_TOKEN` | *(optional)* | Bearer token for `POST /api/integrations/expenses` |
+| `APP_REGION` | `generic` | `generic` (manual rates + custom iGO speedcams) or `md` (ANRE/BNM/MD-RO borders) |
+| `PORTAL_BIND` / `SIM_BIND` | `127.0.0.1:3000` / `:8077` | Loopback by default; set to LAN IP only behind an external reverse proxy |
+| `TAILSCALE_IP` | *(optional)* | Host Tailscale IPv4 for `docker-compose.car-ingest.yml` (`:8091`) |
+| `DATA_DIR` / `RELEASES_DIR` | `./data` / `./releases` | Persistent SQLite volume and read-only `/releases` MGU package directory |
 
 ---
 
