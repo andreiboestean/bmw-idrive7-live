@@ -29,6 +29,11 @@ export interface BmwWheelOption {
   thumbUrl: string;
 }
 
+/** Asset cache-buster for standalone iOS PWA / CDN caches */
+export const VEHICLE_LOOK_ASSET_V = "107";
+
+const vUrl = (p: string) => `${p}?v=${VEHICLE_LOOK_ASSET_V}`;
+
 export const BMW_COLORS: BmwColorOption[] = [
   {
     id: "sophisto_grey",
@@ -37,7 +42,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#242A32",
     name: { ro: "Sophisto Grey", ru: "Sophisto Grey (серый)", en: "Sophisto Grey" },
     mode: "native",
-    heroUrl: "/x5-hero.png",
+    heroUrl: vUrl("/x5-hero.png"),
   },
   {
     id: "black_sapphire",
@@ -46,7 +51,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#040507",
     name: { ro: "Black Sapphire", ru: "Black Sapphire (чёрный)", en: "Black Sapphire" },
     mode: "dark",
-    heroUrl: "/cars/black_sapphire.webp",
+    heroUrl: vUrl("/cars/black_sapphire.webp"),
   },
   {
     id: "carbon_black",
@@ -55,7 +60,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#040812",
     name: { ro: "Carbon Black", ru: "Carbon Black (тёмно-синий)", en: "Carbon Black" },
     mode: "tint",
-    heroUrl: "/cars/carbon_black.webp",
+    heroUrl: vUrl("/cars/carbon_black.webp"),
   },
   {
     id: "alpine_white",
@@ -64,7 +69,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#DFE5EE",
     name: { ro: "Alpine White", ru: "Alpine White (белый)", en: "Alpine White" },
     mode: "light",
-    heroUrl: "/cars/alpine_white.webp",
+    heroUrl: vUrl("/cars/alpine_white.webp"),
   },
   {
     id: "mineral_white",
@@ -73,7 +78,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#D5D2CA",
     name: { ro: "Mineral White", ru: "Mineral White (перламутр)", en: "Mineral White" },
     mode: "light",
-    heroUrl: "/cars/mineral_white.webp",
+    heroUrl: vUrl("/cars/mineral_white.webp"),
   },
   {
     id: "arctic_grey",
@@ -82,7 +87,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#35404C",
     name: { ro: "Arctic Grey", ru: "Arctic Grey (стальной)", en: "Arctic Grey" },
     mode: "tint",
-    heroUrl: "/cars/arctic_grey.webp",
+    heroUrl: vUrl("/cars/arctic_grey.webp"),
   },
   {
     id: "dravit_grey",
@@ -91,7 +96,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#312F2A",
     name: { ro: "Dravit Grey", ru: "Dravit Grey (графит)", en: "Dravit Grey" },
     mode: "tint",
-    heroUrl: "/cars/dravit_grey.webp",
+    heroUrl: vUrl("/cars/dravit_grey.webp"),
   },
   {
     id: "phytonic_blue",
@@ -100,7 +105,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#0A2D5C",
     name: { ro: "Phytonic Blue", ru: "Phytonic Blue (синий)", en: "Phytonic Blue" },
     mode: "tint",
-    heroUrl: "/cars/phytonic_blue.webp",
+    heroUrl: vUrl("/cars/phytonic_blue.webp"),
   },
   {
     id: "tanzanite_blue",
@@ -109,7 +114,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#06102B",
     name: { ro: "Tanzanite Blue II", ru: "Tanzanite Blue (глубокий синий)", en: "Tanzanite Blue II" },
     mode: "tint",
-    heroUrl: "/cars/tanzanite_blue.webp",
+    heroUrl: vUrl("/cars/tanzanite_blue.webp"),
   },
   {
     id: "manhattan_green",
@@ -118,7 +123,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#21281E",
     name: { ro: "Manhattan Green", ru: "Manhattan Green (оливковый)", en: "Manhattan Green" },
     mode: "tint",
-    heroUrl: "/cars/manhattan_green.webp",
+    heroUrl: vUrl("/cars/manhattan_green.webp"),
   },
   {
     id: "ametrin",
@@ -127,7 +132,7 @@ export const BMW_COLORS: BmwColorOption[] = [
     swatch2: "#2E0915",
     name: { ro: "Ametrin Metallic", ru: "Ametrin (бордовый)", en: "Ametrin Metallic" },
     mode: "tint",
-    heroUrl: "/cars/ametrin.webp",
+    heroUrl: vUrl("/cars/ametrin.webp"),
   },
 ];
 
@@ -139,7 +144,7 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     name: { ro: '741M 21″ Bicolor', ru: '741M 21″ Двухцветные', en: '741M 21″ Bicolor' },
     finish: "bicolor",
     overlayUrl: null,
-    thumbUrl: "/wheels/thumbs/741m_bicolor.png",
+    thumbUrl: vUrl("/wheels/thumbs/741m_bicolor.png"),
   },
   {
     id: "741m_black",
@@ -147,8 +152,8 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     size: '21″',
     name: { ro: '741M 21″ Jet Black', ru: '741M 21″ Чёрные', en: '741M 21″ Jet Black' },
     finish: "black",
-    overlayUrl: "/wheels/741m_black.png",
-    thumbUrl: "/wheels/thumbs/741m_black.png",
+    overlayUrl: vUrl("/wheels/741m_black.png"),
+    thumbUrl: vUrl("/wheels/thumbs/741m_black.png"),
   },
   {
     id: "742m_black",
@@ -156,8 +161,8 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     size: '22″',
     name: { ro: '742M 22″ Jet Black', ru: '742M 22″ Чёрные M', en: '742M 22″ Jet Black' },
     finish: "black",
-    overlayUrl: "/wheels/742m_black.png",
-    thumbUrl: "/wheels/thumbs/742m_black.png",
+    overlayUrl: vUrl("/wheels/742m_black.png"),
+    thumbUrl: vUrl("/wheels/thumbs/742m_black.png"),
   },
   {
     id: "742m_bicolor",
@@ -165,8 +170,8 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     size: '22″',
     name: { ro: '742M 22″ Bicolor', ru: '742M 22″ Двухцветные', en: '742M 22″ Bicolor' },
     finish: "bicolor",
-    overlayUrl: "/wheels/742m_bicolor.png",
-    thumbUrl: "/wheels/thumbs/742m_bicolor.png",
+    overlayUrl: vUrl("/wheels/742m_bicolor.png"),
+    thumbUrl: vUrl("/wheels/thumbs/742m_bicolor.png"),
   },
   {
     id: "740m_bicolor",
@@ -174,8 +179,8 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     size: '20″',
     name: { ro: '740M 20″ Star-Spoke', ru: '740M 20″ Звезда M', en: '740M 20″ Star-Spoke' },
     finish: "bicolor",
-    overlayUrl: "/wheels/740m_bicolor.png",
-    thumbUrl: "/wheels/thumbs/740m_bicolor.png",
+    overlayUrl: vUrl("/wheels/740m_bicolor.png"),
+    thumbUrl: vUrl("/wheels/thumbs/740m_bicolor.png"),
   },
   {
     id: "747m_cerium",
@@ -183,8 +188,8 @@ export const BMW_WHEELS: BmwWheelOption[] = [
     size: '22″',
     name: { ro: '747M 22″ Cerium Grey', ru: '747M 22″ Титан Cerium', en: '747M 22″ Cerium Grey' },
     finish: "cerium",
-    overlayUrl: "/wheels/747m_cerium.png",
-    thumbUrl: "/wheels/thumbs/747m_cerium.png",
+    overlayUrl: vUrl("/wheels/747m_cerium.png"),
+    thumbUrl: vUrl("/wheels/thumbs/747m_cerium.png"),
   },
 ];
 

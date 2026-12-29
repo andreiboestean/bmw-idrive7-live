@@ -14,7 +14,7 @@ jobs:
     name: Secret & PII Leak Guard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Run public PII & secret audit script
@@ -26,8 +26,8 @@ jobs:
     name: MGU Apps Unit Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
       - name: Fetch MIT-licensed idrive7-apps kit runtime
@@ -48,6 +48,6 @@ jobs:
     name: Portal Docker Production Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build bmw-portal container image
         run: docker compose -f deploy/docker-compose.yml build bmw-portal
