@@ -406,6 +406,7 @@ export function RadarPreviewSheet({
       open={open}
       onClose={onClose}
       closeLabel={dict.close}
+      wide
       title={rs.title}
       subtitle={
         stats
@@ -498,9 +499,8 @@ export function RadarPreviewSheet({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative w-full overflow-hidden select-none"
+          className="relative w-full overflow-hidden select-none h-[340px] lg:h-[460px]"
           style={{
-            height: 340,
             borderRadius: 20,
             border: "1px solid var(--line)",
             background: theme === "dark" ? "#0D1117" : "#DCE6F2",

@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
+  DesktopSidebar,
   EASE_OUT_EXPO,
   FloatingTabBar,
   NativeSheet,
@@ -342,6 +343,18 @@ function useTheme() {
   return { pref, theme, cycle };
 }
 
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    setDesktop(mq.matches);
+    const fn = (e: MediaQueryListEvent) => setDesktop(e.matches);
+    mq.addEventListener("change", fn);
+    return () => mq.removeEventListener("change", fn);
+  }, []);
+  return desktop;
+}
+
 const CSS = `
 #x5-live-root{
   --bg:#05070B;
@@ -405,6 +418,7 @@ const CSS = `
 }
 body:has(#x5-live-root[data-theme=light]){background:#EEF2F7!important;color-scheme:light;overscroll-behavior-y:contain}
 body:has(#x5-live-root[data-theme=dark]){background:#05070B!important;color-scheme:dark;overscroll-behavior-y:contain}
+body:has(#x5-live-root),body:has(#x5-live-root) main{overflow-x:clip!important}
 #x5-live-root{
   background-color:var(--bg);
   background-image:var(--bgWash);
@@ -519,6 +533,56 @@ body:has(#x5-live-root[data-theme=dark]){background:#05070B!important;color-sche
 }
 @keyframes x5Pulse{0%{transform:scale(.75);opacity:.55}75%{transform:scale(2.1);opacity:0}100%{transform:scale(2.1);opacity:0}}
 @keyframes x5Shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(150%)}}
+#x5-live-root .x5-main-pad{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#x5-live-root .x5-sidebar{
+  background:var(--dockBg);
+  backdrop-filter:saturate(190%) blur(26px);
+  -webkit-backdrop-filter:saturate(190%) blur(26px);
+  border-right:1px solid var(--line);
+}
+#x5-live-root .x5-row-active{
+  background:var(--accentSoft);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+@media (hover:hover){
+  #x5-live-root .tap-row:hover{background:var(--card2)}
+  #x5-live-root .tap-row.x5-row-active:hover{background:var(--accentSoft)}
+  #x5-live-root .x5-nav-item:hover{background:var(--card2);color:var(--text)}
+  #x5-live-root .btn:hover{opacity:.92}
+  #x5-live-root .icon-btn:hover{background:var(--cardHighlight)}
+}
+@media (min-width:1024px){
+  #x5-live-root{
+    --bgWash:radial-gradient(68% 520px at 56% -60px,rgba(43,132,255,.16),rgba(48,209,88,.04) 48%,transparent 78%);
+  }
+  #x5-live-root[data-theme=light]{
+    --bgWash:radial-gradient(68% 520px at 56% -60px,rgba(0,102,214,.095),rgba(10,135,84,.035) 48%,transparent 78%);
+  }
+  #x5-live-root .x5-main-pad{padding-bottom:44px}
+  #x5-live-root .x5-dtile-lg{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 8px}
+  #x5-live-root .x5-desktop-stage{
+    background:var(--card);
+    backdrop-filter:saturate(180%) blur(22px);
+    -webkit-backdrop-filter:saturate(180%) blur(22px);
+    border:1px solid var(--line);
+    border-radius:26px;
+    box-shadow:var(--shadow);
+    padding:20px 24px 16px;
+  }
+  #x5-live-root .x5-stare-grid{
+    display:grid;
+    grid-template-columns:repeat(12,minmax(0,1fr));
+    gap:18px;
+    align-items:stretch;
+  }
+  #x5-live-root .x5-stare-alerts{grid-column:1 / -1;order:0}
+  #x5-live-root .x5-stare-hero{grid-column:1 / span 7;grid-row:span 2;order:1}
+  #x5-live-root .x5-stare-energy{grid-column:8 / span 5;order:2}
+  #x5-live-root .x5-stare-battery{grid-column:8 / span 5;order:3}
+  #x5-live-root .x5-stare-quick{grid-column:1 / -1;order:4}
+  #x5-live-root .x5-stare-tyres{grid-column:1 / span 5;order:5}
+  #x5-live-root .x5-stare-map{grid-column:6 / span 7;order:6}
+}
 @media (prefers-reduced-motion:reduce){
   #x5-live-root .x5-live-dot::after,#x5-live-root .x5-charge-bar::after{animation:none!important}
   #x5-live-root .bar>i{transition:none!important}
@@ -541,11 +605,11 @@ function TyreCard({ t, at }: { t: LiveData["tyresBar"]; at: string | null }) {
     const isLow = v < 2.0;
     return (
       <div
-        className={`flex items-baseline gap-1.5 px-2.5 py-1.5 rounded-xl ${side === "left" ? "justify-end" : "justify-start"}`}
+        className={`flex items-baseline gap-1.5 px-2.5 py-1.5 lg:px-3.5 lg:py-3 rounded-xl ${side === "left" ? "justify-end" : "justify-start"}`}
         style={{ background: "var(--card2)" }}
       >
         {side === "left" && <span className="muted" style={{ fontSize: 10.5, fontWeight: 600 }}>{tag}</span>}
-        <span style={{ fontSize: 16, fontWeight: 800, color: isLow ? "var(--red)" : "var(--text)", lineHeight: 1 }}>
+        <span className="text-[16px] lg:text-[20px]" style={{ fontWeight: 800, color: isLow ? "var(--red)" : "var(--text)", lineHeight: 1 }}>
           {fmtNumL(lang, v, 1)}
         </span>
         <span className="muted" style={{ fontSize: 10.5 }}>{tr.bar}</span>
@@ -554,8 +618,8 @@ function TyreCard({ t, at }: { t: LiveData["tyresBar"]; at: string | null }) {
     );
   };
   return (
-    <div className="card px-3.5 py-3">
-      <div className="flex items-center justify-between gap-2 mb-2">
+    <div className="card px-3.5 py-3 lg:p-5 h-full flex flex-col justify-between">
+      <div className="flex items-center justify-between gap-2 mb-2 lg:mb-4">
         <div className="flex items-center gap-1.5 text-sm font-semibold min-w-0">
           <Gauge className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
           <span>{tr.tyrePressure}</span>
@@ -574,12 +638,12 @@ function TyreCard({ t, at }: { t: LiveData["tyresBar"]; at: string | null }) {
           {ok ? tr.tyreOk : low ? tr.tyreLow : tr.tyreUneven}
         </span>
       </div>
-      <div className="grid items-center" style={{ gridTemplateColumns: "1fr 44px 1fr", gap: 10 }}>
-        <div className="flex flex-col justify-between gap-1.5">
+      <div className="grid items-center my-auto grid-cols-[1fr_44px_1fr] lg:grid-cols-[1fr_76px_1fr] gap-2.5 lg:gap-4">
+        <div className="flex flex-col justify-between gap-1.5 lg:gap-4">
           <Pill v={t.fl} tag={tr.wheels.fl} side="left" />
           <Pill v={t.rl} tag={tr.wheels.rl} side="left" />
         </div>
-        <svg viewBox="0 0 44 74" width="44" height="74" aria-hidden className="mx-auto">
+        <svg viewBox="0 0 44 74" aria-hidden className="mx-auto w-[44px] h-[74px] lg:w-[70px] lg:h-[118px]">
           <rect x="7" y="3" width="30" height="68" rx="11" fill="var(--card2)" stroke="var(--muted)" strokeOpacity=".45" />
           <rect x="11" y="16" width="22" height="12" rx="3.5" fill="var(--muted)" fillOpacity=".24" />
           <rect x="11" y="48" width="22" height="10" rx="3.5" fill="var(--muted)" fillOpacity=".24" />
@@ -589,7 +653,7 @@ function TyreCard({ t, at }: { t: LiveData["tyresBar"]; at: string | null }) {
             <rect key={i} x={x as number} y={y as number} width="6" height="13" rx="2.5" fill={(v as number) < 2.0 ? "var(--red)" : "var(--green)"} />
           ))}
         </svg>
-        <div className="flex flex-col justify-between gap-1.5">
+        <div className="flex flex-col justify-between gap-1.5 lg:gap-4">
           <Pill v={t.fr} tag={tr.wheels.fr} side="right" />
           <Pill v={t.rr} tag={tr.wheels.rr} side="right" />
         </div>
@@ -623,8 +687,8 @@ function MapCard({
   const ll = `${p.latitude},${p.longitude}`;
   const src = `https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s${ll}!6i16!3m1!1s${lang}!5m1!1s${lang}`;
   return (
-    <div className="card overflow-hidden">
-      <div style={{ position: "relative", height: 220 }}>
+    <div className="card overflow-hidden h-full flex flex-col">
+      <div className="relative h-[220px] lg:h-[268px] shrink-0">
         <iframe
           title={tr.mapTitle}
           src={src}
@@ -632,7 +696,7 @@ function MapCard({
           style={{ border: 0, width: "100%", height: "100%", display: "block" }}
         />
       </div>
-      <div className="p-4">
+      <div className="p-4 flex-1 flex flex-col justify-between">
         <div className="flex items-start gap-2">
           <MapPin className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />
           <div className="min-w-0">
@@ -640,25 +704,27 @@ function MapCard({
             <div className="muted" style={{ fontSize: 12.5 }}>{tr.positionAt} {fmtTimeL(lang, p.at)} · {agoL(lang, p.at)}</div>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <a className="btn btn-primary" href={`https://maps.apple.com/?ll=${ll}&q=BMW%20X5`} target="_blank" rel="noreferrer">
-            <Navigation className="w-4 h-4" />Apple Maps
-          </a>
-          <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${ll}`} target="_blank" rel="noreferrer">
-            <MapPin className="w-4 h-4" />Google Maps
-          </a>
+        <div className="mt-3 flex flex-col lg:flex-row gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:flex lg:gap-2">
+            <a className="btn btn-primary lg:px-3.5" href={`https://maps.apple.com/?ll=${ll}&q=BMW%20X5`} target="_blank" rel="noreferrer">
+              <Navigation className="w-4 h-4" />Apple Maps
+            </a>
+            <a className="btn lg:px-3.5" href={`https://www.google.com/maps/search/?api=1&query=${ll}`} target="_blank" rel="noreferrer">
+              <MapPin className="w-4 h-4" />Google Maps
+            </a>
+          </div>
+          {onOpenRadar && (
+            <button
+              type="button"
+              onClick={onOpenRadar}
+              className="btn w-full lg:w-auto lg:flex-1 lg:px-3.5 cursor-pointer"
+              style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
+            >
+              <Radar className="w-4 h-4 shrink-0" />
+              <span className="truncate">{tr.radarMapBtn} {radarCount ? `(${radarCount} MD/RO/BG/GR)` : ""}</span>
+            </button>
+          )}
         </div>
-        {onOpenRadar && (
-          <button
-            type="button"
-            onClick={onOpenRadar}
-            className="btn w-full mt-2 cursor-pointer"
-            style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
-          >
-            <Radar className="w-4 h-4" />
-            {tr.radarMapBtn} {radarCount ? `(${radarCount} MD/RO/BG/GR)` : ""}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -2029,7 +2095,7 @@ function VehicleAppearanceCard({
           <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.wheelsLabel}</span>
           <span className="muted text-[11.5px] truncate">{activeWheel.name[lang]}</span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
           {BMW_WHEELS.map((w) => {
             const on = draft.wheels === w.id;
             return (
@@ -2087,6 +2153,7 @@ function VehicleAppearanceCard({
 
 export default function LivePage() {
   const { pref, theme, cycle } = useTheme();
+  const isDesktop = useIsDesktop();
   const { lang, setLang, cycleLang, t: tr } = useLiveLang();
   const fmtNum = (n: number | null | undefined, dec = 0) => fmtNumL(lang, n, dec);
   const fmtTime = (s: string) => fmtTimeL(lang, s);
@@ -2438,15 +2505,409 @@ export default function LivePage() {
     }
   };
 
+  const activeDesktopTrip = useMemo(() => {
+    if (selectedTrip && filteredTrips.some((t) => t.id === selectedTrip.id)) return selectedTrip;
+    return filteredTrips[0] || null;
+  }, [selectedTrip, filteredTrips]);
+
+  const activeDesktopCharge = useMemo(() => {
+    if (selectedCharge && filteredCharges.some((c) => c.id === selectedCharge.id)) return selectedCharge;
+    return filteredCharges[0] || null;
+  }, [selectedCharge, filteredCharges]);
+
+  const updatedText = loading
+    ? tr.connecting
+    : d?.updatedAt
+    ? `${tr.updated} ${ago(d.updatedAt)}`
+    : tr.noStateYet;
+
+  const renderTripDetail = (t: Trip, mapHeight: number) => {
+    if (!d) return null;
+    const elKm = t.electricKm ?? 0;
+    const elShare = t.km > 0 ? Math.min(100, Math.round((elKm / t.km) * 100)) : 0;
+    const petrolKm = Math.max(0, t.km - elKm);
+    const effFuelL = t.fuelL ?? t.estimatedFuelL ?? 0;
+    const kwhPer100 = elKm >= 0.5 && t.kwh != null && t.kwh > 0 ? (t.kwh / elKm) * 100 : null;
+    const fuelPer100 = petrolKm >= 0.5 && effFuelL > 0 ? (effFuelL / petrolKm) * 100 : null;
+    const tripCostPer100 = t.km >= 0.3 && t.totalCostMdl != null ? (t.totalCostMdl / t.km) * 100 : null;
+    const socDelta =
+      t.socStartPct != null && t.socEndPct != null
+        ? Math.round(t.socEndPct - t.socStartPct)
+        : null;
+    const fuelPrice = d.tariffs?.fuelCostMdl ?? 27.66;
+    const savedVsPetrol =
+      elKm > 0
+        ? Math.max(0, (elKm / 100) * 14.5 * fuelPrice - (t.electricCostMdl || 0))
+        : 0;
+
+    return (
+      <div className="space-y-3">
+        <TripMap
+          key={t.id}
+          startAt={t.startAt}
+          endAt={t.endAt}
+          from={t.from ? { lat: t.from.lat, lon: t.from.lon } : null}
+          to={t.to ? { lat: t.to.lat, lon: t.to.lon } : null}
+          km={t.km}
+          height={mapHeight}
+          lang={lang}
+        />
+
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 leading-snug">
+            <div className="font-semibold truncate" style={{ fontSize: 13 }}>
+              {t.fromName || tr.departPoint}
+            </div>
+            <div className="muted flex items-center gap-1 truncate mt-0.5" style={{ fontSize: 11.5 }}>
+              <ArrowRight className="w-3 h-3 shrink-0" />
+              <span className="truncate">{t.toName || (t.ongoing ? tr.drivingEllipsis : tr.destination)}</span>
+            </div>
+          </div>
+          {t.to && (
+            <a
+              href={`https://maps.apple.com/?ll=${t.to.lat},${t.to.lon}&q=${encodeURIComponent(t.toName || tr.destination)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="muted shrink-0"
+              style={{ paddingTop: 2 }}
+              title={tr.openAppleMaps}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+
+        {(t.segments?.length ?? 0) > 1 && (
+          <div className="dtile" style={{ padding: "7px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, marginBottom: 3 }}>
+              {t.segments!.length} {tr.mergedSegments}
+            </div>
+            {t.segments!.map((s, idx) => (
+              <div
+                key={`${s.startAt}-${idx}`}
+                className="flex items-baseline justify-between gap-2"
+                style={{ fontSize: 11.5 }}
+              >
+                <span className="truncate">
+                  {fmtTime(s.startAt)}–{fmtTime(s.endAt)}
+                </span>
+                <span className="muted shrink-0">{fmtNum(s.km, 1)} {tr.km}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {t.manualMergeId && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => unmergeTrip(t)}
+              className="muted underline cursor-pointer"
+              style={{ fontSize: 11, background: "none", border: "none" }}
+            >
+              {tr.unmergeTrips}
+            </button>
+          </div>
+        )}
+
+        <div>
+          <div className="flex justify-between text-xs mb-1.5">
+            <span style={{ color: "var(--green)", fontWeight: 600 }}>
+              {tr.electric} {elShare}% ({fmtNum(elKm, 1)} {tr.km})
+            </span>
+            <span style={{ color: "var(--amber)", fontWeight: 600 }}>
+              {tr.petrol} {100 - elShare}% ({fmtNum(petrolKm, 1)} {tr.km})
+            </span>
+          </div>
+          <div className="bar" style={{ height: 7, display: "flex" }}>
+            <i style={{ width: `${elShare}%`, background: "var(--green)", borderRadius: 0 }} />
+            <i style={{ width: `${100 - elShare}%`, background: "var(--amber)", borderRadius: 0 }} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 lg:gap-2 text-center">
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.avgMaxSpeed}</div>
+            <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+              {t.avgKmh != null ? `${t.avgKmh}` : "–"} / {t.maxKmh != null ? `${t.maxKmh}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5 }}>{tr.kmh}</div>
+          </div>
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.hvBattery}</div>
+            <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+              {t.socStartPct != null && t.socEndPct != null
+                ? `${fmtNum(t.socStartPct)}→${fmtNum(t.socEndPct)}%`
+                : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5 }}>
+              {t.kwh != null
+                ? `${fmtNum(t.kwh, 1)} ${tr.kwh}`
+                : socDelta != null
+                ? `${socDelta > 0 ? "+" : ""}${socDelta}%`
+                : "–"}
+            </div>
+          </div>
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.consumption}</div>
+            <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+              {kwhPer100 != null
+                ? `${fmtNum(kwhPer100, 1)} ${tr.kwh}`
+                : fuelPer100 != null
+                ? `${fmtNum(fuelPer100, 1)} ${tr.l}`
+                : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5 }}>
+              {kwhPer100 != null || fuelPer100 != null ? `/ 100 ${tr.km}` : tr.shortTrip}
+            </div>
+          </div>
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.electricCost}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: t.energySource === "free" ? "var(--green)" : "var(--text)" }}>
+              {t.electricCostMdl != null ? `${fmtNum(t.electricCostMdl, 1)} ${tr.currency}` : `0 ${tr.currency}`}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5 }}>
+              {t.engineChargedKwh
+                ? `+${fmtNum(t.engineChargedKwh, 1)} ${tr.kwh} ${tr.fromPetrolShort}`
+                : t.energySource === "free"
+                ? tr.freeOffice
+                : t.energySource === "engine"
+                ? tr.freeEngine
+                : t.energySource === "mixed" && (t.engineKwh ?? 0) >= 0.05
+                ? `${fmtNum(t.engineKwh ?? 0, 1)} ${tr.kwh} ${tr.fromPetrolShort}`
+                : t.energySource === "mixed" && t.freeElectricKm != null && t.paidElectricKm != null
+                ? `${fmtNum(t.freeElectricKm, 1)} ${tr.freeShort} + ${fmtNum(t.paidElectricKm, 1)} ${tr.paidShort}`
+                : `${fmtNum(t.effectiveKwhPrice ?? d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} ${tr.currency}/${tr.kwh}`}
+            </div>
+          </div>
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.petrolCost}</div>
+            <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+              {t.fuelCostMdl != null ? `~${fmtNum(t.fuelCostMdl, 1)} ${tr.currency}` : `0 ${tr.currency}`}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5 }}>
+              {effFuelL > 0 ? `${t.costEstimated ? `${tr.estShort} ` : ""}${fmtNum(effFuelL, 2)} ${tr.l}` : `0 ${tr.l}`}
+            </div>
+          </div>
+          <div className="dtile" style={{ padding: "6px 5px" }}>
+            <div className="muted" style={{ fontSize: 10 }}>{tr.costPer100}</div>
+            <div style={{ fontWeight: 700, fontSize: 12.5 }}>
+              {tripCostPer100 != null ? `${fmtNum(tripCostPer100, 0)} ${tr.currency}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 9.5, color: savedVsPetrol >= 1 ? "var(--green)" : undefined }}>
+              {savedVsPetrol >= 1 ? `−${fmtNum(savedVsPetrol, 0)} ${tr.currency} ${tr.vsB58}` : "–"}
+            </div>
+          </div>
+        </div>
+
+        {t.totalCostMdl != null && (
+          <div className="flex items-baseline justify-between gap-2" style={{ fontSize: 12 }}>
+            <span className="muted">{tr.tripTotal}</span>
+            <span style={{ fontWeight: 700 }}>
+              ~{fmtNum(t.totalCostMdl, 1)} {tr.currency}
+              <span className="muted" style={{ fontWeight: 400 }}>
+                {" "}
+                · {tr.petrolLower} {fmtNum(t.fuelCostMdl ?? 0, 1)} + {tr.electricLower} {fmtNum(t.electricCostMdl ?? 0, 1)}
+              </span>
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 muted" style={{ fontSize: 11.5 }}>
+          <span>
+            {t.odometerKm != null ? `${tr.odometer}: ${fmtNum(t.odometerKm)} ${tr.km}` : ""}
+            {t.outsideC != null ? `${t.odometerKm != null ? " · " : ""}${tr.extShort}: ${fmtNum(t.outsideC, 1)}°C` : ""}
+          </span>
+        </div>
+
+        {(t.stops?.length ?? 0) > 0 && (
+          <div className="dtile" style={{ padding: "7px 10px" }}>
+            <div className="muted" style={{ fontSize: 10.5, marginBottom: 3 }}>
+              {tr.stopsDuringTrip}
+            </div>
+            {t.stops!.map((s, idx) => (
+              <div key={`${s.startAt}-${idx}`} className="flex justify-between" style={{ fontSize: 11.5 }}>
+                <span>
+                  {fmtTime(s.startAt)}–{fmtTime(s.endAt)}
+                </span>
+                <span className="muted">
+                  {dur(s.minutes)}
+                  {s.socStartPct != null && s.socEndPct != null && s.socEndPct !== s.socStartPct
+                    ? ` · ${fmtNum(s.socStartPct)}→${fmtNum(s.socEndPct)}%`
+                    : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {t.fuelPriceMdl != null && effFuelL > 0 && (
+          <div className="muted flex flex-wrap items-center justify-between gap-2" style={{ fontSize: 11.5 }}>
+            <span>
+              {tr.petrol}: {fmtNum(t.fuelPriceMdl, 2)} {tr.currency}/{tr.l}
+              {t.fuelPriceMethod === "tank-average" ? ` ${tr.tankAvgParen}` : ""}
+            </span>
+            {t.fuelPriceSource?.at ? (
+              <span>
+                {tr.lastRefuel} {dayLabel(t.fuelPriceSource.at)}
+                {t.fuelPriceSource.litres ? ` · +${fmtNum(t.fuelPriceSource.litres, 0)} ${tr.l}` : ""}
+                {t.fuelPriceSource.priceMdl != null ? ` ${tr.atPrice} ${fmtNum(t.fuelPriceSource.priceMdl, 2)} ${tr.currency}/${tr.l}` : ""}
+                {t.fuelPriceSource.currency && t.fuelPriceSource.currency !== "MDL" && t.fuelPriceSource.priceOriginal != null
+                  ? ` (${fmtNum(t.fuelPriceSource.priceOriginal, 2)} ${t.fuelPriceSource.currency})`
+                  : ""}
+                {t.fuelPriceSource.note ? ` · ${t.fuelPriceSource.note}` : ""}
+              </span>
+            ) : (
+              <span>{tr.anreNoRefuel}</span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderChargeDetail = (c: Charge) => {
+    if (!d) return null;
+    const socStart = c.socStartPct ?? 0;
+    const socEnd = c.socEndPct ?? socStart;
+    const socAdded = Math.max(0, Math.round(socEnd - socStart));
+    const estRangeAdded =
+      c.rangeStartKm != null && c.rangeEndKm != null && c.rangeEndKm > c.rangeStartKm
+        ? c.rangeEndKm - c.rangeStartKm
+        : c.kwh != null
+        ? Math.round((c.kwh / 21.6) * 75)
+        : null;
+    const fuelPrice = d.tariffs?.fuelCostMdl ?? 27.66;
+    const equivPetrolSaved =
+      estRangeAdded != null && estRangeAdded > 0
+        ? Math.max(0, (estRangeAdded / 100) * 14.5 * fuelPrice - (c.costMdl || 0))
+        : 0;
+
+    return (
+      <div className="space-y-3.5">
+        <div>
+          <div className="flex justify-between text-xs mb-1.5">
+            <span className="muted">{tr.startLabel} {fmtNum(socStart)}%</span>
+            <span style={{ color: "var(--green)", fontWeight: 600 }}>
+              +{socAdded}% {tr.addedWord} ({fmtNum(socEnd)}%)
+            </span>
+          </div>
+          <div className="bar" style={{ height: 7, display: "flex" }}>
+            <i style={{ width: `${Math.min(100, socStart)}%`, background: "var(--muted)", opacity: 0.35, borderRadius: 0 }} />
+            <i
+              className={c.ongoing ? "x5-charge-bar" : undefined}
+              style={{
+                width: `${Math.min(100 - socStart, socAdded)}%`,
+                background: c.ongoing ? "var(--accent)" : "var(--green)",
+                borderRadius: 0,
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.energyWord}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--green)" }}>
+              {c.kwh != null ? `+${fmtNum(c.kwh, 1)} ${tr.kwh}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>{tr.ofNet216}</div>
+          </div>
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.avgPower}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+              {c.avgKw != null ? `${fmtNum(c.avgKw, 1)} ${tr.kw}` : c.maxKw != null ? `${fmtNum(c.maxKw, 1)} ${tr.kw}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>
+              {c.maxKw != null ? `${tr.maxWord} ${fmtNum(c.maxKw, 1)} ${tr.kw}` : `AC 3.7 ${tr.kw} ${tr.maxWord}`}
+            </div>
+          </div>
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.rangeWord}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+              {estRangeAdded != null ? `+${estRangeAdded} ${tr.km}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>
+              {c.rangeStartKm != null && c.rangeEndKm != null
+                ? `${c.rangeStartKm}→${c.rangeEndKm} ${tr.km}`
+                : tr.estElectric}
+            </div>
+          </div>
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.hvTemp}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+              {c.tempStartC != null && c.tempEndC != null
+                ? `${fmtNum(c.tempStartC)}→${fmtNum(c.tempEndC)}°C`
+                : c.tempEndC != null
+                ? `${fmtNum(c.tempEndC)}°C`
+                : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>
+              {c.voltageEndV != null ? `${fmtNum(c.voltageEndV)} V` : tr.batteryWord}
+            </div>
+          </div>
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.appliedTariff}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: c.freeAtWork ? "var(--green)" : "var(--text)" }}>
+              {c.freeAtWork ? `0 ${tr.currency}/${tr.kwh}` : `${fmtNum(c.priceKwh ?? d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} ${tr.currency}`}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>
+              {c.freeAtWork && c.savedVsAnreMdl
+                ? `−${fmtNum(c.savedVsAnreMdl, 1)} ${tr.currency} ANRE`
+                : c.priceSource === "manual" || c.priceSource === "away" || c.priceSource === "expense"
+                ? `${c.priceOriginal != null ? `${fmtNum(c.priceOriginal, 2)} ${c.priceCurrency || ""} · ` : ""}${c.priceSource === "manual" ? tr.manualShort : c.priceSource === "expense" ? tr.fromPayment : tr.estimateWord}`
+                : c.priceNote || tr.anreTariff}
+            </div>
+          </div>
+          <div className="dtile">
+            <div className="muted" style={{ fontSize: 11 }}>{tr.vsPetrol}</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: equivPetrolSaved > 0 ? "var(--green)" : "var(--text)" }}>
+              {equivPetrolSaved > 0 ? `−${fmtNum(equivPetrolSaved, 0)} ${tr.currency}` : "–"}
+            </div>
+            <div className="muted" style={{ fontSize: 10.5 }}>{tr.estSavings}</div>
+          </div>
+        </div>
+
+        {!c.freeAtWork && <ChargePriceEditor key={c.id} charge={c} onSaved={() => load(true)} />}
+
+        <div className="flex items-center justify-between gap-2 muted" style={{ fontSize: 12 }}>
+          <span className="truncate">
+            {c.place || tr.unknownLocation}
+            {c.odometerKm != null ? ` · ${fmtNum(c.odometerKm)} ${tr.km}` : ""}
+            {c.outsideC != null ? ` · ${fmtNum(c.outsideC, 1)}°C` : ""}
+          </span>
+          {c.pos && (
+            <a
+              href={`https://maps.apple.com/?ll=${c.pos.lat},${c.pos.lon}&q=${encodeURIComponent(c.place || tr.statusCharging)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="chip shrink-0"
+              style={{
+                padding: "6px 11px",
+                fontSize: 12,
+                background: "var(--accentSoft)",
+                color: "var(--accent)",
+                borderColor: "transparent",
+              }}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              {tr.mapWord}
+            </a>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <LiveLangCtx.Provider value={lang}>
     <MotionConfig reducedMotion="user">
       <div id="x5-live-root" data-theme={theme}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-        {/* Sticky Translucent iOS Top Bar */}
+        {/* Sticky Translucent iOS Top Bar (Mobile only < 1024px) */}
         <div
-          className="x5-topbar"
+          className="x5-topbar lg:hidden"
           style={{ paddingTop: "max(8px, env(safe-area-inset-top))" }}
         >
           <div className="max-w-xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
@@ -2462,11 +2923,7 @@ export default function LivePage() {
                 />
               </div>
               <div className="muted truncate" style={{ fontSize: 12 }}>
-                {loading
-                  ? tr.connecting
-                  : d?.updatedAt
-                  ? `${tr.updated} ${ago(d.updatedAt)}`
-                  : tr.noStateYet}
+                {updatedText}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -2517,13 +2974,32 @@ export default function LivePage() {
           </div>
         </div>
 
-        {/* Conținut principal cu tranziții fluide între tab-uri */}
-        <div
-          className="max-w-xl mx-auto px-3.5 sm:px-4 pt-3"
-          style={{
-            paddingBottom: "calc(96px + env(safe-area-inset-bottom))",
-          }}
-        >
+        {/* Responsive Desktop Shell (>= 1024px sidebar + workspace; mobile stays identical single column) */}
+        <div className="lg:flex lg:min-h-dvh">
+          <DesktopSidebar
+            tab={tab}
+            onChange={switchTab}
+            hasAlert={hasServiceAlert}
+            lang={lang}
+            onSelectLang={setLang}
+            themePref={pref}
+            onCycleTheme={cycle}
+            onRefresh={() => load(true)}
+            refreshing={refreshing}
+            syncDotColor={syncDotColor}
+            syncPulse={isCharging || isDriving || isRecentSync}
+            updatedText={updatedText}
+            statusLabel={statusInfo.label}
+            statusColor={statusInfo.color}
+            statusBg={statusInfo.bg}
+            statusPulse={statusInfo.pulse}
+            soc={soc}
+            totalRangeKm={totalRangeKm}
+          />
+
+          {/* Conținut principal cu tranziții fluide între tab-uri */}
+          <div className="flex-1 min-w-0">
+            <div className="max-w-xl lg:max-w-[1380px] mx-auto px-3.5 sm:px-4 lg:px-7 xl:px-9 pt-3 lg:pt-6 x5-main-pad">
           <AnimatePresence mode="wait" initial={false}>
             {/* ================= TAB 1: STARE (STUDIO GARAGE HERO) ================= */}
             {tab === "stare" && (
@@ -2533,10 +3009,10 @@ export default function LivePage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3"
+                className="space-y-3 lg:space-y-0 x5-stare-grid"
               >
-                {/* Studio Hero Stage (fără chenar web) */}
-                <section className="relative pt-1 pb-1">
+                {/* Studio Hero Stage (pe mobil fără chenar; pe desktop scenă studio cu profil larg) */}
+                <section className="relative pt-1 pb-1 x5-desktop-stage x5-stare-hero lg:flex lg:flex-col lg:justify-between">
                   <div className="flex items-center justify-between px-1">
                     <span
                       className="chip"
@@ -2560,15 +3036,15 @@ export default function LivePage() {
                   </div>
 
                   {/* Mașina X5 pe halo studio (personalizabilă: număr, culoare, jante) */}
-                  <div className="relative my-2 flex items-center justify-center">
-                    <VehicleHero look={vehicleLook} theme={theme} charging={isCharging} />
+                  <div className="relative my-2 lg:my-auto lg:py-3 flex items-center justify-center">
+                    <VehicleHero look={vehicleLook} theme={theme} charging={isCharging} desktopStage />
                   </div>
                 </section>
 
                 {/* Avertizări reale */}
                 {alerts.length > 0 && (
                   <div
-                    className="card p-3.5 flex items-start gap-2.5"
+                    className="card p-3.5 flex items-start gap-2.5 x5-stare-alerts"
                     style={{ background: "var(--amberSoft)", borderColor: "transparent" }}
                   >
                     <AlertTriangle className="w-5 h-5 shrink-0" style={{ color: "var(--amber)" }} />
@@ -2579,7 +3055,7 @@ export default function LivePage() {
                 )}
 
                 {/* Dual Energy Liquid Glass Card (Inel SoC + Benzină + Autonomie totală) */}
-                <div className="card p-4">
+                <div className="card p-4 lg:p-5 x5-stare-energy flex flex-col justify-center">
                   <div className="flex items-center gap-4">
                     <SoCRing soc={soc} charging={isCharging} size={88} />
 
@@ -2678,8 +3154,8 @@ export default function LivePage() {
                   })()}
                 </div>
 
-                {/* 4-Tile Quick Status Dock (mereu 2x2 ca valorile sa nu se trunchieze pe desktop/tableta) */}
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* 4-Tile Quick Status Dock (2x2 pe mobil, 4x1 pe desktop) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4 x5-stare-quick">
                   <div className="stat-pill flex items-center gap-2.5">
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
@@ -2760,7 +3236,7 @@ export default function LivePage() {
                 {/* Detalii Baterie HV & 12V */}
                 {d && (
                   <>
-                    <div className="card p-4">
+                    <div className="card p-4 lg:p-5 x5-stare-battery flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-semibold">
                           <BatteryCharging className="w-4 h-4" style={{ color: "var(--green)" }} />
@@ -2822,12 +3298,16 @@ export default function LivePage() {
                       )}
                     </div>
 
-                    <TyreCard t={d.tyresBar} at={d.tyresAt} />
-                    <MapCard
-                      p={d.position}
-                      radarCount={radarStats?.total}
-                      onOpenRadar={() => setRadarOpen(true)}
-                    />
+                    <div className="x5-stare-tyres">
+                      <TyreCard t={d.tyresBar} at={d.tyresAt} />
+                    </div>
+                    <div className="x5-stare-map">
+                      <MapCard
+                        p={d.position}
+                        radarCount={radarStats?.total}
+                        onOpenRadar={() => setRadarOpen(true)}
+                      />
+                    </div>
                   </>
                 )}
               </motion.div>
@@ -2841,62 +3321,68 @@ export default function LivePage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3"
+                className="space-y-3 lg:space-y-4"
               >
-                <div className="flex items-baseline justify-between px-1">
-                  <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.tripsTitle}</h1>
-                  <span className="muted" style={{ fontSize: 12.5 }}>
-                    {tripTotals.count} {fmtCountL(lang, tripTotals.count, { ro: ["cursă", "curse"], ru: ["поездка", "поездки", "поездок"], en: ["trip", "trips"] })}
-                    {tripTotals.minutes > 0 ? ` · ${dur(tripTotals.minutes)}` : ""}
-                  </span>
-                </div>
-
-                <SpringPeriodBar
-                  groupId="trips"
-                  lang={lang}
-                  value={tripPeriod}
-                  onChange={(p) => {
-                    setTripPeriod(p);
-                    setOpenTripId(null);
-                  }}
-                />
-
-                {/* Total pe perioada selectată */}
-                <div className="card p-4 space-y-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="whitespace-nowrap shrink-0" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
-                        {fmtNum(tripTotals.km, 1)}{" "}
-                        <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{tr.km}</span>
-                      </span>
-                      {tripTotals.km > 0 && (
-                        <span
-                          className="chip"
-                          style={{
-                            padding: "2px 8px",
-                            fontSize: 11.5,
-                            background: "var(--greenSoft)",
-                            color: "var(--green)",
-                            borderColor: "transparent",
-                          }}
-                        >
-                          ⚡ {tripTotals.elPct}% {tr.electricPctLabel}
-                        </span>
-                      )}
-                    </div>
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      {tr.periodTitles[tripPeriod]}
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-baseline justify-between lg:justify-start lg:gap-3 px-1">
+                    <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.tripsTitle}</h1>
+                    <span className="muted" style={{ fontSize: 12.5 }}>
+                      {tripTotals.count} {fmtCountL(lang, tripTotals.count, { ro: ["cursă", "curse"], ru: ["поездка", "поездки", "поездок"], en: ["trip", "trips"] })}
+                      {tripTotals.minutes > 0 ? ` · ${dur(tripTotals.minutes)}` : ""}
                     </span>
                   </div>
 
-                  {tripTotals.km > 0 && (
-                    <div className="bar" style={{ height: 6, display: "flex" }}>
-                      <i style={{ width: `${tripTotals.elPct}%`, background: "var(--green)", borderRadius: 0 }} />
-                      <i style={{ width: `${Math.max(0, 100 - tripTotals.elPct)}%`, background: "var(--amber)", borderRadius: 0 }} />
-                    </div>
-                  )}
+                  <div className="lg:w-[340px] shrink-0">
+                    <SpringPeriodBar
+                      groupId="trips"
+                      lang={lang}
+                      value={tripPeriod}
+                      onChange={(p) => {
+                        setTripPeriod(p);
+                        setOpenTripId(null);
+                      }}
+                    />
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-4 gap-2 text-center">
+                {/* Total pe perioada selectată */}
+                <div className="card p-4 lg:p-5 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-6">
+                  <div className="space-y-2.5 lg:w-[340px] xl:w-[400px] shrink-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="whitespace-nowrap shrink-0" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
+                          {fmtNum(tripTotals.km, 1)}{" "}
+                          <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{tr.km}</span>
+                        </span>
+                        {tripTotals.km > 0 && (
+                          <span
+                            className="chip"
+                            style={{
+                              padding: "2px 8px",
+                              fontSize: 11.5,
+                              background: "var(--greenSoft)",
+                              color: "var(--green)",
+                              borderColor: "transparent",
+                            }}
+                          >
+                            ⚡ {tripTotals.elPct}% {tr.electricPctLabel}
+                          </span>
+                        )}
+                      </div>
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        {tr.periodTitles[tripPeriod]}
+                      </span>
+                    </div>
+
+                    {tripTotals.km > 0 && (
+                      <div className="bar" style={{ height: 6, display: "flex" }}>
+                        <i style={{ width: `${tripTotals.elPct}%`, background: "var(--green)", borderRadius: 0 }} />
+                        <i style={{ width: `${Math.max(0, 100 - tripTotals.elPct)}%`, background: "var(--amber)", borderRadius: 0 }} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 lg:gap-2.5 text-center lg:flex-1">
                     {[
                       [tr.totalCost, tripTotals.costMdl > 0 ? `~${fmtNum(tripTotals.costMdl, 0)} ${tr.currency}` : `0 ${tr.currency}`],
                       [tr.costPer100Short, tripTotals.costPer100 != null ? `${fmtNum(tripTotals.costPer100, 0)} ${tr.currency}` : "–"],
@@ -2917,150 +3403,176 @@ export default function LivePage() {
                   </div>
                 )}
 
-                {/* Unește curse: mod de selecție, fără intrări în fiecare cursă */}
                 {tripsByDay.length > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="muted" style={{ fontSize: 11.5 }}>
-                      {selectMode
-                        ? `${tr.tapTripsToMerge}${selectedTrips.length ? ` — ${selectedTrips.length} ${tr.selectedCount}` : ""}`
-                        : ""}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectMode((v) => !v);
-                        setSelectedTrips([]);
-                      }}
-                      className="chip"
-                      style={{ padding: "5px 10px", fontSize: 11.5 }}
-                    >
-                      {selectMode ? tr.cancel : tr.mergeTripsBtn}
-                    </button>
+                  <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+                    <div className="space-y-3 lg:col-span-5">
+                      {/* Unește curse: mod de selecție, fără intrări în fiecare cursă */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="muted" style={{ fontSize: 11.5 }}>
+                          {selectMode
+                            ? `${tr.tapTripsToMerge}${selectedTrips.length ? ` — ${selectedTrips.length} ${tr.selectedCount}` : ""}`
+                            : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectMode((v) => !v);
+                            setSelectedTrips([]);
+                          }}
+                          className="chip cursor-pointer"
+                          style={{ padding: "5px 10px", fontSize: 11.5 }}
+                        >
+                          {selectMode ? tr.cancel : tr.mergeTripsBtn}
+                        </button>
+                      </div>
+
+                      {tripsByDay.map((g) => (
+                        <div key={g.key} className="card overflow-hidden">
+                          <div
+                            className="flex items-center justify-between px-4 py-2"
+                            style={{ background: "var(--card2)" }}
+                          >
+                            <span className="font-semibold" style={{ fontSize: 12.5, textTransform: "capitalize" }}>
+                              {g.label} <span className="muted font-normal">· {g.items.length}</span>
+                            </span>
+                            <span className="muted" style={{ fontSize: 12 }}>
+                              {fmtNum(g.km, 1)} {tr.km}{g.costMdl > 0 ? ` · ~${fmtNum(g.costMdl, 0)} ${tr.currency}` : ""}
+                            </span>
+                          </div>
+                          {g.items.map((t, i) => {
+                            const effFuelL = t.fuelL ?? t.estimatedFuelL ?? 0;
+                            const isDesktopActive = isDesktop && !selectMode && activeDesktopTrip?.id === t.id;
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => (selectMode ? toggleTripSelect(t.id) : setOpenTripId(t.id))}
+                                className={`w-full text-left px-4 py-3 tap-row cursor-pointer ${i ? "row" : ""} ${
+                                  isDesktopActive ? "x5-row-active" : ""
+                                }`}
+                                style={
+                                  selectMode && selectedTrips.includes(t.id)
+                                    ? { background: "var(--accentSoft)" }
+                                    : undefined
+                                }
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0 flex items-center gap-1.5">
+                                    {selectMode && (
+                                      <span
+                                        className="shrink-0 flex items-center justify-center"
+                                        style={{
+                                          width: 18,
+                                          height: 18,
+                                          borderRadius: 9,
+                                          border: "1.5px solid var(--muted)",
+                                          fontSize: 11,
+                                          lineHeight: 1,
+                                          background: selectedTrips.includes(t.id) ? "var(--accent)" : "transparent",
+                                          color: selectedTrips.includes(t.id) ? "#fff" : "transparent",
+                                        }}
+                                      >
+                                        ✓
+                                      </span>
+                                    )}
+                                    <span className="font-semibold shrink-0" style={{ fontSize: 13.5 }}>
+                                      {fmtTime(t.startAt)}–{t.ongoing ? tr.now : fmtTime(t.endAt)}
+                                    </span>
+                                    {t.ongoing ? (
+                                      <span
+                                        className="chip"
+                                        style={{
+                                          padding: "1px 7px",
+                                          fontSize: 10.5,
+                                          background: "var(--greenSoft)",
+                                          color: "var(--green)",
+                                          borderColor: "transparent",
+                                        }}
+                                      >
+                                        {tr.inMotion}
+                                      </span>
+                                    ) : (
+                                      <span className="muted truncate flex items-center gap-1" style={{ fontSize: 12.5 }}>
+                                        <span className="truncate">{t.fromName || "–"}</span>
+                                        <ArrowRight className="w-2.5 h-2.5 shrink-0" />
+                                        <span className="truncate">{t.toName || "–"}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                                      {fmtNum(t.km, 1)} {tr.km}
+                                    </span>
+                                    <ChevronRight className="w-4 h-4 muted" />
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 mt-1 muted" style={{ fontSize: 12 }}>
+                                  <div className="truncate">
+                                    {dur(t.minutes)}
+                                    {(t.stopMinutes ?? 0) > 0 && (
+                                      <span className="muted"> · {tr.stopLabel} {dur(t.stopMinutes!)}</span>
+                                    )}
+                                    {t.electricKm != null && (
+                                      <span style={{ color: "var(--green)", fontWeight: 600 }}>
+                                        {" "}· ⚡ {fmtNum(t.electricKm, 1)} {tr.km}
+                                      </span>
+                                    )}
+                                    {effFuelL > 0 && ` · ${t.fuelL != null ? fmtNum(t.fuelL, 1) : `~${fmtNum(effFuelL, 1)}`} ${tr.l}`}
+                                    {t.socStartPct != null && t.socEndPct != null && ` · ${fmtNum(t.socStartPct)}→${fmtNum(t.socEndPct)}%`}
+                                  </div>
+                                  <div className="shrink-0 font-semibold">
+                                    {t.totalCostMdl != null ? (
+                                      t.chargedAtWork && t.totalCostMdl === 0 ? (
+                                        <span style={{ color: "var(--green)" }}>0 {tr.currency}</span>
+                                      ) : (
+                                        <span style={{ color: "var(--text)" }}>
+                                          ~{fmtNum(t.totalCostMdl, 1)} {tr.currency}{t.costEstimated ? "*" : ""}
+                                        </span>
+                                      )
+                                    ) : (
+                                      "–"
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Sticky Trip Detail Inspector */}
+                    {activeDesktopTrip && (
+                      <div className="hidden lg:block lg:col-span-7 lg:sticky lg:top-6">
+                        <div className="card p-5 space-y-3.5">
+                          <div className="flex items-baseline justify-between gap-3 pb-2.5" style={{ borderBottom: "1px solid var(--line)" }}>
+                            <div className="min-w-0">
+                              <div className="truncate" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>
+                                {fmtNum(activeDesktopTrip.km, 1)} {tr.km} · {dur(activeDesktopTrip.minutes)}
+                              </div>
+                              <div className="muted truncate mt-0.5" style={{ fontSize: 12.5, textTransform: "capitalize" }}>
+                                {dayLabel(activeDesktopTrip.startAt)} · {fmtTime(activeDesktopTrip.startAt)}–
+                                {activeDesktopTrip.ongoing ? tr.now : fmtTime(activeDesktopTrip.endAt)}
+                              </div>
+                            </div>
+                          </div>
+                          {renderTripDetail(activeDesktopTrip, 250)}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
-
-                {tripsByDay.map((g) => (
-                  <div key={g.key} className="card overflow-hidden">
-                    <div
-                      className="flex items-center justify-between px-4 py-2"
-                      style={{ background: "var(--card2)" }}
-                    >
-                      <span className="font-semibold" style={{ fontSize: 12.5, textTransform: "capitalize" }}>
-                        {g.label} <span className="muted font-normal">· {g.items.length}</span>
-                      </span>
-                      <span className="muted" style={{ fontSize: 12 }}>
-                        {fmtNum(g.km, 1)} {tr.km}{g.costMdl > 0 ? ` · ~${fmtNum(g.costMdl, 0)} ${tr.currency}` : ""}
-                      </span>
-                    </div>
-                    {g.items.map((t, i) => {
-                      const effFuelL = t.fuelL ?? t.estimatedFuelL ?? 0;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => (selectMode ? toggleTripSelect(t.id) : setOpenTripId(t.id))}
-                          className={`w-full text-left px-4 py-3 tap-row cursor-pointer ${i ? "row" : ""}`}
-                          style={
-                            selectMode && selectedTrips.includes(t.id)
-                              ? { background: "var(--accentSoft)" }
-                              : undefined
-                          }
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0 flex items-center gap-1.5">
-                              {selectMode && (
-                                <span
-                                  className="shrink-0 flex items-center justify-center"
-                                  style={{
-                                    width: 18,
-                                    height: 18,
-                                    borderRadius: 9,
-                                    border: "1.5px solid var(--muted)",
-                                    fontSize: 11,
-                                    lineHeight: 1,
-                                    background: selectedTrips.includes(t.id) ? "var(--accent)" : "transparent",
-                                    color: selectedTrips.includes(t.id) ? "#fff" : "transparent",
-                                  }}
-                                >
-                                  ✓
-                                </span>
-                              )}
-                              <span className="font-semibold shrink-0" style={{ fontSize: 13.5 }}>
-                                {fmtTime(t.startAt)}–{t.ongoing ? tr.now : fmtTime(t.endAt)}
-                              </span>
-                              {t.ongoing ? (
-                                <span
-                                  className="chip"
-                                  style={{
-                                    padding: "1px 7px",
-                                    fontSize: 10.5,
-                                    background: "var(--greenSoft)",
-                                    color: "var(--green)",
-                                    borderColor: "transparent",
-                                  }}
-                                >
-                                  {tr.inMotion}
-                                </span>
-                              ) : (
-                                <span className="muted truncate flex items-center gap-1" style={{ fontSize: 12.5 }}>
-                                  <span className="truncate">{t.fromName || "–"}</span>
-                                  <ArrowRight className="w-2.5 h-2.5 shrink-0" />
-                                  <span className="truncate">{t.toName || "–"}</span>
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                                {fmtNum(t.km, 1)} {tr.km}
-                              </span>
-                              <ChevronRight className="w-4 h-4 muted" />
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 mt-1 muted" style={{ fontSize: 12 }}>
-                            <div className="truncate">
-                              {dur(t.minutes)}
-                              {(t.stopMinutes ?? 0) > 0 && (
-                                <span className="muted"> · {tr.stopLabel} {dur(t.stopMinutes!)}</span>
-                              )}
-                              {t.electricKm != null && (
-                                <span style={{ color: "var(--green)", fontWeight: 600 }}>
-                                  {" "}· ⚡ {fmtNum(t.electricKm, 1)} {tr.km}
-                                </span>
-                              )}
-                              {effFuelL > 0 && ` · ${t.fuelL != null ? fmtNum(t.fuelL, 1) : `~${fmtNum(effFuelL, 1)}`} ${tr.l}`}
-                              {t.socStartPct != null && t.socEndPct != null && ` · ${fmtNum(t.socStartPct)}→${fmtNum(t.socEndPct)}%`}
-                            </div>
-                            <div className="shrink-0 font-semibold">
-                              {t.totalCostMdl != null ? (
-                                t.chargedAtWork && t.totalCostMdl === 0 ? (
-                                  <span style={{ color: "var(--green)" }}>0 {tr.currency}</span>
-                                ) : (
-                                  <span style={{ color: "var(--text)" }}>
-                                    ~{fmtNum(t.totalCostMdl, 1)} {tr.currency}{t.costEstimated ? "*" : ""}
-                                  </span>
-                                )
-                              ) : (
-                                "–"
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
               </motion.div>
             )}
 
             {/* Bară flotantă: unește cursele selectate */}
             {tab === "curse" && selectMode && (
               <div
-                className="fixed left-1/2 z-50 flex items-center gap-2 px-3 py-2"
+                className="fixed left-1/2 z-50 flex items-center gap-2 px-3 py-2 bottom-[calc(env(safe-area-inset-bottom,0px)+78px)] lg:bottom-6"
                 style={{
                   transform: "translateX(-50%)",
-                  bottom: "calc(env(safe-area-inset-bottom, 0px) + 78px)",
                   background: "var(--card)",
-                  border: "1px solid var(--border)",
+                  border: "1px solid var(--line)",
                   borderRadius: 999,
                   boxShadow: "0 10px 30px rgba(0,0,0,.28)",
                 }}
@@ -3074,7 +3586,7 @@ export default function LivePage() {
                   type="button"
                   disabled={selectedTrips.length < 2}
                   onClick={mergeSelectedTrips}
-                  className="chip"
+                  className="chip cursor-pointer"
                   style={{
                     padding: "6px 12px",
                     fontSize: 12,
@@ -3095,14 +3607,28 @@ export default function LivePage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3"
+                className="space-y-3 lg:space-y-4"
               >
-                <div className="flex items-baseline justify-between px-1">
-                  <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.energyTitle}</h1>
-                  <span className="muted" style={{ fontSize: 12.5 }}>
-                    {chargeTotals.count} {fmtCountL(lang, chargeTotals.count, { ro: ["sesiune", "sesiuni"], ru: ["сессия", "сессии", "сессий"], en: ["session", "sessions"] })}
-                    {chargeTotals.minutes > 0 ? ` · ${dur(chargeTotals.minutes)}` : ""}
-                  </span>
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex items-baseline justify-between lg:justify-start lg:gap-3 px-1">
+                    <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.energyTitle}</h1>
+                    <span className="muted" style={{ fontSize: 12.5 }}>
+                      {chargeTotals.count} {fmtCountL(lang, chargeTotals.count, { ro: ["sesiune", "sesiuni"], ru: ["сессия", "сессии", "сессий"], en: ["session", "sessions"] })}
+                      {chargeTotals.minutes > 0 ? ` · ${dur(chargeTotals.minutes)}` : ""}
+                    </span>
+                  </div>
+
+                  <div className="hidden lg:block lg:w-[340px] shrink-0">
+                    <SpringPeriodBar
+                      groupId="charges-desktop"
+                      lang={lang}
+                      value={chargePeriod}
+                      onChange={(p) => {
+                        setChargePeriod(p);
+                        setOpenChargeId(null);
+                      }}
+                    />
+                  </div>
                 </div>
 
                 {/* Live Active Charging Banner */}
@@ -3165,15 +3691,17 @@ export default function LivePage() {
                   </div>
                 )}
 
-                <SpringPeriodBar
-                  groupId="charges"
-                  lang={lang}
-                  value={chargePeriod}
-                  onChange={(p) => {
-                    setChargePeriod(p);
-                    setOpenChargeId(null);
-                  }}
-                />
+                <div className="lg:hidden">
+                  <SpringPeriodBar
+                    groupId="charges"
+                    lang={lang}
+                    value={chargePeriod}
+                    onChange={(p) => {
+                      setChargePeriod(p);
+                      setOpenChargeId(null);
+                    }}
+                  />
+                </div>
 
                 <div className="flex gap-1.5 px-1" role="tablist" aria-label={tr.energyTypeAria}>
                   {([
@@ -3186,7 +3714,7 @@ export default function LivePage() {
                       role="tab"
                       aria-selected={energyKind === k}
                       onClick={() => setEnergyKind(k)}
-                      className="chip"
+                      className="chip cursor-pointer"
                       style={{
                         padding: "6px 14px",
                         fontSize: 12.5,
@@ -3201,177 +3729,204 @@ export default function LivePage() {
                   ))}
                 </div>
 
-                {energyKind !== "electric" && (
-                  <div className="card p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-sm font-semibold">
-                        <Fuel className="w-4 h-4" style={{ color: "var(--amber, #f59e0b)" }} />
-                        {tr.petrol} · {tr.periodTitles[chargePeriod].toLowerCase()}
+                <div className={energyKind === "toate" ? "space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-stretch" : "space-y-3"}>
+                  {energyKind !== "electric" && (
+                    <div className="card p-4 lg:p-5 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold">
+                          <Fuel className="w-4 h-4" style={{ color: "var(--amber, #f59e0b)" }} />
+                          {tr.petrol} · {tr.periodTitles[chargePeriod].toLowerCase()}
+                        </div>
+                        <span className="muted shrink-0" style={{ fontSize: 12 }}>
+                          {fuelTotals.count} {fmtCountL(lang, fuelTotals.count, { ro: ["alimentare", "alimentări"], ru: ["заправка", "заправки", "заправок"], en: ["refuel", "refuels"] })}
+                        </span>
                       </div>
-                      <span className="muted shrink-0" style={{ fontSize: 12 }}>
-                        {fuelTotals.count} {fmtCountL(lang, fuelTotals.count, { ro: ["alimentare", "alimentări"], ru: ["заправка", "заправки", "заправок"], en: ["refuel", "refuels"] })}
-                      </span>
+                      <div className="grid grid-cols-3 gap-1.5 lg:gap-2.5 text-center mt-2 lg:mt-3">
+                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.litres}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.litres, 0)} {tr.l}</div></div>
+                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.cost}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.costMdl, 0)} {tr.currency}</div></div>
+                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.avgPrice}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fuelTotals.avg != null ? `${fmtNum(fuelTotals.avg, 2)} ${tr.currency}/${tr.l}` : "—"}</div></div>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5 text-center mt-2">
-                      <div><div className="muted" style={{ fontSize: 10 }}>{tr.litres}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.litres, 0)} {tr.l}</div></div>
-                      <div><div className="muted" style={{ fontSize: 10 }}>{tr.cost}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.costMdl, 0)} {tr.currency}</div></div>
-                      <div><div className="muted" style={{ fontSize: 10 }}>{tr.avgPrice}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fuelTotals.avg != null ? `${fmtNum(fuelTotals.avg, 2)} ${tr.currency}/${tr.l}` : "—"}</div></div>
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {energyKind !== "benzina" && (<>
-                {/* Total pe perioada selectată */}
-                <div className="card p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-sm font-semibold">
-                      <Zap className="w-4 h-4" style={{ color: "var(--accent)" }} />
-                      {tr.electric} · {tr.periodTitles[chargePeriod].toLowerCase()}
-                    </div>
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      {fmtNum(chargeTotals.totalKwh, 1)} {tr.kwh} {tr.total}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 text-center">
-                    <div
-                      style={{
-                        background: "var(--greenSoft)",
-                        borderRadius: 14,
-                        padding: "9px 6px",
-                      }}
-                    >
-                      <div className="muted" style={{ fontSize: 9.5 }}>{tr.freeOfficeLabel}</div>
-                      <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--green)" }}>
-                        {fmtNum(chargeTotals.freeKwh, 1)} {tr.kwh}
+                  {energyKind !== "benzina" && (
+                    <div className="card p-4 lg:p-5 space-y-3 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-sm font-semibold">
+                          <Zap className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                          {tr.electric} · {tr.periodTitles[chargePeriod].toLowerCase()}
+                        </div>
+                        <span className="muted" style={{ fontSize: 12 }}>
+                          {fmtNum(chargeTotals.totalKwh, 1)} {tr.kwh} {tr.total}
+                        </span>
                       </div>
-                      <div className="muted" style={{ fontSize: 9.5 }}>
-                        −{fmtNum(chargeTotals.freeSavedMdl, 0)} {tr.currency}
+                      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 text-center">
+                        <div
+                          style={{
+                            background: "var(--greenSoft)",
+                            borderRadius: 14,
+                            padding: "9px 6px",
+                          }}
+                        >
+                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.freeOfficeLabel}</div>
+                          <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--green)" }}>
+                            {fmtNum(chargeTotals.freeKwh, 1)} {tr.kwh}
+                          </div>
+                          <div className="muted" style={{ fontSize: 9.5 }}>
+                            −{fmtNum(chargeTotals.freeSavedMdl, 0)} {tr.currency}
+                          </div>
+                        </div>
+                        <div className="dtile" style={{ padding: "6px 5px" }}>
+                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.paidAnreLabel}</div>
+                          <div style={{ fontWeight: 800, fontSize: 15.5 }}>
+                            {fmtNum(chargeTotals.paidKwh, 1)} {tr.kwh}
+                          </div>
+                          <div className="muted" style={{ fontSize: 9.5 }}>
+                            ~{fmtNum(chargeTotals.paidCostMdl, 0)} {tr.currency}
+                          </div>
+                        </div>
+                        <div className="dtile" style={{ padding: "6px 5px" }}>
+                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.costPer100}</div>
+                          <div style={{ fontWeight: 800, fontSize: 15.5 }}>
+                            {chargeTotals.costPer100 != null ? `${fmtNum(chargeTotals.costPer100, 0)} ${tr.currency}` : "–"}
+                          </div>
+                          <div className="muted" style={{ fontSize: 9.5 }}>
+                            {fmtNum(chargeTotals.pKm, 0)} {tr.km}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="dtile" style={{ padding: "6px 5px" }}>
-                      <div className="muted" style={{ fontSize: 9.5 }}>{tr.paidAnreLabel}</div>
-                      <div style={{ fontWeight: 800, fontSize: 15.5 }}>
-                        {fmtNum(chargeTotals.paidKwh, 1)} {tr.kwh}
-                      </div>
-                      <div className="muted" style={{ fontSize: 9.5 }}>
-                        ~{fmtNum(chargeTotals.paidCostMdl, 0)} {tr.currency}
-                      </div>
-                    </div>
-                    <div className="dtile" style={{ padding: "6px 5px" }}>
-                      <div className="muted" style={{ fontSize: 9.5 }}>{tr.costPer100}</div>
-                      <div style={{ fontWeight: 800, fontSize: 15.5 }}>
-                        {chargeTotals.costPer100 != null ? `${fmtNum(chargeTotals.costPer100, 0)} ${tr.currency}` : "–"}
-                      </div>
-                      <div className="muted" style={{ fontSize: 9.5 }}>
-                        {fmtNum(chargeTotals.pKm, 0)} {tr.km}
-                      </div>
-                    </div>
-                  </div>
-                  {(chargeTotals.savedVsPetrolMdl > 0 || chargeTotals.pFuelL > 0) && (
-                    <div className="muted text-center" style={{ fontSize: 12 }}>
-                      {chargeTotals.savedVsPetrolMdl > 0 && (
-                        <>
-                          {tr.savedVsPetrol}:{" "}
-                          <b style={{ color: "var(--green)" }}>~{fmtNum(chargeTotals.savedVsPetrolMdl, 0)} {tr.currency}</b>
-                        </>
-                      )}
-                      {chargeTotals.pFuelL > 0 && (
-                        <>
-                          {chargeTotals.savedVsPetrolMdl > 0 ? " · " : ""}
-                          {tr.petrol}: {fmtNum(chargeTotals.pFuelL, 1)} {tr.l} (~{fmtNum(chargeTotals.pFuelCost, 0)} {tr.currency})
-                        </>
+                      {(chargeTotals.savedVsPetrolMdl > 0 || chargeTotals.pFuelL > 0) && (
+                        <div className="muted text-center" style={{ fontSize: 12 }}>
+                          {chargeTotals.savedVsPetrolMdl > 0 && (
+                            <>
+                              {tr.savedVsPetrol}:{" "}
+                              <b style={{ color: "var(--green)" }}>~{fmtNum(chargeTotals.savedVsPetrolMdl, 0)} {tr.currency}</b>
+                            </>
+                          )}
+                          {chargeTotals.pFuelL > 0 && (
+                            <>
+                              {chargeTotals.savedVsPetrolMdl > 0 ? " · " : ""}
+                              {tr.petrol}: {fmtNum(chargeTotals.pFuelL, 1)} {tr.l} (~{fmtNum(chargeTotals.pFuelCost, 0)} {tr.currency})
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
                 </div>
-                </>)}
 
-                <div className="card overflow-hidden">
-                  {energyRows.length === 0 && (
-                    <div className="p-5 muted text-sm text-center">
-                      {energyKind === "benzina" ? tr.noRefuels : energyKind === "electric" ? tr.noCharges : tr.noEnergyEntries} {tr.inSelectedPeriod} ({tr.periodTitles[chargePeriod].toLowerCase()}).
-                    </div>
-                  )}
-                  {energyRows.map((row, i) => row.kind === "f" ? (
-                    <RefuelRow key={"f" + (row.r.id || row.r.at)} r={row.r} divider={i > 0} onSaved={() => load(true)} />
-                  ) : ((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setOpenChargeId(c.id)}
-                      className={`w-full text-left px-4 py-3 tap-row cursor-pointer ${i ? "row" : ""}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0 flex items-center gap-1.5">
-                          <Zap className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} aria-label={tr.electricChargeAria} />
-                          <span className="font-semibold shrink-0" style={{ fontSize: 13.5, textTransform: "capitalize" }}>
-                            {dayLabel(c.startAt)}
-                          </span>
-                          <span className="muted shrink-0" style={{ fontSize: 12.5 }}>
-                            {fmtTime(c.startAt)}–{c.ongoing ? tr.now : fmtTime(c.endAt)}
-                          </span>
-                          {c.place && (
-                            <span className="muted truncate" style={{ fontSize: 12.5 }}>· {c.place}</span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                            {fmtNum(c.socStartPct)}
-                            <span className="muted font-semibold">→</span>
-                            <span style={{ color: "var(--green)" }}>{fmtNum(c.socEndPct)}%</span>
-                          </span>
-                          <ChevronRight className="w-4 h-4 muted" />
-                        </div>
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+                  <div className={`card overflow-hidden ${energyKind !== "benzina" && activeDesktopCharge ? "lg:col-span-7" : "lg:col-span-12"}`}>
+                    {energyRows.length === 0 && (
+                      <div className="p-5 muted text-sm text-center">
+                        {energyKind === "benzina" ? tr.noRefuels : energyKind === "electric" ? tr.noCharges : tr.noEnergyEntries} {tr.inSelectedPeriod} ({tr.periodTitles[chargePeriod].toLowerCase()}).
                       </div>
-                      <div className="flex items-center justify-between gap-2 mt-1 muted" style={{ fontSize: 12 }}>
-                        <div className="truncate">
-                          {dur(c.minutes)}
-                          {c.kwh != null ? ` · +${fmtNum(c.kwh, 1)} ${tr.kwh}` : ""}
-                          {c.avgKw != null ? ` · ${fmtNum(c.avgKw, 1)} ${tr.kw}` : ""}
-                        </div>
-                        <div className="shrink-0 font-semibold">
-                          {c.kwh != null && c.freeAtWork ? (
-                            <span style={{ color: "var(--green)" }}>0 {tr.currency} {tr.freeParen}</span>
-                          ) : c.kwh != null && c.costMdl != null ? (
-                            <span style={{ color: "var(--text)" }}>~{fmtNum(c.costMdl, 1)} {tr.currency}</span>
-                          ) : (
-                            "–"
-                          )}
-                        </div>
-                      </div>
-                      {c.ongoing && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <div className="bar flex-1">
-                            <i
-                              className="x5-charge-bar"
-                              style={{ width: `${c.socEndPct || 0}%`, background: "var(--accent)" }}
-                            />
+                    )}
+                    {energyRows.map((row, i) => row.kind === "f" ? (
+                      <RefuelRow key={"f" + (row.r.id || row.r.at)} r={row.r} divider={i > 0} onSaved={() => load(true)} />
+                    ) : ((c) => {
+                      const isDesktopActive = isDesktop && activeDesktopCharge?.id === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setOpenChargeId(c.id)}
+                          className={`w-full text-left px-4 py-3 tap-row cursor-pointer ${i ? "row" : ""} ${
+                            isDesktopActive ? "x5-row-active" : ""
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex items-center gap-1.5">
+                              <Zap className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} aria-label={tr.electricChargeAria} />
+                              <span className="font-semibold shrink-0" style={{ fontSize: 13.5, textTransform: "capitalize" }}>
+                                {dayLabel(c.startAt)}
+                              </span>
+                              <span className="muted shrink-0" style={{ fontSize: 12.5 }}>
+                                {fmtTime(c.startAt)}–{c.ongoing ? tr.now : fmtTime(c.endAt)}
+                              </span>
+                              {c.place && (
+                                <span className="muted truncate" style={{ fontSize: 12.5 }}>· {c.place}</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                                {fmtNum(c.socStartPct)}
+                                <span className="muted font-semibold">→</span>
+                                <span style={{ color: "var(--green)" }}>{fmtNum(c.socEndPct)}%</span>
+                              </span>
+                              <ChevronRight className="w-4 h-4 muted" />
+                            </div>
                           </div>
-                          <span
-                            className="chip"
-                            style={{
-                              padding: "1px 8px",
-                              fontSize: 10.5,
-                              background: "var(--accentSoft)",
-                              color: "var(--accent)",
-                              borderColor: "transparent",
-                            }}
-                          >
-                            {tr.inProgress}
-                          </span>
+                          <div className="flex items-center justify-between gap-2 mt-1 muted" style={{ fontSize: 12 }}>
+                            <div className="truncate">
+                              {dur(c.minutes)}
+                              {c.kwh != null ? ` · +${fmtNum(c.kwh, 1)} ${tr.kwh}` : ""}
+                              {c.avgKw != null ? ` · ${fmtNum(c.avgKw, 1)} ${tr.kw}` : ""}
+                            </div>
+                            <div className="shrink-0 font-semibold">
+                              {c.kwh != null && c.freeAtWork ? (
+                                <span style={{ color: "var(--green)" }}>0 {tr.currency} {tr.freeParen}</span>
+                              ) : c.kwh != null && c.costMdl != null ? (
+                                <span style={{ color: "var(--text)" }}>~{fmtNum(c.costMdl, 1)} {tr.currency}</span>
+                              ) : (
+                                "–"
+                              )}
+                            </div>
+                          </div>
+                          {c.ongoing && (
+                            <div className="mt-2 flex items-center gap-2">
+                              <div className="bar flex-1">
+                                <i
+                                  className="x5-charge-bar"
+                                  style={{ width: `${c.socEndPct || 0}%`, background: "var(--accent)" }}
+                                />
+                              </div>
+                              <span
+                                className="chip"
+                                style={{
+                                  padding: "1px 8px",
+                                  fontSize: 10.5,
+                                  background: "var(--accentSoft)",
+                                  color: "var(--accent)",
+                                  borderColor: "transparent",
+                                }}
+                              >
+                                {tr.inProgress}
+                              </span>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })(row.c))}
+                    {filteredCharges.length > 0 && (
+                      <div className="px-4 py-2.5 muted row" style={{ fontSize: 11.5 }}>
+                        {tr.freePlacesNote}: <b>0 {tr.currency}/{tr.kwh}</b> · {tr.garageLabel}:{" "}
+                        <b>{fmtNum(d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} {tr.currency}/{tr.kwh}</b>
+                        {d.tariffs?.homePowerVatPct
+                          ? ` (ANRE ${fmtNum(d.tariffs?.powerCostMdl ?? 4.58, 2)} + ${d.tariffs.homePowerVatPct}% ${tr.vatShort})`
+                          : ""}{" "}
+                        · {tr.petrol}: <b>{fmtNum(d.tariffs?.fuelCostMdl ?? 27.66, 2)} {tr.currency}/{tr.l}</b> (ANRE
+                        {d.tariffs?.anreFuelDate ? ` · ${d.tariffs.anreFuelDate}` : ""}).
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Desktop Sticky Charge Session Inspector */}
+                  {energyKind !== "benzina" && activeDesktopCharge && (
+                    <div className="hidden lg:block lg:col-span-5 lg:sticky lg:top-6">
+                      <div className="card p-5 space-y-3.5">
+                        <div className="pb-2.5" style={{ borderBottom: "1px solid var(--line)" }}>
+                          <div className="truncate" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>
+                            {fmtNum(activeDesktopCharge.socStartPct)}→{fmtNum(activeDesktopCharge.socEndPct)}% · {dur(activeDesktopCharge.minutes)}
+                          </div>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 12.5, textTransform: "capitalize" }}>
+                            {dayLabel(activeDesktopCharge.startAt)} · {fmtTime(activeDesktopCharge.startAt)}–
+                            {activeDesktopCharge.ongoing ? tr.now : fmtTime(activeDesktopCharge.endAt)}
+                            {activeDesktopCharge.place ? ` · ${activeDesktopCharge.place}` : ""}
+                          </div>
                         </div>
-                      )}
-                    </button>
-                  ))(row.c))}
-                  {filteredCharges.length > 0 && (
-                    <div className="px-4 py-2.5 muted row" style={{ fontSize: 11.5 }}>
-                      {tr.freePlacesNote}: <b>0 {tr.currency}/{tr.kwh}</b> · {tr.garageLabel}:{" "}
-                      <b>{fmtNum(d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} {tr.currency}/{tr.kwh}</b>
-                      {d.tariffs?.homePowerVatPct
-                        ? ` (ANRE ${fmtNum(d.tariffs?.powerCostMdl ?? 4.58, 2)} + ${d.tariffs.homePowerVatPct}% ${tr.vatShort})`
-                        : ""}{" "}
-                      · {tr.petrol}: <b>{fmtNum(d.tariffs?.fuelCostMdl ?? 27.66, 2)} {tr.currency}/{tr.l}</b> (ANRE
-                      {d.tariffs?.anreFuelDate ? ` · ${d.tariffs.anreFuelDate}` : ""}).
+                        {renderChargeDetail(activeDesktopCharge)}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -3386,7 +3941,7 @@ export default function LivePage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3"
+                className="space-y-3 lg:space-y-5"
               >
                 <div className="flex items-center justify-between px-1 gap-2">
                   <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>
@@ -3407,8 +3962,8 @@ export default function LivePage() {
                   </span>
                 </div>
 
-                {/* Selector limbă: Română / Русский / English */}
-                <div className="card px-4 py-3 flex items-center justify-between gap-3">
+                {/* Selector limbă: mobil only (pe desktop e permanent în sidebar) */}
+                <div className="card px-4 py-3 flex items-center justify-between gap-3 lg:hidden">
                   <div className="font-semibold text-sm">{tr.language}</div>
                   <div className="flex items-center gap-1.5">
                     {([
@@ -3436,231 +3991,247 @@ export default function LivePage() {
                   </div>
                 </div>
 
-                <VehicleAppearanceCard
-                  look={vehicleLook}
-                  theme={theme}
-                  onChange={setVehicleLook}
-                  onSaved={() => load(true)}
-                />
+                {/* Row 1: Aspect + Service Plan | Benzină + Prețuri */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
+                    <VehicleAppearanceCard
+                      look={vehicleLook}
+                      theme={theme}
+                      onChange={setVehicleLook}
+                      onSaved={() => load(true)}
+                    />
 
-                <ServicePlanCard
-                  items={d.servicePlan || []}
-                  odometerKm={d.odometerKm}
-                  onSaved={() => load(false)}
-                />
-
-                <FuelCard d={d} onSaved={() => load(true)} />
-
-                <PricesCard d={d} onSaved={() => load(true)} />
-
-                {/* Radar & Camere (MD / RO) */}
-                <div className="card p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
-                      <Radar className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
-                      {tr.radarAndCameras}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRadarOpen(true)}
-                      className="chip cursor-pointer shrink-0"
-                      style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
-                    >
-                      {tr.openMap}
-                    </button>
+                    <ServicePlanCard
+                      items={d.servicePlan || []}
+                      odometerKm={d.odometerKm}
+                      onSaved={() => load(false)}
+                    />
                   </div>
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    {[
-                      [tr.countries.md, radarStats ? String(radarStats.md) : "–"],
-                      [tr.countries.ro, radarStats ? String(radarStats.ro) : "–"],
-                      [tr.countries.bg, radarStats ? String(radarStats.bg ?? 0) : "–"],
-                      [tr.countries.gr, radarStats ? String(radarStats.gr ?? 0) : "–"],
-                    ].map(([k, v]) => (
-                      <div key={k} className="dtile">
-                        <div className="muted" style={{ fontSize: 10.5 }}>{k}</div>
-                        <div style={{ fontWeight: 700, fontSize: 14.5 }}>{v}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="muted" style={{ fontSize: 11.5 }}>
-                    {radarStats
-                      ? `${radarStats.chisinau} ${tr.chisinau} · ${radarStats.fixed} ${tr.fixedLower} · ${radarStats.mobile} ${tr.mobileLower} · ${tr.syncMguActive}`
-                      : tr.loadingCams}
+
+                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
+                    <FuelCard d={d} onSaved={() => load(true)} />
+
+                    <PricesCard d={d} onSaved={() => load(true)} />
                   </div>
                 </div>
 
-                {/* Locuri salvate configurabile */}
-                <div className="card overflow-hidden">
-                  <div className="px-4 py-3 flex items-center justify-between gap-2">
-                    <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
-                      <MapPin className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
-                      {tr.savedPlaces}
-                    </div>
-                    {d.position && (
-                      <button
-                        type="button"
-                        className="chip cursor-pointer shrink-0"
-                        onClick={() => setAddingPlace((v) => !v)}
-                        style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        {tr.savePlace}
-                      </button>
-                    )}
-                  </div>
-
-                  {addingPlace && d.position && (
-                    <div className="row px-4 py-3 space-y-2.5" style={{ background: "var(--card2)" }}>
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        {tr.carPosNow}:{" "}
-                        <b>
-                          {d.position.address ||
-                            `${d.position.latitude.toFixed(4)}, ${d.position.longitude.toFixed(4)}`}
-                        </b>
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={tr.placeNamePlaceholder}
-                        value={placeNameInput}
-                        onChange={(e) => setPlaceNameInput(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "9px 12px",
-                          borderRadius: 12,
-                          border: "1px solid var(--line)",
-                          background: "var(--cardSolid)",
-                          color: "var(--text)",
-                          fontSize: 14,
-                        }}
-                      />
-                      <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={placeFreeInput}
-                          onChange={(e) => setPlaceFreeInput(e.target.checked)}
-                        />
-                        <span>{tr.freeChargingHere}</span>
-                      </label>
-                      {!placeFreeInput && (
-                        <label className="flex items-center gap-2 text-sm cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={placeVatInput}
-                            onChange={(e) => setPlaceVatInput(e.target.checked)}
-                          />
-                          <span>{tr.addVat20}</span>
-                        </label>
-                      )}
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-primary flex-1 cursor-pointer"
-                          disabled={placeBusy || !placeNameInput.trim()}
-                          onClick={saveCurrentLocation}
-                        >
-                          {tr.save}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn px-4 cursor-pointer"
-                          onClick={() => setAddingPlace(false)}
-                        >
-                          {tr.cancel}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {(d.savedPlaces || []).map((pl) => (
-                    <div key={pl.id} className="row px-4 py-3 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold truncate">{pl.name}</div>
-                        <div className="muted" style={{ fontSize: 11.5 }}>
-                          {tr.radius} ±{pl.radiusM} m · {pl.lat.toFixed(4)}, {pl.lon.toFixed(4)}
+                {/* Row 2: Radar + Locuri + App MGU | Activitate + Loguri */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
+                    {/* Radar & Camere (MD / RO) */}
+                    <div className="card p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
+                          <Radar className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                          {tr.radarAndCameras}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          disabled={placeBusy}
-                          onClick={() => togglePlaceFree(pl)}
-                          className="chip cursor-pointer"
-                          title={tr.toggleFreeTitle}
-                          style={{
-                            background: pl.freeCharging ? "var(--greenSoft)" : "var(--card2)",
-                            color: pl.freeCharging ? "var(--green)" : "var(--muted)",
-                            borderColor: "transparent",
-                          }}
+                          onClick={() => setRadarOpen(true)}
+                          className="chip cursor-pointer shrink-0"
+                          style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
                         >
-                          {pl.freeCharging
-                            ? `0 ${tr.currency}/${tr.kwh}`
-                            : `${fmtNum((d.tariffs?.powerCostMdl ?? 4.58) * (1 + (pl.vatPct || 0) / 100), 2)} ${tr.currency}`}
+                          {tr.openMap}
                         </button>
-                        {!pl.freeCharging && (
+                      </div>
+                      <div className="grid grid-cols-4 gap-2 text-center">
+                        {[
+                          [tr.countries.md, radarStats ? String(radarStats.md) : "–"],
+                          [tr.countries.ro, radarStats ? String(radarStats.ro) : "–"],
+                          [tr.countries.bg, radarStats ? String(radarStats.bg ?? 0) : "–"],
+                          [tr.countries.gr, radarStats ? String(radarStats.gr ?? 0) : "–"],
+                        ].map(([k, v]) => (
+                          <div key={k} className="dtile">
+                            <div className="muted" style={{ fontSize: 10.5 }}>{k}</div>
+                            <div style={{ fontWeight: 700, fontSize: 14.5 }}>{v}</div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="muted" style={{ fontSize: 11.5 }}>
+                        {radarStats
+                          ? `${radarStats.chisinau} ${tr.chisinau} · ${radarStats.fixed} ${tr.fixedLower} · ${radarStats.mobile} ${tr.mobileLower} · ${tr.syncMguActive}`
+                          : tr.loadingCams}
+                      </div>
+                    </div>
+
+                    {/* Locuri salvate configurabile */}
+                    <div className="card overflow-hidden">
+                      <div className="px-4 py-3 flex items-center justify-between gap-2">
+                        <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
+                          <MapPin className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                          {tr.savedPlaces}
+                        </div>
+                        {d.position && (
                           <button
                             type="button"
-                            disabled={placeBusy}
-                            onClick={() => togglePlaceVat(pl)}
-                            className="chip cursor-pointer"
-                            title={tr.toggleVatTitle}
-                            style={{
-                              background: (pl.vatPct || 0) > 0 ? "var(--accentSoft)" : "var(--card2)",
-                              color: (pl.vatPct || 0) > 0 ? "var(--accent)" : "var(--muted)",
-                              borderColor: "transparent",
-                            }}
+                            className="chip cursor-pointer shrink-0"
+                            onClick={() => setAddingPlace((v) => !v)}
+                            style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
                           >
-                            {(pl.vatPct || 0) > 0 ? `+${pl.vatPct}% ${tr.vatShort}` : `0% ${tr.vatShort}`}
-                          </button>
-                        )}
-                        {pl.id !== "home" && pl.id !== "work" && (
-                          <button
-                            type="button"
-                            disabled={placeBusy}
-                            onClick={() => deletePlace(pl.id)}
-                            className="icon-btn cursor-pointer"
-                            style={{ width: 32, height: 32 }}
-                            title={tr.deletePlaceTitle}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Plus className="w-3.5 h-3.5" />
+                            {tr.savePlace}
                           </button>
                         )}
                       </div>
-                    </div>
-                  ))}
-                </div>
 
-                {d.health && (
-                  <div className="card p-4 text-sm">
-                    <div className="flex items-center justify-between mb-2.5">
-                      <div className="font-semibold">{tr.inCarApp}</div>
-                      <span className="muted" style={{ fontSize: 11.5 }}>{tr.encryptedTailscale}</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5 text-center">
-                      {[
-                        [tr.version, d.health.app ?? "–"],
-                        [tr.inQueue, d.health.queue ?? "–"],
-                        [tr.sendErrors, d.health.sendFails ?? "–"],
-                      ].map(([k, v]) => (
-                        <div key={k as string} className="dtile">
-                          <div className="muted" style={{ fontSize: 10 }}>{k}</div>
-                          <div style={{ fontWeight: 700, fontSize: 15 }}>{String(v)}</div>
+                      {addingPlace && d.position && (
+                        <div className="row px-4 py-3 space-y-2.5" style={{ background: "var(--card2)" }}>
+                          <div className="muted" style={{ fontSize: 12 }}>
+                            {tr.carPosNow}:{" "}
+                            <b>
+                              {d.position.address ||
+                                `${d.position.latitude.toFixed(4)}, ${d.position.longitude.toFixed(4)}`}
+                            </b>
+                          </div>
+                          <input
+                            type="text"
+                            placeholder={tr.placeNamePlaceholder}
+                            value={placeNameInput}
+                            onChange={(e) => setPlaceNameInput(e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "9px 12px",
+                              borderRadius: 12,
+                              border: "1px solid var(--line)",
+                              background: "var(--cardSolid)",
+                              color: "var(--text)",
+                              fontSize: 14,
+                            }}
+                          />
+                          <label className="flex items-center gap-2 text-sm cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={placeFreeInput}
+                              onChange={(e) => setPlaceFreeInput(e.target.checked)}
+                            />
+                            <span>{tr.freeChargingHere}</span>
+                          </label>
+                          {!placeFreeInput && (
+                            <label className="flex items-center gap-2 text-sm cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={placeVatInput}
+                                onChange={(e) => setPlaceVatInput(e.target.checked)}
+                              />
+                              <span>{tr.addVat20}</span>
+                            </label>
+                          )}
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              className="btn btn-primary flex-1 cursor-pointer"
+                              disabled={placeBusy || !placeNameInput.trim()}
+                              onClick={saveCurrentLocation}
+                            >
+                              {tr.save}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn px-4 cursor-pointer"
+                              onClick={() => setAddingPlace(false)}
+                            >
+                              {tr.cancel}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {(d.savedPlaces || []).map((pl) => (
+                        <div key={pl.id} className="row px-4 py-3 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">{pl.name}</div>
+                            <div className="muted" style={{ fontSize: 11.5 }}>
+                              {tr.radius} ±{pl.radiusM} m · {pl.lat.toFixed(4)}, {pl.lon.toFixed(4)}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={placeBusy}
+                              onClick={() => togglePlaceFree(pl)}
+                              className="chip cursor-pointer"
+                              title={tr.toggleFreeTitle}
+                              style={{
+                                background: pl.freeCharging ? "var(--greenSoft)" : "var(--card2)",
+                                color: pl.freeCharging ? "var(--green)" : "var(--muted)",
+                                borderColor: "transparent",
+                              }}
+                            >
+                              {pl.freeCharging
+                                ? `0 ${tr.currency}/${tr.kwh}`
+                                : `${fmtNum((d.tariffs?.powerCostMdl ?? 4.58) * (1 + (pl.vatPct || 0) / 100), 2)} ${tr.currency}`}
+                            </button>
+                            {!pl.freeCharging && (
+                              <button
+                                type="button"
+                                disabled={placeBusy}
+                                onClick={() => togglePlaceVat(pl)}
+                                className="chip cursor-pointer"
+                                title={tr.toggleVatTitle}
+                                style={{
+                                  background: (pl.vatPct || 0) > 0 ? "var(--accentSoft)" : "var(--card2)",
+                                  color: (pl.vatPct || 0) > 0 ? "var(--accent)" : "var(--muted)",
+                                  borderColor: "transparent",
+                                }}
+                              >
+                                {(pl.vatPct || 0) > 0 ? `+${pl.vatPct}% ${tr.vatShort}` : `0% ${tr.vatShort}`}
+                              </button>
+                            )}
+                            {pl.id !== "home" && pl.id !== "work" && (
+                              <button
+                                type="button"
+                                disabled={placeBusy}
+                                onClick={() => deletePlace(pl.id)}
+                                className="icon-btn cursor-pointer"
+                                style={{ width: 32, height: 32 }}
+                                title={tr.deletePlaceTitle}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
+
+                    {d.health && (
+                      <div className="card p-4 text-sm">
+                        <div className="flex items-center justify-between mb-2.5">
+                          <div className="font-semibold">{tr.inCarApp}</div>
+                          <span className="muted" style={{ fontSize: 11.5 }}>{tr.encryptedTailscale}</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5 text-center">
+                          {[
+                            [tr.version, d.health.app ?? "–"],
+                            [tr.inQueue, d.health.queue ?? "–"],
+                            [tr.sendErrors, d.health.sendFails ?? "–"],
+                          ].map(([k, v]) => (
+                            <div key={k as string} className="dtile">
+                              <div className="muted" style={{ fontSize: 10 }}>{k}</div>
+                              <div style={{ fontWeight: 700, fontSize: 15 }}>{String(v)}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
 
-                <CarActivityCard />
+                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
+                    <CarActivityCard />
 
-                <CarLogsCard />
+                    <CarLogsCard />
+                  </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
+            </div>
+          </div>
         </div>
 
-        {/* ================= NATIVE iOS BOTTOM SHEET: DETALII CURSĂ ================= */}
+        {/* ================= NATIVE iOS BOTTOM SHEET: DETALII CURSĂ (Mobile only) ================= */}
         <NativeSheet
-          open={Boolean(selectedTrip)}
+          open={Boolean(selectedTrip) && !isDesktop}
           onClose={() => setOpenTripId(null)}
           closeLabel={tr.close}
           title={
@@ -3676,258 +4247,12 @@ export default function LivePage() {
               : undefined
           }
         >
-          {selectedTrip && d && (() => {
-            const t = selectedTrip;
-            const elKm = t.electricKm ?? 0;
-            const elShare = t.km > 0 ? Math.min(100, Math.round((elKm / t.km) * 100)) : 0;
-            const petrolKm = Math.max(0, t.km - elKm);
-            const effFuelL = t.fuelL ?? t.estimatedFuelL ?? 0;
-            const kwhPer100 = elKm >= 0.5 && t.kwh != null && t.kwh > 0 ? (t.kwh / elKm) * 100 : null;
-            const fuelPer100 = petrolKm >= 0.5 && effFuelL > 0 ? (effFuelL / petrolKm) * 100 : null;
-            const tripCostPer100 = t.km >= 0.3 && t.totalCostMdl != null ? (t.totalCostMdl / t.km) * 100 : null;
-            const socDelta =
-              t.socStartPct != null && t.socEndPct != null
-                ? Math.round(t.socEndPct - t.socStartPct)
-                : null;
-            const fuelPrice = d.tariffs?.fuelCostMdl ?? 27.66;
-            const savedVsPetrol =
-              elKm > 0
-                ? Math.max(0, (elKm / 100) * 14.5 * fuelPrice - (t.electricCostMdl || 0))
-                : 0;
-
-            return (
-              <div className="space-y-3">
-                {/* Traseul cursei (sus, compact) */}
-                <TripMap
-                  startAt={t.startAt}
-                  endAt={t.endAt}
-                  from={t.from ? { lat: t.from.lat, lon: t.from.lon } : null}
-                  to={t.to ? { lat: t.to.lat, lon: t.to.lon } : null}
-                  km={t.km}
-                  height={150}
-                  lang={lang}
-                />
-
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 leading-snug">
-                    <div className="font-semibold truncate" style={{ fontSize: 13 }}>
-                      {t.fromName || tr.departPoint}
-                    </div>
-                    <div className="muted flex items-center gap-1 truncate mt-0.5" style={{ fontSize: 11.5 }}>
-                      <ArrowRight className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{t.toName || (t.ongoing ? tr.drivingEllipsis : tr.destination)}</span>
-                    </div>
-                  </div>
-                  {t.to && (
-                    <a
-                      href={`https://maps.apple.com/?ll=${t.to.lat},${t.to.lon}&q=${encodeURIComponent(t.toName || tr.destination)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="muted shrink-0"
-                      style={{ paddingTop: 2 }}
-                      title={tr.openAppleMaps}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-
-                {/* Ce segmente au fost unite */}
-                {(t.segments?.length ?? 0) > 1 && (
-                  <div className="dtile" style={{ padding: "7px 10px" }}>
-                    <div className="muted" style={{ fontSize: 10.5, marginBottom: 3 }}>
-                      {t.segments!.length} {tr.mergedSegments}
-                    </div>
-                    {t.segments!.map((s, idx) => (
-                      <div
-                        key={`${s.startAt}-${idx}`}
-                        className="flex items-baseline justify-between gap-2"
-                        style={{ fontSize: 11.5 }}
-                      >
-                        <span className="truncate">
-                          {fmtTime(s.startAt)}–{fmtTime(s.endAt)}
-                        </span>
-                        <span className="muted shrink-0">{fmtNum(s.km, 1)} {tr.km}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Unire manuală: doar desfacerea, discret */}
-                {t.manualMergeId && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => unmergeTrip(t)}
-                      className="muted underline"
-                      style={{ fontSize: 11, background: "none", border: "none" }}
-                    >
-                      {tr.unmergeTrips}
-                    </button>
-                  </div>
-                )}
-
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span style={{ color: "var(--green)", fontWeight: 600 }}>
-                      {tr.electric} {elShare}% ({fmtNum(elKm, 1)} {tr.km})
-                    </span>
-                    <span style={{ color: "var(--amber)", fontWeight: 600 }}>
-                      {tr.petrol} {100 - elShare}% ({fmtNum(petrolKm, 1)} {tr.km})
-                    </span>
-                  </div>
-                  <div className="bar" style={{ height: 7, display: "flex" }}>
-                    <i style={{ width: `${elShare}%`, background: "var(--green)", borderRadius: 0 }} />
-                    <i style={{ width: `${100 - elShare}%`, background: "var(--amber)", borderRadius: 0 }} />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 text-center">
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.avgMaxSpeed}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                      {t.avgKmh != null ? `${t.avgKmh}` : "–"} / {t.maxKmh != null ? `${t.maxKmh}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5 }}>{tr.kmh}</div>
-                  </div>
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.hvBattery}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                      {t.socStartPct != null && t.socEndPct != null
-                        ? `${fmtNum(t.socStartPct)}→${fmtNum(t.socEndPct)}%`
-                        : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5 }}>
-                      {t.kwh != null
-                        ? `${fmtNum(t.kwh, 1)} ${tr.kwh}`
-                        : socDelta != null
-                        ? `${socDelta > 0 ? "+" : ""}${socDelta}%`
-                        : "–"}
-                    </div>
-                  </div>
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.consumption}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                      {kwhPer100 != null
-                        ? `${fmtNum(kwhPer100, 1)} ${tr.kwh}`
-                        : fuelPer100 != null
-                        ? `${fmtNum(fuelPer100, 1)} ${tr.l}`
-                        : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5 }}>
-                      {kwhPer100 != null || fuelPer100 != null ? `/ 100 ${tr.km}` : tr.shortTrip}
-                    </div>
-                  </div>
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.electricCost}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: t.energySource === "free" ? "var(--green)" : "var(--text)" }}>
-                      {t.electricCostMdl != null ? `${fmtNum(t.electricCostMdl, 1)} ${tr.currency}` : `0 ${tr.currency}`}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5 }}>
-                      {t.engineChargedKwh
-                        ? `+${fmtNum(t.engineChargedKwh, 1)} ${tr.kwh} ${tr.fromPetrolShort}`
-                        : t.energySource === "free"
-                        ? tr.freeOffice
-                        : t.energySource === "engine"
-                        ? tr.freeEngine
-                        : t.energySource === "mixed" && (t.engineKwh ?? 0) >= 0.05
-                        ? `${fmtNum(t.engineKwh ?? 0, 1)} ${tr.kwh} ${tr.fromPetrolShort}`
-                        : t.energySource === "mixed" && t.freeElectricKm != null && t.paidElectricKm != null
-                        ? `${fmtNum(t.freeElectricKm, 1)} ${tr.freeShort} + ${fmtNum(t.paidElectricKm, 1)} ${tr.paidShort}`
-                        : `${fmtNum(t.effectiveKwhPrice ?? d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} ${tr.currency}/${tr.kwh}`}
-                    </div>
-                  </div>
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.petrolCost}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                      {t.fuelCostMdl != null ? `~${fmtNum(t.fuelCostMdl, 1)} ${tr.currency}` : `0 ${tr.currency}`}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5 }}>
-                      {effFuelL > 0 ? `${t.costEstimated ? `${tr.estShort} ` : ""}${fmtNum(effFuelL, 2)} ${tr.l}` : `0 ${tr.l}`}
-                    </div>
-                  </div>
-                  <div className="dtile" style={{ padding: "6px 5px" }}>
-                    <div className="muted" style={{ fontSize: 10 }}>{tr.costPer100}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>
-                      {tripCostPer100 != null ? `${fmtNum(tripCostPer100, 0)} ${tr.currency}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 9.5, color: savedVsPetrol >= 1 ? "var(--green)" : undefined }}>
-                      {savedVsPetrol >= 1 ? `−${fmtNum(savedVsPetrol, 0)} ${tr.currency} ${tr.vsB58}` : "–"}
-                    </div>
-                  </div>
-                </div>
-
-                {t.totalCostMdl != null && (
-                  <div className="flex items-baseline justify-between gap-2" style={{ fontSize: 12 }}>
-                    <span className="muted">{tr.tripTotal}</span>
-                    <span style={{ fontWeight: 700 }}>
-                      ~{fmtNum(t.totalCostMdl, 1)} {tr.currency}
-                      <span className="muted" style={{ fontWeight: 400 }}>
-                        {" "}
-                        · {tr.petrolLower} {fmtNum(t.fuelCostMdl ?? 0, 1)} + {tr.electricLower} {fmtNum(t.electricCostMdl ?? 0, 1)}
-                      </span>
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 muted" style={{ fontSize: 11.5 }}>
-                  <span>
-                    {t.odometerKm != null ? `${tr.odometer}: ${fmtNum(t.odometerKm)} ${tr.km}` : ""}
-                    {t.outsideC != null ? `${t.odometerKm != null ? " · " : ""}${tr.extShort}: ${fmtNum(t.outsideC, 1)}°C` : ""}
-                  </span>
-                </div>
-
-                {/* Opriri scurte incluse în aceeași cursă + prețul real la combustibil */}
-                {(t.stops?.length ?? 0) > 0 && (
-                  <div className="dtile" style={{ padding: "7px 10px" }}>
-                    <div className="muted" style={{ fontSize: 10.5, marginBottom: 3 }}>
-                      {tr.stopsDuringTrip}
-                    </div>
-                    {t.stops!.map((s, idx) => (
-                      <div key={`${s.startAt}-${idx}`} className="flex justify-between" style={{ fontSize: 11.5 }}>
-                        <span>
-                          {fmtTime(s.startAt)}–{fmtTime(s.endAt)}
-                        </span>
-                        <span className="muted">
-                          {dur(s.minutes)}
-                          {s.socStartPct != null && s.socEndPct != null && s.socEndPct !== s.socStartPct
-                            ? ` · ${fmtNum(s.socStartPct)}→${fmtNum(s.socEndPct)}%`
-                            : ""}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {t.fuelPriceMdl != null && effFuelL > 0 && (
-                  <div className="muted flex flex-wrap items-center justify-between gap-2" style={{ fontSize: 11.5 }}>
-                    <span>
-                      {tr.petrol}: {fmtNum(t.fuelPriceMdl, 2)} {tr.currency}/{tr.l}
-                      {t.fuelPriceMethod === "tank-average" ? ` ${tr.tankAvgParen}` : ""}
-                    </span>
-                    {t.fuelPriceSource?.at ? (
-                      <span>
-                        {tr.lastRefuel} {dayLabel(t.fuelPriceSource.at)}
-                        {t.fuelPriceSource.litres ? ` · +${fmtNum(t.fuelPriceSource.litres, 0)} ${tr.l}` : ""}
-                        {t.fuelPriceSource.priceMdl != null ? ` ${tr.atPrice} ${fmtNum(t.fuelPriceSource.priceMdl, 2)} ${tr.currency}/${tr.l}` : ""}
-                        {t.fuelPriceSource.currency && t.fuelPriceSource.currency !== "MDL" && t.fuelPriceSource.priceOriginal != null
-                          ? ` (${fmtNum(t.fuelPriceSource.priceOriginal, 2)} ${t.fuelPriceSource.currency})`
-                          : ""}
-                        {t.fuelPriceSource.note ? ` · ${t.fuelPriceSource.note}` : ""}
-                      </span>
-                    ) : (
-                      <span>{tr.anreNoRefuel}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+          {selectedTrip && renderTripDetail(selectedTrip, 150)}
         </NativeSheet>
 
-        {/* ================= NATIVE iOS BOTTOM SHEET: DETALII ÎNCĂRCARE ================= */}
+        {/* ================= NATIVE iOS BOTTOM SHEET: DETALII ÎNCĂRCARE (Mobile only) ================= */}
         <NativeSheet
-          open={Boolean(selectedCharge)}
+          open={Boolean(selectedCharge) && !isDesktop}
           onClose={() => setOpenChargeId(null)}
           closeLabel={tr.close}
           title={
@@ -3943,138 +4268,7 @@ export default function LivePage() {
               : undefined
           }
         >
-          {selectedCharge && d && (() => {
-            const c = selectedCharge;
-            const socStart = c.socStartPct ?? 0;
-            const socEnd = c.socEndPct ?? socStart;
-            const socAdded = Math.max(0, Math.round(socEnd - socStart));
-            const estRangeAdded =
-              c.rangeStartKm != null && c.rangeEndKm != null && c.rangeEndKm > c.rangeStartKm
-                ? c.rangeEndKm - c.rangeStartKm
-                : c.kwh != null
-                ? Math.round((c.kwh / 21.6) * 75)
-                : null;
-            const fuelPrice = d.tariffs?.fuelCostMdl ?? 27.66;
-            const equivPetrolSaved =
-              estRangeAdded != null && estRangeAdded > 0
-                ? Math.max(0, (estRangeAdded / 100) * 14.5 * fuelPrice - (c.costMdl || 0))
-                : 0;
-
-            return (
-              <div className="space-y-3.5">
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="muted">{tr.startLabel} {fmtNum(socStart)}%</span>
-                    <span style={{ color: "var(--green)", fontWeight: 600 }}>
-                      +{socAdded}% {tr.addedWord} ({fmtNum(socEnd)}%)
-                    </span>
-                  </div>
-                  <div className="bar" style={{ height: 7, display: "flex" }}>
-                    <i style={{ width: `${Math.min(100, socStart)}%`, background: "var(--muted)", opacity: 0.35, borderRadius: 0 }} />
-                    <i
-                      className={c.ongoing ? "x5-charge-bar" : undefined}
-                      style={{
-                        width: `${Math.min(100 - socStart, socAdded)}%`,
-                        background: c.ongoing ? "var(--accent)" : "var(--green)",
-                        borderRadius: 0,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.energyWord}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--green)" }}>
-                      {c.kwh != null ? `+${fmtNum(c.kwh, 1)} ${tr.kwh}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>{tr.ofNet216}</div>
-                  </div>
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.avgPower}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>
-                      {c.avgKw != null ? `${fmtNum(c.avgKw, 1)} ${tr.kw}` : c.maxKw != null ? `${fmtNum(c.maxKw, 1)} ${tr.kw}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>
-                      {c.maxKw != null ? `${tr.maxWord} ${fmtNum(c.maxKw, 1)} ${tr.kw}` : `AC 3.7 ${tr.kw} ${tr.maxWord}`}
-                    </div>
-                  </div>
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.rangeWord}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>
-                      {estRangeAdded != null ? `+${estRangeAdded} ${tr.km}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>
-                      {c.rangeStartKm != null && c.rangeEndKm != null
-                        ? `${c.rangeStartKm}→${c.rangeEndKm} ${tr.km}`
-                        : tr.estElectric}
-                    </div>
-                  </div>
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.hvTemp}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>
-                      {c.tempStartC != null && c.tempEndC != null
-                        ? `${fmtNum(c.tempStartC)}→${fmtNum(c.tempEndC)}°C`
-                        : c.tempEndC != null
-                        ? `${fmtNum(c.tempEndC)}°C`
-                        : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>
-                      {c.voltageEndV != null ? `${fmtNum(c.voltageEndV)} V` : tr.batteryWord}
-                    </div>
-                  </div>
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.appliedTariff}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: c.freeAtWork ? "var(--green)" : "var(--text)" }}>
-                      {c.freeAtWork ? `0 ${tr.currency}/${tr.kwh}` : `${fmtNum(c.priceKwh ?? d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} ${tr.currency}`}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>
-                      {c.freeAtWork && c.savedVsAnreMdl
-                        ? `−${fmtNum(c.savedVsAnreMdl, 1)} ${tr.currency} ANRE`
-                        : c.priceSource === "manual" || c.priceSource === "away" || c.priceSource === "expense"
-                        ? `${c.priceOriginal != null ? `${fmtNum(c.priceOriginal, 2)} ${c.priceCurrency || ""} · ` : ""}${c.priceSource === "manual" ? tr.manualShort : c.priceSource === "expense" ? tr.fromPayment : tr.estimateWord}`
-                        : c.priceNote || tr.anreTariff}
-                    </div>
-                  </div>
-                  <div className="dtile">
-                    <div className="muted" style={{ fontSize: 11 }}>{tr.vsPetrol}</div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: equivPetrolSaved > 0 ? "var(--green)" : "var(--text)" }}>
-                      {equivPetrolSaved > 0 ? `−${fmtNum(equivPetrolSaved, 0)} ${tr.currency}` : "–"}
-                    </div>
-                    <div className="muted" style={{ fontSize: 10.5 }}>{tr.estSavings}</div>
-                  </div>
-                </div>
-
-                {!c.freeAtWork && <ChargePriceEditor charge={c} onSaved={() => load(true)} />}
-
-                <div className="flex items-center justify-between gap-2 muted" style={{ fontSize: 12 }}>
-                  <span className="truncate">
-                    {c.place || tr.unknownLocation}
-                    {c.odometerKm != null ? ` · ${fmtNum(c.odometerKm)} ${tr.km}` : ""}
-                    {c.outsideC != null ? ` · ${fmtNum(c.outsideC, 1)}°C` : ""}
-                  </span>
-                  {c.pos && (
-                    <a
-                      href={`https://maps.apple.com/?ll=${c.pos.lat},${c.pos.lon}&q=${encodeURIComponent(c.place || tr.statusCharging)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="chip shrink-0"
-                      style={{
-                        padding: "6px 11px",
-                        fontSize: 12,
-                        background: "var(--accentSoft)",
-                        color: "var(--accent)",
-                        borderColor: "transparent",
-                      }}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      {tr.mapWord}
-                    </a>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
+          {selectedCharge && renderChargeDetail(selectedCharge)}
         </NativeSheet>
 
         {/* Floating Liquid Glass iOS Bottom Tab Bar */}

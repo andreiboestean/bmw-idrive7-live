@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CarFront, Fuel, Navigation, Wrench, X, Zap } from "lucide-react";
+import { CarFront, Fuel, Moon, Navigation, RefreshCw, Sun, SunMoon, Wrench, X, Zap } from "lucide-react";
 import { LIVE_DICT, type LiveLang } from "../i18n";
 
 export type LiveTab = "stare" | "curse" | "incarcari" | "service";
@@ -128,6 +128,7 @@ export function NativeSheet({
   title,
   subtitle,
   closeLabel = "Închide",
+  wide = false,
   children,
 }: {
   open: boolean;
@@ -135,6 +136,7 @@ export function NativeSheet({
   title: string;
   subtitle?: string;
   closeLabel?: string;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   useEffect(() => {
@@ -178,13 +180,13 @@ export function NativeSheet({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={SPRING_SHEET}
-            className="relative z-10 w-full max-w-[680px] x5-sheet x5-sheet--center flex flex-col"
+            className={`relative z-10 w-full ${wide ? "max-w-[680px] lg:max-w-[940px]" : "max-w-[680px]"} x5-sheet x5-sheet--center flex flex-col`}
             style={{ maxHeight: "92dvh" }}
           >
-            <div className="flex justify-center pt-2.5 pb-1">
+            <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
               <div className="x5-grabber" />
             </div>
-            <div className="px-5 pt-1 pb-3 flex items-start justify-between gap-3">
+            <div className="px-5 pt-1 lg:pt-4 pb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div
                   className="truncate"
@@ -259,7 +261,7 @@ export function FloatingTabBar({
 
   return (
     <div
-      className="fixed left-0 right-0 bottom-0 z-40 pointer-events-none flex justify-center px-4"
+      className="fixed left-0 right-0 bottom-0 z-40 pointer-events-none flex justify-center px-4 lg:hidden"
       style={{
         paddingBottom: "max(12px, env(safe-area-inset-bottom))",
       }}
@@ -315,6 +317,241 @@ export function FloatingTabBar({
           );
         })}
       </nav>
+    </div>
+  );
+}
+
+/**
+ * Desktop Glass Sidebar Rail (>= 1024px) — macOS / Apple HIG connected cockpit navigation.
+ * Uses semantic <div role="complementary"> + <nav> (not <aside>) to stay isolated from parent portal chrome rules.
+ */
+export function DesktopSidebar({
+  tab,
+  onChange,
+  hasAlert,
+  lang,
+  onSelectLang,
+  themePref,
+  onCycleTheme,
+  onRefresh,
+  refreshing,
+  syncDotColor,
+  syncPulse,
+  updatedText,
+  statusLabel,
+  statusColor,
+  statusBg,
+  statusPulse,
+  soc,
+  totalRangeKm,
+}: {
+  tab: LiveTab;
+  onChange: (t: LiveTab) => void;
+  hasAlert?: boolean;
+  lang: LiveLang;
+  onSelectLang: (l: LiveLang) => void;
+  themePref: "auto" | "light" | "dark";
+  onCycleTheme: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  syncDotColor: string;
+  syncPulse: boolean;
+  updatedText: string;
+  statusLabel: string;
+  statusColor: string;
+  statusBg: string;
+  statusPulse: boolean;
+  soc: number | null;
+  totalRangeKm: number | null;
+}) {
+  const dict = LIVE_DICT[lang];
+  const items: { id: LiveTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "stare", label: dict.tabs.stare, icon: CarFront },
+    { id: "curse", label: dict.tabs.curse, icon: Navigation },
+    { id: "incarcari", label: dict.tabs.incarcari, icon: ZapFuelIcon },
+    { id: "service", label: dict.tabs.service, icon: Wrench },
+  ];
+
+  const themeTitle =
+    themePref === "auto"
+      ? dict.themeAuto
+      : themePref === "light"
+      ? dict.themeLight
+      : dict.themeDark;
+
+  return (
+    <div
+      role="complementary"
+      aria-label={dict.navAria}
+      className="hidden lg:flex flex-col justify-between shrink-0 sticky top-0 h-dvh w-[236px] xl:w-[258px] p-4 x5-sidebar select-none"
+    >
+      <div className="space-y-5 min-h-0 flex flex-col">
+        {/* Brand & Sync Status */}
+        <div className="px-2 pt-1">
+          <div className="flex items-center gap-2.5">
+            <span style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.03em" }}>
+              X5 Live
+            </span>
+            <span
+              className="x5-live-dot"
+              data-pulse={syncPulse}
+              style={{ background: syncDotColor, color: syncDotColor }}
+            />
+          </div>
+          <div className="muted mt-0.5" style={{ fontSize: 12, fontWeight: 600 }}>
+            BMW X5 xDrive45e
+          </div>
+          <div className="muted truncate mt-1" style={{ fontSize: 11.5 }}>
+            {updatedText}
+          </div>
+        </div>
+
+        {/* Always-on Vehicle Snapshot */}
+        <div
+          className="rounded-2xl p-3 space-y-2.5"
+          style={{
+            background: "var(--card2)",
+            border: "1px solid var(--line)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="chip"
+              style={{
+                background: statusBg,
+                color: statusColor,
+                borderColor: "transparent",
+                padding: "3px 9px",
+                fontSize: 11.5,
+              }}
+            >
+              <span
+                className="x5-live-dot"
+                data-pulse={statusPulse}
+                style={{ background: statusColor, color: statusColor }}
+              />
+              {statusLabel}
+            </span>
+            {soc != null && (
+              <span style={{ fontSize: 13.5, fontWeight: 800, color: "var(--text)" }}>
+                {Math.round(soc)}%
+              </span>
+            )}
+          </div>
+          {totalRangeKm != null && (
+            <div className="flex items-baseline justify-between text-[11.5px]">
+              <span className="muted">{dict.rangeWord}</span>
+              <span className="font-bold" style={{ color: "var(--text)" }}>
+                {totalRangeKm} {dict.km}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Primary Desktop Navigation */}
+        <nav aria-label={dict.navAria} className="space-y-1">
+          {items.map(({ id, label, icon: Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChange(id)}
+                aria-current={active ? "page" : undefined}
+                className="relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-[14px] text-left cursor-pointer x5-nav-item"
+                style={{
+                  color: active ? "var(--accent)" : "var(--muted)",
+                  fontWeight: active ? 700 : 600,
+                  fontSize: 14,
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="x5-sidebar-pill"
+                    transition={SPRING_NAV}
+                    className="absolute inset-0 rounded-[14px] x5-dock-pill"
+                  />
+                )}
+                <span className="relative z-10 flex items-center justify-center w-6">
+                  <Icon className="w-[18px] h-[18px]" />
+                  {id === "service" && hasAlert && (
+                    <span
+                      className="absolute -top-0.5 right-0 w-2 h-2 rounded-full"
+                      style={{ background: "var(--amber)" }}
+                    />
+                  )}
+                </span>
+                <span className="relative z-10 truncate">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom Desktop Utility Controls */}
+      <div className="space-y-2.5 pt-4" style={{ borderTop: "1px solid var(--line)" }}>
+        {/* Language segmented control */}
+        <div
+          className="grid grid-cols-3 gap-1 p-1 rounded-xl"
+          style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
+          role="group"
+          aria-label={dict.switchLang}
+        >
+          {(["ro", "ru", "en"] as LiveLang[]).map((code) => {
+            const on = lang === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => onSelectLang(code)}
+                className="h-7 rounded-lg text-[11.5px] font-bold uppercase cursor-pointer transition-colors"
+                style={{
+                  background: on ? "var(--pbarThumb)" : "transparent",
+                  color: on ? "var(--text)" : "var(--muted)",
+                  boxShadow: on ? "0 1px 3px rgba(0,0,0,.14)" : undefined,
+                }}
+              >
+                {code}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Theme + Refresh actions */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={onCycleTheme}
+            aria-label={dict.themeAria}
+            title={themeTitle}
+            className="btn cursor-pointer px-2.5"
+            style={{ height: 36, fontSize: 12, borderRadius: 12 }}
+          >
+            {themePref === "auto" ? (
+              <SunMoon className="w-3.5 h-3.5 shrink-0" />
+            ) : themePref === "light" ? (
+              <Sun className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <Moon className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span className="truncate">
+              {themePref === "auto" ? "Auto" : themePref === "light" ? "Light" : "Dark"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            aria-label={dict.refreshAria}
+            title={dict.refresh}
+            className="btn cursor-pointer px-2.5"
+            style={{ height: 36, fontSize: 12, borderRadius: 12 }}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
+            <span className="truncate">{dict.refresh}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

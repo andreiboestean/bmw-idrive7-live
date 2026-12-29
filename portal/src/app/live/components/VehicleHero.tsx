@@ -22,11 +22,13 @@ export function VehicleHero({
   theme,
   charging = false,
   compact = false,
+  desktopStage = false,
 }: {
   look?: VehicleLook | null;
   theme: "light" | "dark";
   charging?: boolean;
   compact?: boolean;
+  desktopStage?: boolean;
 }) {
   const active = look || DEFAULT_VEHICLE_LOOK;
   const paint = getColorOption(active.color);
@@ -43,11 +45,13 @@ export function VehicleHero({
 
   return (
     <div
-      className="relative mx-auto flex items-center justify-center"
-      style={{
-        width: "100%",
-        maxWidth: compact ? 320 : 480,
-      }}
+      className={`relative mx-auto flex items-center justify-center w-full ${
+        compact
+          ? "max-w-[320px]"
+          : desktopStage
+          ? "max-w-[480px] lg:max-w-[620px] xl:max-w-[680px]"
+          : "max-w-[480px]"
+      }`}
     >
       {/* Ambient studio halo */}
       {!compact && (
@@ -80,11 +84,15 @@ export function VehicleHero({
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
-        className="relative w-full select-none"
+        className={`relative w-full select-none ${
+          compact
+            ? "max-h-[156px] max-w-[311px]"
+            : desktopStage
+            ? "max-h-[220px] max-w-[439px] lg:max-h-[290px] lg:max-w-[579px] xl:max-h-[324px] xl:max-w-[647px]"
+            : "max-h-[220px] max-w-[439px]"
+        }`}
         style={{
           aspectRatio: `${HERO_W} / ${HERO_H}`,
-          maxHeight: compact ? 156 : 220,
-          maxWidth: compact ? Math.round((156 * HERO_W) / HERO_H) : Math.round((220 * HERO_W) / HERO_H),
           filter:
             theme === "dark"
               ? "drop-shadow(0 16px 24px rgba(0,0,0,0.75))"
