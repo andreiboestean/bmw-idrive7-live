@@ -41,15 +41,6 @@ export function VehicleHero({
   const plateFontSize =
     plateText.length <= 6 ? 19 : plateText.length <= 8 ? 16.5 : plateText.length <= 10 ? 14 : 11.8;
 
-  const maskStyle: React.CSSProperties = {
-    maskImage: "url(/x5-body-mask.png)",
-    WebkitMaskImage: "url(/x5-body-mask.png)",
-    maskSize: "100% 100%",
-    WebkitMaskSize: "100% 100%",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-  };
-
   return (
     <div
       className="relative mx-auto flex items-center justify-center"
@@ -84,7 +75,7 @@ export function VehicleHero({
         />
       )}
 
-      {/* Exact 1100x551 aspect-locked stage so body mask, OEM wheel overlay and plate align pixel-perfectly */}
+      {/* Exact 1100x551 aspect-locked stage so OEM paint render, wheel overlay and plate align pixel-perfectly */}
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -100,50 +91,14 @@ export function VehicleHero({
               : "drop-shadow(0 12px 20px rgba(15,23,42,0.20))",
         }}
       >
-        {/* Base photorealistic studio render (plate-free x5-hero.png with native 741M Bicolor) */}
+        {/* Photorealistic studio render for selected BMW OEM paint (native 741M Bicolor base) */}
         <img
-          src="/x5-hero.png"
-          alt="BMW X5 xDrive45e"
+          src={paint.heroUrl}
+          alt={`BMW X5 xDrive45e — ${paint.name.en}`}
           draggable={false}
           className="absolute inset-0 w-full h-full block"
           style={{ objectFit: "fill" }}
         />
-
-        {/* Masked exterior paint transformation (preserves glass, headlights, grille, wheels & brakes) */}
-        {paint.mode !== "native" && (
-          <div className="absolute inset-0 pointer-events-none" style={maskStyle}>
-            {paint.filter && (
-              <img
-                src="/x5-hero.png"
-                alt=""
-                aria-hidden
-                draggable={false}
-                className="absolute inset-0 w-full h-full block"
-                style={{ objectFit: "fill", filter: paint.filter }}
-              />
-            )}
-            {paint.tintHex && (
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundColor: paint.tintHex,
-                  mixBlendMode: "color",
-                  opacity: paint.tintAlpha ?? 0.8,
-                }}
-              />
-            )}
-            {paint.softHex && (
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundColor: paint.softHex,
-                  mixBlendMode: "soft-light",
-                  opacity: paint.softAlpha ?? 0.25,
-                }}
-              />
-            )}
-          </div>
-        )}
 
         {/* Photorealistic OEM BMW G05 Wheel Overlay (1100x551 alpha-masked front & rear rims) */}
         {wheel.overlayUrl && (
