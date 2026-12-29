@@ -58,6 +58,7 @@ docker compose up -d --build
 - Customize your license plate, exterior BMW paint, and OEM wheels under **Service → My BMW** (`/live`).
 - Optional 3-screen cockpit simulator: `docker compose --profile sim up -d` (`http://127.0.0.1:8077`).
 - **One-command updates (code + SHA-256 verified MGU Store packages):** run `bash deploy/update.sh` on your host.
+- **Optional Zero-Trust auto-updates (5-minute `systemd` timer):** run `bash deploy/install-auto-update.sh` once on your host to automatically pull and rebuild whenever a new signed/SHA-256 verified `v*` GitHub Release is published (uses `ETag`/`304` with zero SSH keys on build hosts).
 - **Dedicated Proxmox / Ubuntu LTS VM provisioning:** see [`deploy/proxmox-vm/README.md`](deploy/proxmox-vm/README.md) and [`deploy/proxmox-vm/bootstrap-vm.sh`](deploy/proxmox-vm/bootstrap-vm.sh).
 
 ### Key `.env` Configuration
