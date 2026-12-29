@@ -30,7 +30,7 @@ export interface BmwWheelOption {
 }
 
 /** Asset cache-buster for standalone iOS PWA / CDN caches */
-export const VEHICLE_LOOK_ASSET_V = "107";
+export const VEHICLE_LOOK_ASSET_V = "108";
 
 const vUrl = (p: string) => `${p}?v=${VEHICLE_LOOK_ASSET_V}`;
 
