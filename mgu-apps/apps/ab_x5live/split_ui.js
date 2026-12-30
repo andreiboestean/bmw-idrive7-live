@@ -307,11 +307,17 @@ function drawHeader(cv, W, activeTab, badges, lc) {
     }
 }
 
-/** Quiet surface used by Briefing. Number labels are no longer drawn: the content is not a sequence. */
+/** Quiet surface used by Briefing & Vami. In BMW PAD mode, upgrades automatically to satin architectural card with M tricolor bar. */
 function drawSplitCard(cv, x, y, w, h, accent, numLabel, title, subtitle) {
-    cv.roundRect(x, y, w, h, 12, INK.surface);
-    if (title) cv.text(title, x + 24, y + 42, 20, INK.ink2, { literal: true });
-    if (subtitle) cv.text(subtitle, x + 24, y + 68, 20, INK.ink3, { literal: true });
+    const isPad = INK.night === '#070A10' || INK.night === '#F2F4F8';
+    const r = isPad ? 18 : 12;
+    cv.roundRect(x, y, w, h, r, INK.surface);
+    if (isPad) {
+        cv.strokeRoundRect(x, y, w, h, r, 1.5, INK.hair);
+        drawPadMBar(cv, x + 24, y + 10, 56, 3, -1);
+    }
+    if (title) cv.text(title, x + 24, y + (isPad ? 46 : 42), 20, isPad ? INK.ink : INK.ink2, { font: isPad ? 'bold' : 'label', literal: true });
+    if (subtitle) cv.text(subtitle, x + 24, y + (isPad ? 72 : 68), 20, INK.ink3, { literal: true });
 }
 
 /* ---------- small, reusable marks ---------- */

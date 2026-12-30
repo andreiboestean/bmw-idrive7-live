@@ -184,7 +184,8 @@ export function BmwPadTopBar({
       : dict.themeDark;
 
   return (
-    <header
+    <div
+      role="banner"
       className="x5-pad-topbar sticky top-0 z-30 select-none"
       style={{ paddingTop: "max(6px, env(safe-area-inset-top))" }}
     >
@@ -387,7 +388,7 @@ export function BmwPadTopBar({
           {statusLabel}
         </span>
       </div>
-    </header>
+    </div>
   );
 }
 

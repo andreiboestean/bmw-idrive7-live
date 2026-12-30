@@ -602,136 +602,214 @@ body:has(#x5-live-root),body:has(#x5-live-root) main{overflow-x:clip!important}
   #x5-live-root .bar>i{transition:none!important}
 }
 
-/* ================= MY BMW PAD (NEUE KLASSE / iPAD) VISUAL SYSTEM ================= */
+/* ================= MY BMW PAD (NEUE KLASSE / iPAD) FULL DESIGN SYSTEM ================= */
 #x5-live-root[data-ui="bmw-pad"]{
-  --bg:#07090E;
-  --bgWash:radial-gradient(88% 480px at 50% -36px,rgba(28,105,212,.22),rgba(0,160,227,.06) 44%,transparent 74%);
-  --card:rgba(15,19,28,.92);
-  --cardSolid:#101520;
-  --card2:rgba(255,255,255,.046);
-  --cardHighlight:rgba(255,255,255,.11);
-  --line:rgba(255,255,255,.095);
-  --text:#F3F6FB;
-  --muted:#8B96AA;
+  --bg:#06080E;
+  --bgWash:
+    radial-gradient(88% 520px at 50% -40px,rgba(28,105,212,.25),rgba(0,160,227,.07) 42%,transparent 72%),
+    radial-gradient(rgba(255,255,255,.034) 1px,transparent 1px);
+  --bgSize:100% 100%,28px 28px;
+  --card:linear-gradient(180deg,rgba(20,26,39,.94) 0%,rgba(12,16,25,.96) 100%);
+  --cardSolid:#101521;
+  --card2:rgba(255,255,255,.044);
+  --cardHighlight:rgba(255,255,255,.12);
+  --line:rgba(255,255,255,.10);
+  --text:#F4F7FC;
+  --muted:#8B97AD;
   --accent:#1C69D4;
   --accentBright:#38BDF8;
-  --accentSoft:rgba(28,105,212,.18);
-  --accentGlow:rgba(0,160,227,.45);
+  --accentSoft:rgba(28,105,212,.20);
+  --accentGlow:rgba(0,160,227,.48);
   --green:#22C55E;
   --greenSoft:rgba(34,197,94,.16);
   --amber:#F59E0B;
   --amberSoft:rgba(245,158,11,.16);
   --red:#EF4444;
-  --ringTrack:rgba(255,255,255,.085);
-  --navBg:rgba(7,9,14,.84);
-  --dockBg:rgba(14,18,27,.92);
+  --ringTrack:rgba(255,255,255,.09);
+  --navBg:rgba(6,8,14,.86);
+  --dockBg:rgba(13,17,27,.94);
   --padNavActiveText:#FFFFFF;
-  --padNavPill:linear-gradient(135deg,rgba(28,105,212,.92),rgba(0,160,227,.72));
-  --pbarThumb:rgba(255,255,255,.12);
-  --sheetBg:rgba(14,18,27,.96);
-  --shadow:0 1px 0 rgba(255,255,255,.09) inset,0 16px 40px rgba(0,0,0,.52);
-  --dockShadow:0 1px 0 rgba(255,255,255,.12) inset,0 18px 46px rgba(0,0,0,.68);
+  --padNavPill:linear-gradient(135deg,#1C69D4 0%,#00A0E3 100%);
+  --pbarThumb:linear-gradient(135deg,#1C69D4 0%,#00A0E3 100%);
+  --pbarActiveText:#FFFFFF;
+  --sheetBg:linear-gradient(180deg,#131926 0%,#0B0F18 100%);
+  --shadow:0 1px 0 rgba(255,255,255,.10) inset,0 18px 42px rgba(0,0,0,.56);
+  --dockShadow:0 1px 0 rgba(255,255,255,.13) inset,0 20px 50px rgba(0,0,0,.72);
 }
 #x5-live-root[data-ui="bmw-pad"][data-theme="light"]{
-  --bg:#F2F4F8;
-  --bgWash:radial-gradient(88% 420px at 50% -36px,rgba(28,105,212,.095),rgba(0,160,227,.035) 45%,transparent 74%);
-  --card:#FFFFFF;
+  --bg:#EEF1F7;
+  --bgWash:
+    radial-gradient(88% 440px at 50% -36px,rgba(28,105,212,.11),rgba(0,160,227,.04) 44%,transparent 74%),
+    radial-gradient(rgba(15,23,42,.04) 1px,transparent 1px);
+  --bgSize:100% 100%,28px 28px;
+  --card:linear-gradient(180deg,#FFFFFF 0%,#F9FBFF 100%);
   --cardSolid:#FFFFFF;
-  --card2:#F3F5F9;
+  --card2:#F1F4FA;
   --cardHighlight:rgba(255,255,255,1);
-  --line:rgba(15,23,42,.085);
-  --text:#0D121C;
-  --muted:#5A6577;
+  --line:rgba(15,23,42,.095);
+  --text:#0C111B;
+  --muted:#566276;
   --accent:#1C69D4;
   --accentBright:#1C69D4;
   --accentSoft:rgba(28,105,212,.11);
-  --accentGlow:rgba(28,105,212,.26);
+  --accentGlow:rgba(28,105,212,.28);
   --green:#15803D;
   --greenSoft:rgba(21,128,61,.11);
   --amber:#B45309;
   --amberSoft:rgba(180,83,9,.11);
   --red:#DC2626;
-  --ringTrack:rgba(15,23,42,.08);
-  --navBg:rgba(242,244,248,.86);
-  --dockBg:rgba(255,255,255,.94);
+  --ringTrack:rgba(15,23,42,.085);
+  --navBg:rgba(238,241,247,.88);
+  --dockBg:rgba(255,255,255,.95);
   --padNavActiveText:#FFFFFF;
-  --padNavPill:linear-gradient(135deg,#1C69D4,#0B56BF);
-  --pbarThumb:#FFFFFF;
-  --sheetBg:rgba(255,255,255,.98);
-  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.06);
-  --dockShadow:0 1px 0 rgba(255,255,255,.95) inset,0 14px 36px rgba(15,23,42,.13);
+  --padNavPill:linear-gradient(135deg,#1C69D4 0%,#0B56BF 100%);
+  --pbarThumb:linear-gradient(135deg,#1C69D4 0%,#0B56BF 100%);
+  --pbarActiveText:#FFFFFF;
+  --sheetBg:linear-gradient(180deg,#FFFFFF 0%,#F6F8FC 100%);
+  --shadow:0 1px 0 #FFFFFF inset,0 2px 6px rgba(15,23,42,.04),0 14px 32px rgba(15,23,42,.07);
+  --dockShadow:0 1px 0 rgba(255,255,255,.98) inset,0 16px 38px rgba(15,23,42,.14);
 }
-body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="dark"]){background:#07090E!important}
-body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="light"]){background:#F2F4F8!important}
+#x5-live-root[data-ui="bmw-pad"]{
+  background-repeat:no-repeat,repeat;
+  background-size:var(--bgSize);
+}
+body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="dark"]){background:#06080E!important}
+body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="light"]){background:#EEF1F7!important}
 #x5-live-root[data-ui="bmw-pad"] .x5-pad-topbar{
   background:var(--navBg);
-  backdrop-filter:saturate(180%) blur(22px);
-  -webkit-backdrop-filter:saturate(180%) blur(22px);
+  backdrop-filter:saturate(180%) blur(24px);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);
   border-bottom:1px solid var(--line);
 }
 #x5-live-root[data-ui="bmw-pad"] .x5-pad-navrail{
   background:var(--card2);
   border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--cardHighlight);
 }
 #x5-live-root[data-ui="bmw-pad"] .x5-pad-navpill{
   background:var(--padNavPill);
-  box-shadow:0 4px 14px var(--accentGlow);
+  box-shadow:0 4px 16px var(--accentGlow);
 }
 #x5-live-root[data-ui="bmw-pad"] .x5-pad-dock{
   background:var(--dockBg);
   backdrop-filter:saturate(190%) blur(24px);
   -webkit-backdrop-filter:saturate(190%) blur(24px);
   border:1px solid var(--line);
-  border-radius:20px;
+  border-radius:18px;
   box-shadow:var(--dockShadow);
 }
 #x5-live-root[data-ui="bmw-pad"] .card{
-  border-radius:18px;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  transition:border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.22,1,.36,1);
-}
-#x5-live-root[data-ui="bmw-pad"] .stat-pill{
+  background:var(--card);
   border-radius:16px;
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
   position:relative;
+  transition:border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.22,1,.36,1);
+}
+#x5-live-root[data-ui="bmw-pad"] .stat-pill{
+  background:var(--card);
+  border-radius:14px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  position:relative;
   overflow:hidden;
+  padding:12px 14px 12px 16px;
   transition:border-color .2s ease,transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
 }
 #x5-live-root[data-ui="bmw-pad"] .stat-pill::before{
   content:"";
   position:absolute;
-  left:0;top:12px;bottom:12px;width:3px;
+  left:0;top:10px;bottom:10px;width:3px;
   border-radius:0 4px 4px 0;
-  background:var(--accent);
-  opacity:.72;
+  background:var(--pillTone,var(--accent));
+  opacity:.9;
 }
-#x5-live-root[data-ui="bmw-pad"] .dtile{border-radius:12px}
-#x5-live-root[data-ui="bmw-pad"] .btn{border-radius:12px}
+#x5-live-root[data-ui="bmw-pad"] .dtile,
+#x5-live-root[data-ui="bmw-pad"] .x5-dtile-lg{
+  background:var(--card2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:inset 0 1px 0 var(--cardHighlight);
+}
+#x5-live-root[data-ui="bmw-pad"] .btn{
+  border-radius:12px;
+  letter-spacing:.005em;
+  transition:transform .14s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,border-color .2s ease;
+}
+#x5-live-root[data-ui="bmw-pad"] .btn-primary{
+  background:var(--padNavPill);
+  box-shadow:0 6px 20px var(--accentGlow);
+}
 #x5-live-root[data-ui="bmw-pad"] .chip{border-radius:10px}
-#x5-live-root[data-ui="bmw-pad"] .x5-pbar{border-radius:12px}
+#x5-live-root[data-ui="bmw-pad"] .x5-pbar{
+  border-radius:12px;
+  background:var(--card);
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-pbar [aria-selected="true"]{color:var(--pbarActiveText)!important}
+#x5-live-root[data-ui="bmw-pad"] .x5-sheet{
+  background:var(--sheetBg);
+  border-radius:20px;
+  overflow:hidden;
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-sheet::before{
+  content:"";
+  display:block;
+  height:3px;
+  width:100%;
+  flex-shrink:0;
+  background:linear-gradient(90deg,#00A0E3 0%,#00A0E3 33.3%,#1C69D4 33.3%,#1C69D4 66.6%,#E2231A 66.6%,#E2231A 100%);
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-row-active{
+  background:var(--accentSoft);
+  box-shadow:none;
+  position:relative;
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-row-active::before{
+  content:"";
+  position:absolute;
+  left:0;top:6px;bottom:6px;width:3.5px;
+  border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#00A0E3 0%,#1C69D4 50%,#E2231A 100%);
+}
+#x5-live-root[data-ui="bmw-pad"] .bar{height:7px}
 #x5-live-root[data-ui="bmw-pad"] .x5-desktop-stage{
   background:var(--card);
   border:1px solid var(--line);
-  border-radius:20px;
+  border-radius:18px;
   box-shadow:var(--shadow);
   padding:18px 20px 16px;
   position:relative;
   overflow:hidden;
 }
+#x5-live-root[data-ui="bmw-pad"] .x5-desktop-stage::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent 0%,rgba(0,160,227,.55) 28%,rgba(28,105,212,.8) 50%,rgba(226,35,26,.45) 72%,transparent 100%);
+  pointer-events:none;
+}
 #x5-live-root[data-ui="bmw-pad"] .x5-pad-stage-strip{
   background:var(--card2);
   border:1px solid var(--line);
-  border-radius:14px;
+  border-radius:12px;
+  box-shadow:inset 0 1px 0 var(--cardHighlight);
+}
+#x5-live-root[data-ui="bmw-pad"] h1{
+  letter-spacing:-0.035em;
+  font-weight:800;
 }
 @media (hover:hover){
   #x5-live-root[data-ui="bmw-pad"] .stat-pill:hover{
     transform:translateY(-2px);
-    border-color:rgba(28,105,212,.42);
+    border-color:rgba(0,160,227,.45);
+    box-shadow:0 10px 26px rgba(28,105,212,.16);
   }
   #x5-live-root[data-ui="bmw-pad"] .card:hover{
-    border-color:rgba(28,105,212,.26);
+    border-color:rgba(0,160,227,.30);
+  }
+  #x5-live-root[data-ui="bmw-pad"] .btn-primary:hover{
+    transform:translateY(-1px);
+    box-shadow:0 8px 24px var(--accentGlow);
   }
 }
 @media (min-width:768px){
@@ -3504,7 +3582,21 @@ export default function LivePage() {
                       : "grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4 x5-stare-quick"
                   }
                 >
-                  <div className="stat-pill flex items-center gap-2.5">
+                  <div
+                    className="stat-pill flex items-center gap-2.5"
+                    style={
+                      isPad
+                        ? ({
+                            "--pillTone":
+                              d?.locked === true
+                                ? "var(--green)"
+                                : d?.locked === false
+                                ? "var(--amber)"
+                                : "var(--muted)",
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                       style={{
@@ -3532,7 +3624,21 @@ export default function LivePage() {
                     </div>
                   </div>
 
-                  <div className="stat-pill flex items-center gap-2.5">
+                  <div
+                    className="stat-pill flex items-center gap-2.5"
+                    style={
+                      isPad
+                        ? ({
+                            "--pillTone":
+                              d?.locked === true
+                                ? "var(--green)"
+                                : d?.locked === false
+                                ? "var(--amber)"
+                                : "var(--muted)",
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                       style={{
@@ -3550,7 +3656,21 @@ export default function LivePage() {
                     </div>
                   </div>
 
-                  <div className="stat-pill flex items-center gap-2.5">
+                  <div
+                    className="stat-pill flex items-center gap-2.5"
+                    style={
+                      isPad
+                        ? ({
+                            "--pillTone":
+                              d?.locked === true
+                                ? "var(--green)"
+                                : d?.locked === false
+                                ? "var(--amber)"
+                                : "var(--muted)",
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                       style={{ background: "var(--accentSoft)", color: "var(--accent)" }}
@@ -3565,7 +3685,21 @@ export default function LivePage() {
                     </div>
                   </div>
 
-                  <div className="stat-pill flex items-center gap-2.5">
+                  <div
+                    className="stat-pill flex items-center gap-2.5"
+                    style={
+                      isPad
+                        ? ({
+                            "--pillTone":
+                              d?.locked === true
+                                ? "var(--green)"
+                                : d?.locked === false
+                                ? "var(--amber)"
+                                : "var(--muted)",
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                  >
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                       style={{ background: "var(--card2)", color: "var(--muted)" }}
@@ -3679,23 +3813,26 @@ export default function LivePage() {
             {/* ================= TAB 2: CURSE ================= */}
             {tab === "curse" && d && (
               <motion.div
-                key="tab-curse"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                key={`tab-curse-${uiStyle}`}
+                initial={{ opacity: 0, y: isPad ? 12 : 8, scale: isPad ? 0.992 : 1 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                transition={{ duration: isPad ? 0.34 : 0.2, ease: EASE_OUT_EXPO }}
                 className="space-y-3 lg:space-y-4"
               >
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-baseline justify-between lg:justify-start lg:gap-3 px-1">
-                    <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.tripsTitle}</h1>
-                    <span className="muted" style={{ fontSize: 12.5 }}>
-                      {tripTotals.count} {fmtCountL(lang, tripTotals.count, { ro: ["cursă", "curse"], ru: ["поездка", "поездки", "поездок"], en: ["trip", "trips"] })}
-                      {tripTotals.minutes > 0 ? ` · ${dur(tripTotals.minutes)}` : ""}
-                    </span>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <div className="px-1">
+                    {isPad && <MTricolorBar className="w-8 mb-1.5" height={2.5} shimmer />}
+                    <div className="flex items-baseline justify-between md:justify-start md:gap-3">
+                      <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.tripsTitle}</h1>
+                      <span className="muted" style={{ fontSize: 12.5 }}>
+                        {tripTotals.count} {fmtCountL(lang, tripTotals.count, { ro: ["cursă", "curse"], ru: ["поездка", "поездки", "поездок"], en: ["trip", "trips"] })}
+                        {tripTotals.minutes > 0 ? ` · ${dur(tripTotals.minutes)}` : ""}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="lg:w-[340px] shrink-0">
+                  <div className="md:w-[340px] shrink-0">
                     <SpringPeriodBar
                       groupId="trips"
                       lang={lang}
@@ -3709,12 +3846,21 @@ export default function LivePage() {
                 </div>
 
                 {/* Total pe perioada selectată */}
-                <div className="card p-4 lg:p-5 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-6">
+                <motion.div
+                  initial={isPad ? { opacity: 0, y: 12 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: isPad ? 0.05 : 0, ease: EASE_OUT_EXPO }}
+                  className="card p-4 lg:p-5 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-6"
+                >
                   <div className="space-y-2.5 lg:w-[340px] xl:w-[400px] shrink-0">
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="flex items-baseline gap-2 min-w-0">
                         <span className="whitespace-nowrap shrink-0" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
-                          {fmtNum(tripTotals.km, 1)}{" "}
+                          {isPad ? (
+                            <AnimatedNumber value={tripTotals.km} format={(n) => fmtNum(n, 1)} />
+                          ) : (
+                            fmtNum(tripTotals.km, 1)
+                          )}{" "}
                           <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{tr.km}</span>
                         </span>
                         {tripTotals.km > 0 && (
@@ -3728,7 +3874,7 @@ export default function LivePage() {
                               borderColor: "transparent",
                             }}
                           >
-                            ⚡ {tripTotals.elPct}% {tr.electricPctLabel}
+                            ⚡ {isPad ? <AnimatedNumber value={tripTotals.elPct} format={(n) => String(Math.round(n))} /> : tripTotals.elPct}% {tr.electricPctLabel}
                           </span>
                         )}
                       </div>
@@ -3758,7 +3904,7 @@ export default function LivePage() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </motion.div>
 
                 {tripsByDay.length === 0 && (
                   <div className="card p-5 muted text-sm text-center">
@@ -3965,23 +4111,26 @@ export default function LivePage() {
             )}
             {tab === "incarcari" && d && (
               <motion.div
-                key="tab-incarcari"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                key={`tab-incarcari-${uiStyle}`}
+                initial={{ opacity: 0, y: isPad ? 12 : 8, scale: isPad ? 0.992 : 1 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                transition={{ duration: isPad ? 0.34 : 0.2, ease: EASE_OUT_EXPO }}
                 className="space-y-3 lg:space-y-4"
               >
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-baseline justify-between lg:justify-start lg:gap-3 px-1">
-                    <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.energyTitle}</h1>
-                    <span className="muted" style={{ fontSize: 12.5 }}>
-                      {chargeTotals.count} {fmtCountL(lang, chargeTotals.count, { ro: ["sesiune", "sesiuni"], ru: ["сессия", "сессии", "сессий"], en: ["session", "sessions"] })}
-                      {chargeTotals.minutes > 0 ? ` · ${dur(chargeTotals.minutes)}` : ""}
-                    </span>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <div className="px-1">
+                    {isPad && <MTricolorBar className="w-8 mb-1.5" height={2.5} shimmer />}
+                    <div className="flex items-baseline justify-between md:justify-start md:gap-3">
+                      <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>{tr.energyTitle}</h1>
+                      <span className="muted" style={{ fontSize: 12.5 }}>
+                        {chargeTotals.count} {fmtCountL(lang, chargeTotals.count, { ro: ["sesiune", "sesiuni"], ru: ["сессия", "сессии", "сессий"], en: ["session", "sessions"] })}
+                        {chargeTotals.minutes > 0 ? ` · ${dur(chargeTotals.minutes)}` : ""}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="hidden lg:block lg:w-[340px] shrink-0">
+                  <div className="hidden md:block md:w-[340px] shrink-0">
                     <SpringPeriodBar
                       groupId="charges-desktop"
                       lang={lang}
@@ -4054,7 +4203,7 @@ export default function LivePage() {
                   </div>
                 )}
 
-                <div className="lg:hidden">
+                <div className="md:hidden">
                   <SpringPeriodBar
                     groupId="charges"
                     lang={lang}
@@ -4299,17 +4448,20 @@ export default function LivePage() {
             {/* ================= TAB 4: SERVICE & SISTEM ================= */}
             {tab === "service" && d && (
               <motion.div
-                key="tab-service"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
+                key={`tab-service-${uiStyle}`}
+                initial={{ opacity: 0, y: isPad ? 12 : 8, scale: isPad ? 0.992 : 1 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                transition={{ duration: isPad ? 0.34 : 0.2, ease: EASE_OUT_EXPO }}
                 className="space-y-3 lg:space-y-5"
               >
-                <div className="flex items-center justify-between px-1 gap-2">
-                  <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>
-                    {tr.serviceTitle}
-                  </h1>
+                <div className="flex items-end justify-between px-1 gap-2">
+                  <div>
+                    {isPad && <MTricolorBar className="w-8 mb-1.5" height={2.5} shimmer />}
+                    <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em" }}>
+                      {tr.serviceTitle}
+                    </h1>
+                  </div>
                   <span
                     className="chip shrink-0"
                     style={{

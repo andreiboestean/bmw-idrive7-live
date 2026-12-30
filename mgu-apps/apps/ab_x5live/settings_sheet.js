@@ -224,13 +224,22 @@ function createSettingsHub(opts) {
 
             // topics rail
             const railX = 24, railW = 340, top = TOP;
+            const isPad = INK.bg === '#070A10' || INK.bg === '#F2F4F8';
+            if (isPad) {
+                r.fillRect(railX + 16, top + 2, 18, 3, '#00A0E3');
+                r.fillRect(railX + 34, top + 2, 18, 3, '#1C69D4');
+                r.fillRect(railX + 52, top + 2, 18, 3, '#E2231A');
+            }
             r.text(T.title, railX + 16, top + 34, 32, INK.ink, { font: 'bold', literal: true });
             const itemH = Math.floor((bottom - top - 72) / sections.length);
             for (let i = 0; i < sections.length; i++) {
                 const y = top + 64 + i * itemH, on = i === sel;
-                if (on) r.roundRect(railX, y + 4, railW, itemH - 8, 10, INK.raised);
-                if (on) r.roundRect(railX, y + 14, 4, itemH - 28, 2, INK.focus);
-                if (fz(i)) r.strokeRoundRect(railX, y + 4, railW, itemH - 8, 10, 2, INK.focus);
+                if (on) {
+                    r.roundRect(railX, y + 4, railW, itemH - 8, isPad ? 14 : 10, INK.raised);
+                    if (isPad) r.strokeRoundRect(railX, y + 4, railW, itemH - 8, 14, 1.5, INK.hair);
+                    r.roundRect(railX, y + 14, 4, itemH - 28, 2, INK.focus);
+                }
+                if (fz(i)) r.strokeRoundRect(railX, y + 4, railW, itemH - 8, isPad ? 14 : 10, 2, INK.focus);
                 r.text(sections[i].id === 'nav' ? nav.title(lc) : T.sec[sections[i].id], railX + 20, y + Math.round(itemH / 2) + Math.round(Z.rail * 0.36), Z.rail, on ? INK.ink : INK.ink2, { font: on ? 'bold' : 'label', literal: true });
                 const idx = i;
                 touch.push({ x: railX, y: y, w: railW, h: itemH, act: () => { nav.cancel(); sel = idx; inRows = false; row = 0; return null; } });
@@ -239,6 +248,11 @@ function createSettingsHub(opts) {
             // the open topic
             const px = railX + railW + 40, pw = 1600 - 40 - px;
             const s = sections[sel];
+            if (isPad) {
+                r.fillRect(px, top + 2, 22, 3, '#00A0E3');
+                r.fillRect(px + 22, top + 2, 22, 3, '#1C69D4');
+                r.fillRect(px + 44, top + 2, 22, 3, '#E2231A');
+            }
             r.text(s.id === 'nav' ? nav.title(lc) : T.sec[s.id], px, top + 34, 32, INK.ink, { font: 'bold', literal: true });
             const hint = s.id === 'nav' ? nav.hint(lc) : T.hint[s.id];
             if (hint) r.text(hint, px, top + 66, 20, INK.ink2, { literal: true });
@@ -248,8 +262,10 @@ function createSettingsHub(opts) {
             // fixed-width block equally, so every row ends in the same place and the buttons stay proportional.
             const rowH = Z.rowH, bh = Z.bh, segX = px + pw - SEG_W, labelW = segX - px - 24;
             const button = (bx, mid, bw, label, on, f) => {
-                r.roundRect(bx, mid - bh / 2, bw, bh, 14, on ? INK.focus : INK.surface);
-                if (f) r.strokeRoundRect(bx, mid - bh / 2, bw, bh, 14, 2, INK.focus);
+                const br = isPad ? 16 : 14;
+                r.roundRect(bx, mid - bh / 2, bw, bh, br, on ? INK.focus : INK.surface);
+                if (isPad && !on) r.strokeRoundRect(bx, mid - bh / 2, bw, bh, br, 1.5, INK.hair);
+                if (f) r.strokeRoundRect(bx, mid - bh / 2, bw, bh, br, 2, INK.focus);
                 const size = fitSize(r, label, bw - 24);
                 const onText = INK.focus === '#F4F7FA' ? '#000000' : '#FFFFFF';
                 r.text(label, bx + bw / 2, mid + Math.round(size * 0.36), size, on ? onText : INK.ink2, { font: 'bold', align: 'center', literal: true });
