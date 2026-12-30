@@ -47,7 +47,7 @@ export function VehicleHero({
     <div
       className={`relative mx-auto flex items-center justify-center w-full ${
         compact
-          ? "max-w-[320px]"
+          ? "max-w-[320px] lg:max-w-[440px]"
           : desktopStage
           ? "max-w-[480px] lg:max-w-[620px] xl:max-w-[680px]"
           : "max-w-[480px]"
@@ -86,7 +86,7 @@ export function VehicleHero({
         transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
         className={`relative w-full select-none ${
           compact
-            ? "max-h-[156px] max-w-[311px]"
+            ? "max-h-[156px] max-w-[311px] lg:max-h-[210px] lg:max-w-[419px]"
             : desktopStage
             ? "max-h-[220px] max-w-[439px] lg:max-h-[290px] lg:max-w-[579px] xl:max-h-[324px] xl:max-w-[647px]"
             : "max-h-[220px] max-w-[439px]"

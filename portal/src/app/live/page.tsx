@@ -1161,8 +1161,8 @@ function CarActivityCard() {
     return () => clearInterval(t);
   }, [load]);
   return (
-    <div className="card overflow-hidden">
-      <div className="px-4 py-3 flex items-center justify-between gap-2">
+    <div className="card overflow-hidden h-full flex flex-col">
+      <div className="px-4 py-3 flex items-center justify-between gap-2 shrink-0">
         <div className="font-semibold flex items-center gap-2">
           <Hand className="w-4 h-4" style={{ color: "var(--accent)" }} />
           {tr.carActivity}
@@ -1172,20 +1172,22 @@ function CarActivityCard() {
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
       </div>
-      {loading && <div className="row px-4 py-3 muted text-sm">{tr.loading}</div>}
-      {!loading && items.length === 0 && (
-        <div className="row px-4 py-3 muted text-sm">{tr.noActivityYet}</div>
-      )}
-      {items.map((it, i) => {
-        const k = ACTIVITY_LABEL[it.kind];
-        return (
-          <div key={it.at + i} className="row px-4 py-2 text-sm flex items-start gap-3">
-            <span className="muted tabular-nums shrink-0" style={{ minWidth: 118 }}>{fmtDateTimeShortL(lang, it.at)}</span>
-            <span className="shrink-0 font-medium" style={{ color: k.color, minWidth: 96 }}>{tr.activities[it.kind] || k.label}</span>
-            <span className="break-all" style={{ color: it.kind === "media_err" ? k.color : undefined }}>{it.text}</span>
-          </div>
-        );
-      })}
+      <div className="lg:max-h-[420px] lg:overflow-y-auto flex-1">
+        {loading && <div className="row px-4 py-3 muted text-sm">{tr.loading}</div>}
+        {!loading && items.length === 0 && (
+          <div className="row px-4 py-3 muted text-sm">{tr.noActivityYet}</div>
+        )}
+        {items.map((it, i) => {
+          const k = ACTIVITY_LABEL[it.kind];
+          return (
+            <div key={it.at + i} className="row px-4 py-2 text-sm flex items-start gap-3">
+              <span className="muted tabular-nums shrink-0" style={{ minWidth: 118 }}>{fmtDateTimeShortL(lang, it.at)}</span>
+              <span className="shrink-0 font-medium" style={{ color: k.color, minWidth: 96 }}>{tr.activities[it.kind] || k.label}</span>
+              <span className="break-all" style={{ color: it.kind === "media_err" ? k.color : undefined }}>{it.text}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1308,8 +1310,8 @@ function CarLogsCard() {
   };
 
   return (
-    <div className="card overflow-hidden">
-      <div className="px-4 py-3 flex items-center justify-between gap-2">
+    <div className="card overflow-hidden h-full flex flex-col">
+      <div className="px-4 py-3 flex items-center justify-between gap-2 shrink-0">
         <div className="font-semibold flex items-center gap-2">
           <FileText className="w-4 h-4" style={{ color: "var(--accent)" }} />
           {tr.carLogs}
@@ -1357,6 +1359,7 @@ function CarLogsCard() {
         </div>
       </div>
 
+      <div className="lg:max-h-[420px] lg:overflow-y-auto flex-1">
       {cmds.wantLogs && (
         <div className="row px-4 py-2.5 text-xs" style={{ background: "var(--amberSoft)", color: "var(--amber)" }}>
           {tr.logReqActive1} ({cmds.wantLogsRequestedAt ? agoL(lang, cmds.wantLogsRequestedAt) : tr.now}). {tr.logReqActive2} {cmds.wantLogsLines} {tr.logReqActive3}
@@ -1517,6 +1520,7 @@ function CarLogsCard() {
           </div>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -1979,7 +1983,7 @@ function VehicleAppearanceCard({
   const activeWheel = getWheelOption(draft.wheels);
 
   return (
-    <div className="card p-4 space-y-3.5">
+    <div className="card p-4 lg:p-5 space-y-3.5 lg:space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-semibold">
           <Palette className="w-4 h-4" style={{ color: "var(--accent)" }} />
@@ -1995,157 +1999,164 @@ function VehicleAppearanceCard({
         </button>
       </div>
 
-      {/* Live interactive preview */}
-      <div
-        className="rounded-2xl py-2 px-2 flex flex-col items-center justify-center"
-        style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
-      >
-        <VehicleHero look={draft} theme={theme} compact />
-        <div className="muted text-[11px] mt-1 text-center">
-          {activeColor.name[lang]} · {activeWheel.name[lang]}
-        </div>
-      </div>
-
-      {/* License plate + country strip */}
-      <div className="space-y-1.5">
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.plateLabel}</div>
-        <input
-          type="text"
-          maxLength={14}
-          placeholder={vl.platePlaceholder}
-          value={draft.plate}
-          onChange={(e) => updateDraft({ plate: e.target.value })}
-          style={{
-            ...inputStyle,
-            width: "100%",
-            padding: "8px 11px",
-            borderRadius: 10,
-            fontSize: 14,
-            fontWeight: 700,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-          }}
-        />
-        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-          <span className="muted text-[11.5px] mr-0.5">{vl.countryLabel}:</span>
-          {PLATE_COUNTRIES.map((code) => {
-            const on = draft.plateCountry === code;
-            return (
-              <button
-                key={code || "none"}
-                type="button"
-                onClick={() => updateDraft({ plateCountry: code })}
-                className="chip cursor-pointer"
-                style={{
-                  padding: "3px 8px",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  background: on ? "var(--accent)" : "var(--card2)",
-                  color: on ? "#fff" : "var(--muted)",
-                  borderColor: "transparent",
-                }}
-              >
-                {code || vl.none}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Exterior paint swatches */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.colorLabel}</span>
-          <span className="muted text-[11.5px] truncate">{activeColor.name[lang]}</span>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {BMW_COLORS.map((c) => {
-            const on = draft.color === c.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => updateDraft({ color: c.id })}
-                title={`${c.name[lang]} (${c.code})`}
-                aria-label={c.name[lang]}
-                className="relative flex items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90"
-                style={{
-                  width: 30,
-                  height: 30,
-                  background: `linear-gradient(145deg, ${c.swatch}, ${c.swatch2})`,
-                  border: on ? "2.5px solid var(--accent)" : "1.5px solid rgba(255,255,255,0.28)",
-                  boxShadow: on ? "0 0 0 2px var(--accentSoft)" : "inset 0 1px 2px rgba(255,255,255,0.28)",
-                }}
-              >
-                {on && (
-                  <Check
-                    className="w-3.5 h-3.5"
-                    style={{ color: c.mode === "light" ? "#0b1220" : "#ffffff" }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* OEM BMW Wheels — real BMW G05 studio wheel thumbnails */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.wheelsLabel}</span>
-          <span className="muted text-[11.5px] truncate">{activeWheel.name[lang]}</span>
-        </div>
-        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
-          {BMW_WHEELS.map((w) => {
-            const on = draft.wheels === w.id;
-            return (
-              <button
-                key={w.id}
-                type="button"
-                onClick={() => updateDraft({ wheels: w.id })}
-                className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-left cursor-pointer transition-transform active:scale-[0.98]"
-                style={{
-                  background: on ? "var(--accentSoft)" : "var(--card2)",
-                  border: on ? "1.5px solid var(--accent)" : "1px solid var(--line)",
-                  color: "var(--text)",
-                }}
-              >
-                <img
-                  src={w.thumbUrl}
-                  alt={w.style}
-                  width={36}
-                  height={36}
-                  draggable={false}
-                  className="w-9 h-9 rounded-full shrink-0 object-cover"
-                  style={{
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
-                  }}
-                />
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[12px] font-bold truncate" style={{ color: on ? "var(--accent)" : "var(--text)" }}>
-                    {w.style} · {w.size}
-                  </div>
-                  <div className="muted text-[10.5px] truncate">
-                    {w.name[lang].replace(`${w.style} ${w.size} `, "")}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 pt-0.5">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={saveLook}
-          className="btn btn-primary cursor-pointer"
-          style={{ height: 36, padding: "0 16px", fontSize: 13 }}
+      <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-center">
+        {/* Live interactive preview */}
+        <div
+          className="rounded-2xl py-2 lg:py-6 px-2 lg:px-4 flex flex-col items-center justify-center lg:col-span-5 lg:h-full"
+          style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
         >
-          {vl.saveBtn}
-        </button>
-        {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+          <VehicleHero look={draft} theme={theme} compact />
+          <div className="muted text-[11px] lg:text-[12px] mt-1 lg:mt-2.5 text-center font-medium">
+            {activeColor.name[lang]} · {activeWheel.name[lang]}
+          </div>
+        </div>
+
+        {/* Configurator controls */}
+        <div className="space-y-3.5 lg:col-span-7">
+          {/* License plate + country strip */}
+          <div className="space-y-1.5">
+            <div style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.plateLabel}</div>
+            <div className="space-y-1.5 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
+              <input
+                type="text"
+                maxLength={14}
+                placeholder={vl.platePlaceholder}
+                value={draft.plate}
+                onChange={(e) => updateDraft({ plate: e.target.value })}
+                className="w-full lg:w-52 shrink-0"
+                style={{
+                  ...inputStyle,
+                  padding: "8px 11px",
+                  borderRadius: 10,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                }}
+              />
+              <div className="flex items-center gap-1.5 flex-wrap pt-0.5 lg:pt-0">
+                <span className="muted text-[11.5px] mr-0.5">{vl.countryLabel}:</span>
+                {PLATE_COUNTRIES.map((code) => {
+                  const on = draft.plateCountry === code;
+                  return (
+                    <button
+                      key={code || "none"}
+                      type="button"
+                      onClick={() => updateDraft({ plateCountry: code })}
+                      className="chip cursor-pointer"
+                      style={{
+                        padding: "3px 8px",
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background: on ? "var(--accent)" : "var(--card2)",
+                        color: on ? "#fff" : "var(--muted)",
+                        borderColor: "transparent",
+                      }}
+                    >
+                      {code || vl.none}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Exterior paint swatches */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.colorLabel}</span>
+              <span className="muted text-[11.5px] truncate">{activeColor.name[lang]}</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {BMW_COLORS.map((c) => {
+                const on = draft.color === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => updateDraft({ color: c.id })}
+                    title={`${c.name[lang]} (${c.code})`}
+                    aria-label={c.name[lang]}
+                    className="relative flex items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90"
+                    style={{
+                      width: 30,
+                      height: 30,
+                      background: `linear-gradient(145deg, ${c.swatch}, ${c.swatch2})`,
+                      border: on ? "2.5px solid var(--accent)" : "1.5px solid rgba(255,255,255,0.28)",
+                      boxShadow: on ? "0 0 0 2px var(--accentSoft)" : "inset 0 1px 2px rgba(255,255,255,0.28)",
+                    }}
+                  >
+                    {on && (
+                      <Check
+                        className="w-3.5 h-3.5"
+                        style={{ color: c.mode === "light" ? "#0b1220" : "#ffffff" }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* OEM BMW Wheels — real BMW G05 studio wheel thumbnails */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.wheelsLabel}</span>
+              <span className="muted text-[11.5px] truncate">{activeWheel.name[lang]}</span>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+              {BMW_WHEELS.map((w) => {
+                const on = draft.wheels === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => updateDraft({ wheels: w.id })}
+                    className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-left cursor-pointer transition-transform active:scale-[0.98]"
+                    style={{
+                      background: on ? "var(--accentSoft)" : "var(--card2)",
+                      border: on ? "1.5px solid var(--accent)" : "1px solid var(--line)",
+                      color: "var(--text)",
+                    }}
+                  >
+                    <img
+                      src={w.thumbUrl}
+                      alt={w.style}
+                      width={36}
+                      height={36}
+                      draggable={false}
+                      className="w-9 h-9 rounded-full shrink-0 object-cover"
+                      style={{
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
+                      }}
+                    />
+                    <div className="min-w-0 leading-tight">
+                      <div className="text-[12px] font-bold truncate" style={{ color: on ? "var(--accent)" : "var(--text)" }}>
+                        {w.style} · {w.size}
+                      </div>
+                      <div className="muted text-[10.5px] truncate">
+                        {w.name[lang].replace(`${w.style} ${w.size} `, "")}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 pt-0.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={saveLook}
+              className="btn btn-primary cursor-pointer"
+              style={{ height: 36, padding: "0 16px", fontSize: 13 }}
+            >
+              {vl.saveBtn}
+            </button>
+            {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -3991,34 +4002,30 @@ export default function LivePage() {
                   </div>
                 </div>
 
-                {/* Row 1: Aspect + Service Plan | Benzină + Prețuri */}
+                {/* Row 1 (Full-width Desktop BMW Individual Configurator; mobile vertical) */}
+                <VehicleAppearanceCard
+                  look={vehicleLook}
+                  theme={theme}
+                  onChange={setVehicleLook}
+                  onSaved={() => load(true)}
+                />
+
+                {/* Row 2: Service & Benzină (stânga) | Prețuri & Radar (dreapta) — coloane echilibrate */}
                 <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
                   <div className="space-y-3 lg:space-y-5 lg:col-span-6">
-                    <VehicleAppearanceCard
-                      look={vehicleLook}
-                      theme={theme}
-                      onChange={setVehicleLook}
-                      onSaved={() => load(true)}
-                    />
-
                     <ServicePlanCard
                       items={d.servicePlan || []}
                       odometerKm={d.odometerKm}
                       onSaved={() => load(false)}
                     />
-                  </div>
 
-                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
                     <FuelCard d={d} onSaved={() => load(true)} />
-
-                    <PricesCard d={d} onSaved={() => load(true)} />
                   </div>
-                </div>
 
-                {/* Row 2: Radar + Locuri + App MGU | Activitate + Loguri */}
-                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
                   <div className="space-y-3 lg:space-y-5 lg:col-span-6">
-                    {/* Radar & Camere (MD / RO) */}
+                    <PricesCard d={d} onSaved={() => load(true)} />
+
+                    {/* Radar & Camere (MD / RO / BG / GR) */}
                     <div className="card p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
@@ -4053,9 +4060,14 @@ export default function LivePage() {
                           : tr.loadingCams}
                       </div>
                     </div>
+                  </div>
+                </div>
 
+                {/* Row 3: Locuri salvate + Aplicația din mașină (înălțimi egale pe desktop) */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
+                  <div className={d.health ? "lg:col-span-7" : "lg:col-span-12"}>
                     {/* Locuri salvate configurabile */}
-                    <div className="card overflow-hidden">
+                    <div className="card overflow-hidden h-full">
                       <div className="px-4 py-3 flex items-center justify-between gap-2">
                         <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
                           <MapPin className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
@@ -4193,32 +4205,38 @@ export default function LivePage() {
                         </div>
                       ))}
                     </div>
+                  </div>
 
-                    {d.health && (
-                      <div className="card p-4 text-sm">
+                  {d.health && (
+                    <div className="lg:col-span-5">
+                      <div className="card p-4 lg:p-5 text-sm h-full flex flex-col justify-between">
                         <div className="flex items-center justify-between mb-2.5">
                           <div className="font-semibold">{tr.inCarApp}</div>
                           <span className="muted" style={{ fontSize: 11.5 }}>{tr.encryptedTailscale}</span>
                         </div>
-                        <div className="grid grid-cols-3 gap-1.5 text-center">
+                        <div className="grid grid-cols-3 gap-1.5 lg:gap-2.5 text-center my-auto">
                           {[
                             [tr.version, d.health.app ?? "–"],
                             [tr.inQueue, d.health.queue ?? "–"],
                             [tr.sendErrors, d.health.sendFails ?? "–"],
                           ].map(([k, v]) => (
-                            <div key={k as string} className="dtile">
+                            <div key={k as string} className="dtile lg:py-3">
                               <div className="muted" style={{ fontSize: 10 }}>{k}</div>
                               <div style={{ fontWeight: 700, fontSize: 15 }}>{String(v)}</div>
                             </div>
                           ))}
                         </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                </div>
 
-                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
+                {/* Row 4: Activitate & Loguri MGU (alăturate, scroll intern limitat pe desktop) */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
+                  <div className="lg:col-span-6">
                     <CarActivityCard />
-
+                  </div>
+                  <div className="lg:col-span-6">
                     <CarLogsCard />
                   </div>
                 </div>
