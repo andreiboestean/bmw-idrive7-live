@@ -320,7 +320,7 @@ export function BmwPadTopBar({
                   className="h-7 px-2 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors"
                   style={{
                     background: on ? "var(--pbarThumb)" : "transparent",
-                    color: on ? "var(--text)" : "var(--muted)",
+                    color: on ? "var(--pbarActiveText, var(--text))" : "var(--muted)",
                   }}
                 >
                   {code}
@@ -329,17 +329,19 @@ export function BmwPadTopBar({
             })}
           </div>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            onClick={onCycleLang}
-            className="lg:hidden icon-btn cursor-pointer"
-            style={{ width: 36, height: 36, borderRadius: 11, fontSize: 11, fontWeight: 800 }}
-            aria-label={dict.switchLang}
-            title={`${dict.switchLang}: ${dict.langName}`}
-          >
-            {dict.langShort}
-          </motion.button>
+          <span className="lg:hidden inline-flex">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={onCycleLang}
+              className="icon-btn cursor-pointer"
+              style={{ width: 36, height: 36, borderRadius: 11, fontSize: 11, fontWeight: 800 }}
+              aria-label={dict.switchLang}
+              title={`${dict.switchLang}: ${dict.langName}`}
+            >
+              {dict.langShort}
+            </motion.button>
+          </span>
 
           <motion.button
             type="button"
