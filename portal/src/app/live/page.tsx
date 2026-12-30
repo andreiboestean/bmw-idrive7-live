@@ -54,7 +54,6 @@ import {
   BmwPadSoCGauge,
   BmwPadTopBar,
   MTricolorBar,
-  UiStyleSelectorCard,
 } from "./components/BmwPadChrome";
 import {
   DEFAULT_UI_STYLE,
@@ -2155,21 +2154,30 @@ function PricesCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
   );
 }
 
-/** Personalizare aspect BMW X5: număr de înmatriculare, culoare caroserie și jante OEM (salvat în /api/settings). */
+/** Panou minimalist unificat: design aplicație (Liquid Glass / My BMW PAD), număr, culoare caroserie și jante OEM. */
 function VehicleAppearanceCard({
   look,
   theme,
+  uiStyle,
+  uiStyleBusy,
+  uiStyleMsg,
+  onSelectUiStyle,
   onChange,
   onSaved,
 }: {
   look: VehicleLook;
   theme: "light" | "dark";
+  uiStyle: UiStyle;
+  uiStyleBusy?: boolean;
+  uiStyleMsg?: string | null;
+  onSelectUiStyle: (next: UiStyle) => void;
   onChange: (next: VehicleLook) => void;
   onSaved: () => void;
 }) {
   const lang = useLang();
   const tr = LIVE_DICT[lang];
   const vl = tr.vehicleLook;
+  const us = tr.uiStyle;
   const [draft, setDraft] = useState<VehicleLook>(look);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -2180,7 +2188,6 @@ function VehicleAppearanceCard({
 
   const updateDraft = (patch: Partial<VehicleLook>) => {
     const next = sanitizeVehicleLook({ ...draft, ...patch }, draft);
-    // Keep raw typed spacing while typing plate so spacebar feels natural
     if (typeof patch.plate === "string") {
       next.plate = patch.plate
         .toUpperCase()
@@ -2228,91 +2235,133 @@ function VehicleAppearanceCard({
   const activeWheel = getWheelOption(draft.wheels);
 
   return (
-    <div className="card p-4 lg:p-5 space-y-3.5 lg:space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 font-semibold">
-          <Palette className="w-4 h-4" style={{ color: "var(--accent)" }} />
-          {vl.title}
+    <div className="card p-3.5 lg:p-4 space-y-3">
+      {/* Compact Header: Title + Inline Small Design Switcher + Reset */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 font-semibold text-sm">
+          <Palette className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+          <span>{vl.title}</span>
         </div>
-        <button
-          type="button"
-          onClick={resetLook}
-          className="muted text-xs underline cursor-pointer"
-          style={{ background: "none", border: "none" }}
-        >
-          {vl.resetBtn}
-        </button>
+
+        <div className="flex items-center gap-2">
+          {/* Compact minimalist segmented control for App Design */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-lg"
+            style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
+            role="group"
+            aria-label={us.title}
+          >
+            {([
+              ["glass", us.glassTitle],
+              ["bmw-pad", us.padTitle],
+            ] as [UiStyle, string][]).map(([id, label]) => {
+              const active = uiStyle === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={uiStyleBusy}
+                  onClick={() => onSelectUiStyle(id)}
+                  className="inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[11px] font-bold cursor-pointer transition-all"
+                  style={{
+                    background: active ? "var(--accent)" : "transparent",
+                    color: active ? "#fff" : "var(--muted)",
+                  }}
+                >
+                  {id === "bmw-pad" && (
+                    <span
+                      aria-hidden
+                      className="inline-grid grid-cols-3 rounded-full overflow-hidden shrink-0"
+                      style={{ width: 9, height: 4 }}
+                    >
+                      <span style={{ background: "#00A0E3" }} />
+                      <span style={{ background: active ? "#93C5FD" : "#1C69D4" }} />
+                      <span style={{ background: "#E2231A" }} />
+                    </span>
+                  )}
+                  <span className="whitespace-nowrap">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={resetLook}
+            className="muted text-[11.5px] underline cursor-pointer"
+            style={{ background: "none", border: "none" }}
+          >
+            {vl.resetBtn}
+          </button>
+        </div>
       </div>
 
-      <div className="space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-center">
-        {/* Live interactive preview */}
+      <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-center">
+        {/* Live compact preview */}
         <div
-          className="rounded-2xl py-2 lg:py-6 px-2 lg:px-4 flex flex-col items-center justify-center lg:col-span-5 lg:h-full"
+          className="rounded-xl py-2 lg:py-4 px-2 lg:px-3 flex flex-col items-center justify-center lg:col-span-5 lg:h-full"
           style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
         >
-          <VehicleHero look={draft} theme={theme} compact />
-          <div className="muted text-[11px] lg:text-[12px] mt-1 lg:mt-2.5 text-center font-medium">
-            {activeColor.name[lang]} · {activeWheel.name[lang]}
+          <VehicleHero look={draft} theme={theme} variant={uiStyle} compact />
+          <div className="muted text-[11px] mt-1 text-center font-medium truncate max-w-full">
+            {activeColor.name[lang]} · {activeWheel.style} {activeWheel.size}
           </div>
         </div>
 
-        {/* Configurator controls */}
-        <div className="space-y-3.5 lg:col-span-7">
-          {/* License plate + country strip */}
-          <div className="space-y-1.5">
-            <div style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.plateLabel}</div>
-            <div className="space-y-1.5 lg:space-y-0 lg:flex lg:items-center lg:gap-3">
-              <input
-                type="text"
-                maxLength={14}
-                placeholder={vl.platePlaceholder}
-                value={draft.plate}
-                onChange={(e) => updateDraft({ plate: e.target.value })}
-                className="w-full lg:w-52 shrink-0"
-                style={{
-                  ...inputStyle,
-                  padding: "8px 11px",
-                  borderRadius: 10,
-                  fontSize: 14,
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                }}
-              />
-              <div className="flex items-center gap-1.5 flex-wrap pt-0.5 lg:pt-0">
-                <span className="muted text-[11.5px] mr-0.5">{vl.countryLabel}:</span>
-                {PLATE_COUNTRIES.map((code) => {
-                  const on = draft.plateCountry === code;
-                  return (
-                    <button
-                      key={code || "none"}
-                      type="button"
-                      onClick={() => updateDraft({ plateCountry: code })}
-                      className="chip cursor-pointer"
-                      style={{
-                        padding: "3px 8px",
-                        fontSize: 11,
-                        fontWeight: 700,
-                        background: on ? "var(--accent)" : "var(--card2)",
-                        color: on ? "#fff" : "var(--muted)",
-                        borderColor: "transparent",
-                      }}
-                    >
-                      {code || vl.none}
-                    </button>
-                  );
-                })}
-              </div>
+        {/* Minimalist configurator controls */}
+        <div className="space-y-2.5 lg:col-span-7">
+          {/* Row 1: License plate + country pills on one tight row */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              type="text"
+              maxLength={14}
+              placeholder={vl.platePlaceholder}
+              aria-label={vl.plateLabel}
+              value={draft.plate}
+              onChange={(e) => updateDraft({ plate: e.target.value })}
+              className="w-36 sm:w-44 shrink-0"
+              style={{
+                ...inputStyle,
+                padding: "5px 9px",
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+              }}
+            />
+            <div className="flex items-center gap-1 flex-wrap">
+              {PLATE_COUNTRIES.map((code) => {
+                const on = draft.plateCountry === code;
+                return (
+                  <button
+                    key={code || "none"}
+                    type="button"
+                    onClick={() => updateDraft({ plateCountry: code })}
+                    className="chip cursor-pointer"
+                    style={{
+                      padding: "2px 7px",
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      background: on ? "var(--accent)" : "var(--card2)",
+                      color: on ? "#fff" : "var(--muted)",
+                      borderColor: "transparent",
+                    }}
+                  >
+                    {code || vl.none}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Exterior paint swatches */}
-          <div className="space-y-1.5">
+          {/* Row 2: Compact exterior paint swatches */}
+          <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.colorLabel}</span>
-              <span className="muted text-[11.5px] truncate">{activeColor.name[lang]}</span>
+              <span className="muted text-[11px] font-semibold">{vl.colorLabel}</span>
+              <span className="muted text-[11px] truncate">{activeColor.name[lang]}</span>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {BMW_COLORS.map((c) => {
                 const on = draft.color === c.id;
                 return (
@@ -2324,16 +2373,16 @@ function VehicleAppearanceCard({
                     aria-label={c.name[lang]}
                     className="relative flex items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90"
                     style={{
-                      width: 30,
-                      height: 30,
+                      width: 24,
+                      height: 24,
                       background: `linear-gradient(145deg, ${c.swatch}, ${c.swatch2})`,
-                      border: on ? "2.5px solid var(--accent)" : "1.5px solid rgba(255,255,255,0.28)",
-                      boxShadow: on ? "0 0 0 2px var(--accentSoft)" : "inset 0 1px 2px rgba(255,255,255,0.28)",
+                      border: on ? "2px solid var(--accent)" : "1.5px solid rgba(255,255,255,0.28)",
+                      boxShadow: on ? "0 0 0 2px var(--accentSoft)" : "inset 0 1px 2px rgba(255,255,255,0.25)",
                     }}
                   >
                     {on && (
                       <Check
-                        className="w-3.5 h-3.5"
+                        className="w-3 h-3"
                         style={{ color: c.mode === "light" ? "#0b1220" : "#ffffff" }}
                       />
                     )}
@@ -2343,13 +2392,13 @@ function VehicleAppearanceCard({
             </div>
           </div>
 
-          {/* OEM BMW Wheels — real BMW G05 studio wheel thumbnails */}
-          <div className="space-y-1.5">
+          {/* Row 3: Minimalist OEM BMW wheel pills */}
+          <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{vl.wheelsLabel}</span>
-              <span className="muted text-[11.5px] truncate">{activeWheel.name[lang]}</span>
+              <span className="muted text-[11px] font-semibold">{vl.wheelsLabel}</span>
+              <span className="muted text-[11px] truncate">{activeWheel.name[lang]}</span>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {BMW_WHEELS.map((w) => {
                 const on = draft.wheels === w.id;
                 return (
@@ -2357,7 +2406,8 @@ function VehicleAppearanceCard({
                     key={w.id}
                     type="button"
                     onClick={() => updateDraft({ wheels: w.id })}
-                    className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-left cursor-pointer transition-transform active:scale-[0.98]"
+                    title={w.name[lang]}
+                    className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-left cursor-pointer transition-transform active:scale-[0.98]"
                     style={{
                       background: on ? "var(--accentSoft)" : "var(--card2)",
                       border: on ? "1.5px solid var(--accent)" : "1px solid var(--line)",
@@ -2367,21 +2417,17 @@ function VehicleAppearanceCard({
                     <img
                       src={w.thumbUrl}
                       alt={w.style}
-                      width={36}
-                      height={36}
+                      width={26}
+                      height={26}
                       draggable={false}
-                      className="w-9 h-9 rounded-full shrink-0 object-cover"
-                      style={{
-                        boxShadow: "0 2px 6px rgba(0,0,0,0.45)",
-                      }}
+                      className="w-[26px] h-[26px] rounded-full shrink-0 object-cover"
+                      style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.4)" }}
                     />
                     <div className="min-w-0 leading-tight">
-                      <div className="text-[12px] font-bold truncate" style={{ color: on ? "var(--accent)" : "var(--text)" }}>
-                        {w.style} · {w.size}
+                      <div className="text-[11px] font-bold truncate" style={{ color: on ? "var(--accent)" : "var(--text)" }}>
+                        {w.style}
                       </div>
-                      <div className="muted text-[10.5px] truncate">
-                        {w.name[lang].replace(`${w.style} ${w.size} `, "")}
-                      </div>
+                      <div className="muted text-[10px] truncate">{w.size}</div>
                     </div>
                   </button>
                 );
@@ -2389,17 +2435,22 @@ function VehicleAppearanceCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 pt-0.5">
+          {/* Row 4: Compact Save + inline status feedback */}
+          <div className="flex items-center gap-2.5 pt-0.5">
             <button
               type="button"
               disabled={busy}
               onClick={saveLook}
               className="btn btn-primary cursor-pointer"
-              style={{ height: 36, padding: "0 16px", fontSize: 13 }}
+              style={{ height: 32, padding: "0 14px", fontSize: 12 }}
             >
               {vl.saveBtn}
             </button>
-            {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+            {(msg || uiStyleMsg) && (
+              <span className="text-[11.5px] font-semibold" style={{ color: "var(--green)" }}>
+                {msg || uiStyleMsg}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -4506,20 +4557,14 @@ export default function LivePage() {
                   </div>
                 </div>
 
-                {/* Row 0: Visual Interface Design Switcher (Liquid Glass vs My BMW PAD) */}
-                <UiStyleSelectorCard
-                  uiStyle={uiStyle}
-                  theme={theme}
-                  onSelect={handleSelectUiStyle}
-                  saving={uiStyleBusy}
-                  savedMsg={uiStyleMsg}
-                  lang={lang}
-                />
-
-                {/* Row 1 (Full-width Desktop BMW Individual Configurator; mobile vertical) */}
+                {/* Row 1: Panou minimalist unificat (Design aplicație + Număr + Culoare + Jante OEM) */}
                 <VehicleAppearanceCard
                   look={vehicleLook}
                   theme={theme}
+                  uiStyle={uiStyle}
+                  uiStyleBusy={uiStyleBusy}
+                  uiStyleMsg={uiStyleMsg}
+                  onSelectUiStyle={handleSelectUiStyle}
                   onChange={setVehicleLook}
                   onSaved={() => load(true)}
                 />

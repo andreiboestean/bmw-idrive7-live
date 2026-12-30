@@ -232,19 +232,14 @@ export function VehicleHero({
               <stop offset="65%" stopColor="#e8edf3" />
               <stop offset="100%" stopColor="#cbd4df" />
             </linearGradient>
-            <linearGradient id="x5-m-metal-dark" x1="0" y1="0" x2="0.3" y2="1">
+            <linearGradient id="x5-m-chrome" x1="0" y1="0" x2="0.25" y2="1">
               <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="48%" stopColor="#DCE4EF" />
+              <stop offset="46%" stopColor="#DCE4EE" />
               <stop offset="100%" stopColor="#94A3B8" />
-            </linearGradient>
-            <linearGradient id="x5-m-metal-light" x1="0" y1="0" x2="0.3" y2="1">
-              <stop offset="0%" stopColor="#334155" />
-              <stop offset="50%" stopColor="#0F172A" />
-              <stop offset="100%" stopColor="#1E293B" />
             </linearGradient>
             <linearGradient id="x5-m-sheen" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-              <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.55" />
+              <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.65" />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
             </linearGradient>
             <clipPath id="x5-m-clip">
@@ -253,35 +248,35 @@ export function VehicleHero({
               <polygon points="38.5,2 50,2 34.5,40 23,40" />
               <polygon points="36.5,40 52,2 65.5,2 65.5,21.5 73.5,2 90,2 90,40 78.5,40 78.5,16.5 68.9,40 56.5,40 56.5,18 47.5,40" />
             </clipPath>
-            <filter id="x5-m-shadow" x="-15%" y="-15%" width="135%" height="145%">
+            <filter id="x5-m-fender-shadow" x="-20%" y="-20%" width="145%" height="160%">
               <feDropShadow
-                dx="0"
-                dy="3"
-                stdDeviation="3.2"
-                floodColor={theme === "dark" ? "#000000" : "#0F172A"}
-                floodOpacity={theme === "dark" ? "0.65" : "0.22"}
+                dx="0.4"
+                dy="1.1"
+                stdDeviation="0.9"
+                floodColor="#000000"
+                floodOpacity="0.65"
               />
             </filter>
           </defs>
 
-          {/* Iconic BMW ///M Emblem on the vehicle studio photo (upper-left above hood) */}
+          {/* Factory OEM BMW ///M Sport badge mounted on the front-left charging port flap */}
           <g
-            transform={compact ? "translate(22 18) scale(1.12)" : "translate(24 20) scale(1.32)"}
-            filter="url(#x5-m-shadow)"
+            transform="matrix(0.245 -0.030 0 0.245 625 256)"
+            filter="url(#x5-m-fender-shadow)"
           >
             {/* Three parallel slanted BMW M Motorsport stripes */}
-            <polygon points="15.5,2 27,2 11.5,40 0,40" fill="#00A0E3" />
-            <polygon points="27,2 38.5,2 23,40 11.5,40" fill="#1C69D4" />
-            <polygon points="38.5,2 50,2 34.5,40 23,40" fill="#E2231A" />
-            {/* Precision geometric BMW M letterform (slanted left/mid stems, vertical inner & outer right walls) */}
+            <polygon points="15.5,2 27,2 11.5,40 0,40" fill="#00A0E3" stroke="rgba(10,15,24,0.45)" strokeWidth="0.9" />
+            <polygon points="27,2 38.5,2 23,40 11.5,40" fill="#1C69D4" stroke="rgba(10,15,24,0.45)" strokeWidth="0.9" />
+            <polygon points="38.5,2 50,2 34.5,40 23,40" fill="#E2231A" stroke="rgba(10,15,24,0.45)" strokeWidth="0.9" />
+            {/* Precision geometric chrome BMW M letterform with dark OEM bezel edge */}
             <polygon
               points="36.5,40 52,2 65.5,2 65.5,21.5 73.5,2 90,2 90,40 78.5,40 78.5,16.5 68.9,40 56.5,40 56.5,18 47.5,40"
-              fill={theme === "dark" ? "url(#x5-m-metal-dark)" : "url(#x5-m-metal-light)"}
-              stroke={theme === "dark" ? "rgba(255,255,255,0.42)" : "rgba(255,255,255,0.35)"}
-              strokeWidth="0.8"
+              fill="url(#x5-m-chrome)"
+              stroke="rgba(10,15,24,0.58)"
+              strokeWidth="1.25"
               strokeLinejoin="miter"
             />
-            {/* Subtle metallic light sweep clipped strictly to the ///M emblem in My BMW PAD mode */}
+            {/* Subtle chrome specular glint in My BMW PAD mode */}
             {isPad && !compact && !reduced && (
               <g clipPath="url(#x5-m-clip)">
                 <motion.rect
@@ -291,7 +286,7 @@ export function VehicleHero({
                   fill="url(#x5-m-sheen)"
                   initial={{ x: -44 }}
                   animate={{ x: [-44, 118] }}
-                  transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 5.5, ease: "easeInOut" }}
+                  transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 5.5, ease: "easeInOut" }}
                 />
               </g>
             )}
