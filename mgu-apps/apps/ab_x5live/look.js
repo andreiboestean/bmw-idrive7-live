@@ -23,6 +23,20 @@ const LIGHT = {
     blue: '#007AFF', amber: '#FF9500', red: '#FF3B30', green: '#34C759', violet: '#AF52DE', focus: '#007AFF',
 };
 
+/** 0.4.44: My BMW PAD (Neue Klasse / iPad) architectural palettes — deep obsidian dark & Munich gallery light. */
+const PAD_DARK = {
+    night: '#070A10', surface: '#111622', raised: '#192133', bg: '#070A10',
+    ink: '#F3F6FB', ink2: '#8B96AA', ink3: '#5A6579',
+    hair: [255, 255, 255, 32], track: [255, 255, 255, 28],
+    blue: '#1C69D4', amber: '#F59E0B', red: '#EF4444', green: '#22C55E', violet: '#38BDF8', focus: '#1C69D4',
+};
+const PAD_LIGHT = {
+    night: '#F2F4F8', surface: '#FFFFFF', raised: '#E5EAF2', bg: '#F2F4F8',
+    ink: '#0D121C', ink2: '#5A6577', ink3: '#8A94A6',
+    hair: [15, 23, 42, 26], track: [15, 23, 42, 24],
+    blue: '#1C69D4', amber: '#D97706', red: '#DC2626', green: '#16A34A', violet: '#0284C7', focus: '#1C69D4',
+};
+
 /** Sun elevation threshold for "day" (degrees): horizon (0 deg = true sunset / sunrise, matching headlights). */
 const DAY_ELEV = 0;
 
@@ -109,32 +123,38 @@ function accentFor(theme, mode) {
 
 /**
  * createLook([palettes]) - palettes: objects to recolour in place (split_ui INK, settings INK, ...). Their current
- * (dark) values are kept, so 'dark' puts them back exactly. apply(mode, theme?) -> true when it changed.
+ * (dark) values are kept, so 'dark' puts them back exactly. apply(mode, theme?, style?) -> true when it changed.
  */
 function createLook(palettes, onApply) {
     const dark = palettes.map((p) => Object.assign({}, p));
     let mode = 'dark';
     let theme = 'm_tricolour';
+    let style = 'classic';
     const paint = () => {
-        const acc = accentFor(theme, mode);
+        const isPad = style === 'bmw_pad';
+        const acc = isPad && theme === 'm_tricolour' ? (mode === 'light' ? '#1C69D4' : '#38BDF8') : accentFor(theme, mode);
+        const src = isPad ? (mode === 'light' ? PAD_LIGHT : PAD_DARK) : (mode === 'light' ? LIGHT : null);
         palettes.forEach((p, i) => {
             const base = dark[i];
             Object.keys(base).forEach((k) => {
-                p[k] = mode === 'light' && Object.prototype.hasOwnProperty.call(LIGHT, k) ? LIGHT[k] : base[k];
+                p[k] = src && Object.prototype.hasOwnProperty.call(src, k) ? src[k] : base[k];
             });
             if (Object.prototype.hasOwnProperty.call(p, 'focus')) p.focus = acc;
         });
-        if (onApply) onApply(mode, theme);
+        if (onApply) onApply(mode, theme, style);
     };
     return {
         mode() { return mode; },
         theme() { return theme; },
-        apply(next, nextTheme) {
+        style() { return style; },
+        apply(next, nextTheme, nextStyle) {
             if (next !== 'light' && next !== 'dark') return false;
             const th = nextTheme || theme;
-            if (next === mode && th === theme) return false;
+            const st = nextStyle === 'bmw_pad' || nextStyle === 'classic' ? nextStyle : style;
+            if (next === mode && th === theme && st === style) return false;
             mode = next;
             theme = th;
+            style = st;
             paint();
             return true;
         },
@@ -145,7 +165,14 @@ function createLook(palettes, onApply) {
             paint();
             return true;
         },
+        setStyle(nextStyle) {
+            const st = nextStyle === 'bmw_pad' ? 'bmw_pad' : 'classic';
+            if (st === style) return false;
+            style = st;
+            paint();
+            return true;
+        },
     };
 }
 
-module.exports = { createLook, modeFor, isDay, sunElevation, decodeDayNight, chisinauHour, DAY_ELEV, DAY_NIGHT, LIGHT, accentFor, THEME_ACCENTS };
+module.exports = { createLook, modeFor, isDay, sunElevation, decodeDayNight, chisinauHour, DAY_ELEV, DAY_NIGHT, LIGHT, PAD_DARK, PAD_LIGHT, accentFor, THEME_ACCENTS };

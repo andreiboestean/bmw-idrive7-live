@@ -8,6 +8,7 @@ import {
   writeSettingsSync,
 } from "@/lib/services/anre-prices";
 import { DEFAULT_VEHICLE_LOOK, sanitizeVehicleLook } from "@/lib/vehicle-look";
+import { DEFAULT_UI_STYLE, normalizeUiStyle } from "@/lib/ui-style";
 
 export const dynamic = "force-dynamic";
 
@@ -74,9 +75,15 @@ export async function POST(request: NextRequest) {
         ? sanitizeVehicleLook(body.vehicleLook, existing.vehicleLook || DEFAULT_VEHICLE_LOOK)
         : existing.vehicleLook || { ...DEFAULT_VEHICLE_LOOK };
 
+    const uiStyle =
+      body.uiStyle !== undefined
+        ? normalizeUiStyle(body.uiStyle)
+        : normalizeUiStyle(existing.uiStyle || DEFAULT_UI_STYLE);
+
     const updated = {
       ...existing,
       vehicleLook,
+      uiStyle,
       fuelPumpMdl: pump === undefined ? existing.fuelPumpMdl ?? null : pump,
       awayKwhPrices: away,
       powerCostMdl:

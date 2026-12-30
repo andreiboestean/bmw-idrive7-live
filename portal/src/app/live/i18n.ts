@@ -573,6 +573,14 @@ const RO = {
     savedMsg: "Aspectul mașinii a fost salvat.",
     resetBtn: "Reset",
   },
+  uiStyle: {
+    title: "Design interfață",
+    glassTitle: "Liquid Glass",
+    glassDesc: "Stil nativ iOS cu transparență glass, sidebar desktop și dock plutitor.",
+    padTitle: "My BMW PAD",
+    padDesc: "Stil iPad Neue Klasse: scenă panoramică animată, bară sus și panouri satinate.",
+    savedMsg: "Design actualizat",
+  },
 };
 
 export type LiveDict = typeof RO;
@@ -946,6 +954,14 @@ const RU: LiveDict = {
     savedMsg: "Внешний вид автомобиля сохранён.",
     resetBtn: "Сброс",
   },
+  uiStyle: {
+    title: "Дизайн интерфейса",
+    glassTitle: "Liquid Glass",
+    glassDesc: "Нативный стиль iOS со стеклянными панелями, боковым меню и доком.",
+    padTitle: "My BMW PAD",
+    padDesc: "Стиль iPad Neue Klasse: панорамная сцена с анимациями, верхняя панель и матовые модули.",
+    savedMsg: "Дизайн обновлён",
+  },
 };
 
 const EN: LiveDict = {
@@ -1316,6 +1332,14 @@ const EN: LiveDict = {
     saveBtn: "Save appearance",
     savedMsg: "Vehicle appearance saved.",
     resetBtn: "Reset",
+  },
+  uiStyle: {
+    title: "Interface design",
+    glassTitle: "Liquid Glass",
+    glassDesc: "Native iOS frosted glass panels, desktop sidebar rail and floating dock.",
+    padTitle: "My BMW PAD",
+    padDesc: "iPad Neue Klasse cockpit: animated panoramic showroom, top rail and satin architectural cards.",
+    savedMsg: "Design updated",
   },
 };
 

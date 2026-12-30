@@ -49,6 +49,19 @@ import {
   SpringPeriodBar,
 } from "./components/NativeChrome";
 import {
+  AnimatedNumber,
+  BmwPadBottomBar,
+  BmwPadSoCGauge,
+  BmwPadTopBar,
+  MTricolorBar,
+  UiStyleSelectorCard,
+} from "./components/BmwPadChrome";
+import {
+  DEFAULT_UI_STYLE,
+  normalizeUiStyle,
+  type UiStyle,
+} from "@/lib/ui-style";
+import {
   ImportedPackMeta,
   RadarCameraItem,
   RadarPreviewSheet,
@@ -296,6 +309,7 @@ type LiveData = {
     anreFetchedAt?: string | null;
   };
   vehicleLook?: VehicleLook;
+  uiStyle?: UiStyle;
   stats: { today: Period; week: Period; month: Period; avgKwhPer100Km: number | null; electricSharePct: number | null };
 };
 
@@ -586,6 +600,159 @@ body:has(#x5-live-root),body:has(#x5-live-root) main{overflow-x:clip!important}
 @media (prefers-reduced-motion:reduce){
   #x5-live-root .x5-live-dot::after,#x5-live-root .x5-charge-bar::after{animation:none!important}
   #x5-live-root .bar>i{transition:none!important}
+}
+
+/* ================= MY BMW PAD (NEUE KLASSE / iPAD) VISUAL SYSTEM ================= */
+#x5-live-root[data-ui="bmw-pad"]{
+  --bg:#07090E;
+  --bgWash:radial-gradient(88% 480px at 50% -36px,rgba(28,105,212,.22),rgba(0,160,227,.06) 44%,transparent 74%);
+  --card:rgba(15,19,28,.92);
+  --cardSolid:#101520;
+  --card2:rgba(255,255,255,.046);
+  --cardHighlight:rgba(255,255,255,.11);
+  --line:rgba(255,255,255,.095);
+  --text:#F3F6FB;
+  --muted:#8B96AA;
+  --accent:#1C69D4;
+  --accentBright:#38BDF8;
+  --accentSoft:rgba(28,105,212,.18);
+  --accentGlow:rgba(0,160,227,.45);
+  --green:#22C55E;
+  --greenSoft:rgba(34,197,94,.16);
+  --amber:#F59E0B;
+  --amberSoft:rgba(245,158,11,.16);
+  --red:#EF4444;
+  --ringTrack:rgba(255,255,255,.085);
+  --navBg:rgba(7,9,14,.84);
+  --dockBg:rgba(14,18,27,.92);
+  --padNavActiveText:#FFFFFF;
+  --padNavPill:linear-gradient(135deg,rgba(28,105,212,.92),rgba(0,160,227,.72));
+  --pbarThumb:rgba(255,255,255,.12);
+  --sheetBg:rgba(14,18,27,.96);
+  --shadow:0 1px 0 rgba(255,255,255,.09) inset,0 16px 40px rgba(0,0,0,.52);
+  --dockShadow:0 1px 0 rgba(255,255,255,.12) inset,0 18px 46px rgba(0,0,0,.68);
+}
+#x5-live-root[data-ui="bmw-pad"][data-theme="light"]{
+  --bg:#F2F4F8;
+  --bgWash:radial-gradient(88% 420px at 50% -36px,rgba(28,105,212,.095),rgba(0,160,227,.035) 45%,transparent 74%);
+  --card:#FFFFFF;
+  --cardSolid:#FFFFFF;
+  --card2:#F3F5F9;
+  --cardHighlight:rgba(255,255,255,1);
+  --line:rgba(15,23,42,.085);
+  --text:#0D121C;
+  --muted:#5A6577;
+  --accent:#1C69D4;
+  --accentBright:#1C69D4;
+  --accentSoft:rgba(28,105,212,.11);
+  --accentGlow:rgba(28,105,212,.26);
+  --green:#15803D;
+  --greenSoft:rgba(21,128,61,.11);
+  --amber:#B45309;
+  --amberSoft:rgba(180,83,9,.11);
+  --red:#DC2626;
+  --ringTrack:rgba(15,23,42,.08);
+  --navBg:rgba(242,244,248,.86);
+  --dockBg:rgba(255,255,255,.94);
+  --padNavActiveText:#FFFFFF;
+  --padNavPill:linear-gradient(135deg,#1C69D4,#0B56BF);
+  --pbarThumb:#FFFFFF;
+  --sheetBg:rgba(255,255,255,.98);
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.06);
+  --dockShadow:0 1px 0 rgba(255,255,255,.95) inset,0 14px 36px rgba(15,23,42,.13);
+}
+body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="dark"]){background:#07090E!important}
+body:has(#x5-live-root[data-ui="bmw-pad"][data-theme="light"]){background:#F2F4F8!important}
+#x5-live-root[data-ui="bmw-pad"] .x5-pad-topbar{
+  background:var(--navBg);
+  backdrop-filter:saturate(180%) blur(22px);
+  -webkit-backdrop-filter:saturate(180%) blur(22px);
+  border-bottom:1px solid var(--line);
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-pad-navrail{
+  background:var(--card2);
+  border:1px solid var(--line);
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-pad-navpill{
+  background:var(--padNavPill);
+  box-shadow:0 4px 14px var(--accentGlow);
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-pad-dock{
+  background:var(--dockBg);
+  backdrop-filter:saturate(190%) blur(24px);
+  -webkit-backdrop-filter:saturate(190%) blur(24px);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:var(--dockShadow);
+}
+#x5-live-root[data-ui="bmw-pad"] .card{
+  border-radius:18px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  transition:border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.22,1,.36,1);
+}
+#x5-live-root[data-ui="bmw-pad"] .stat-pill{
+  border-radius:16px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  position:relative;
+  overflow:hidden;
+  transition:border-color .2s ease,transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
+}
+#x5-live-root[data-ui="bmw-pad"] .stat-pill::before{
+  content:"";
+  position:absolute;
+  left:0;top:12px;bottom:12px;width:3px;
+  border-radius:0 4px 4px 0;
+  background:var(--accent);
+  opacity:.72;
+}
+#x5-live-root[data-ui="bmw-pad"] .dtile{border-radius:12px}
+#x5-live-root[data-ui="bmw-pad"] .btn{border-radius:12px}
+#x5-live-root[data-ui="bmw-pad"] .chip{border-radius:10px}
+#x5-live-root[data-ui="bmw-pad"] .x5-pbar{border-radius:12px}
+#x5-live-root[data-ui="bmw-pad"] .x5-desktop-stage{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:var(--shadow);
+  padding:18px 20px 16px;
+  position:relative;
+  overflow:hidden;
+}
+#x5-live-root[data-ui="bmw-pad"] .x5-pad-stage-strip{
+  background:var(--card2);
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+@media (hover:hover){
+  #x5-live-root[data-ui="bmw-pad"] .stat-pill:hover{
+    transform:translateY(-2px);
+    border-color:rgba(28,105,212,.42);
+  }
+  #x5-live-root[data-ui="bmw-pad"] .card:hover{
+    border-color:rgba(28,105,212,.26);
+  }
+}
+@media (min-width:768px){
+  #x5-live-root[data-ui="bmw-pad"] .x5-main-pad{padding-bottom:44px}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-grid{
+    display:grid;
+    grid-template-columns:repeat(12,minmax(0,1fr));
+    gap:16px;
+    align-items:stretch;
+  }
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-alerts{grid-column:1 / -1;order:0}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-hero{grid-column:1 / span 7;grid-row:span 2;order:1}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-energy{grid-column:8 / span 5;order:2}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-battery{grid-column:8 / span 5;order:3}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-quick{grid-column:1 / -1;order:4}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-tyres{grid-column:1 / span 5;order:5}
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-map{grid-column:6 / span 7;order:6}
+}
+@media (min-width:1024px){
+  #x5-live-root[data-ui="bmw-pad"] .x5-stare-grid{gap:18px}
+  #x5-live-root[data-ui="bmw-pad"] .x5-desktop-stage{padding:22px 26px 18px}
 }
 `;
 
@@ -2193,13 +2360,49 @@ export default function LivePage() {
   const [radarPacks, setRadarPacks] = useState<ImportedPackMeta[]>([]);
   const [radarUpdatedAt, setRadarUpdatedAt] = useState<string | null>(null);
   const [vehicleLook, setVehicleLook] = useState<VehicleLook>(DEFAULT_VEHICLE_LOOK);
+  const [uiStyle, setUiStyle] = useState<UiStyle>(DEFAULT_UI_STYLE);
+  const [uiStyleBusy, setUiStyleBusy] = useState(false);
+  const [uiStyleMsg, setUiStyleMsg] = useState<string | null>(null);
+  const isPad = uiStyle === "bmw-pad";
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("x5live-vehicle-look");
       if (saved) setVehicleLook(sanitizeVehicleLook(JSON.parse(saved), DEFAULT_VEHICLE_LOOK));
     } catch {}
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const qStyle = sp.get("style");
+      if (qStyle === "bmw-pad" || qStyle === "glass") {
+        setUiStyle(qStyle);
+      } else {
+        const savedStyle = localStorage.getItem("x5live-ui-style");
+        if (savedStyle) setUiStyle(normalizeUiStyle(savedStyle));
+      }
+    } catch {}
   }, []);
+
+  const handleSelectUiStyle = useCallback(async (next: UiStyle) => {
+    setUiStyle(next);
+    setUiStyleBusy(true);
+    setUiStyleMsg(null);
+    try {
+      localStorage.setItem("x5live-ui-style", next);
+    } catch {}
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uiStyle: next }),
+      });
+      const j = await r.json();
+      if (j.success) {
+        setUiStyleMsg(LIVE_DICT[lang].uiStyle.savedMsg);
+        setTimeout(() => setUiStyleMsg(null), 2600);
+      }
+    } catch {}
+    setUiStyleBusy(false);
+  }, [lang]);
 
   useEffect(() => {
     fetch("/api/radar", { cache: "no-store" })
@@ -2295,6 +2498,16 @@ export default function LivePage() {
           try {
             localStorage.setItem("x5live-vehicle-look", JSON.stringify(cleanLook));
           } catch {}
+        }
+        if (j.uiStyle) {
+          const sp = new URLSearchParams(window.location.search);
+          if (!sp.get("style")) {
+            const cleanStyle = normalizeUiStyle(j.uiStyle);
+            setUiStyle(cleanStyle);
+            try {
+              localStorage.setItem("x5live-ui-style", cleanStyle);
+            } catch {}
+          }
         }
       }
     } catch {}
@@ -2913,86 +3126,17 @@ export default function LivePage() {
   return (
     <LiveLangCtx.Provider value={lang}>
     <MotionConfig reducedMotion="user">
-      <div id="x5-live-root" data-theme={theme}>
+      <div id="x5-live-root" data-theme={theme} data-ui={uiStyle}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-        {/* Sticky Translucent iOS Top Bar (Mobile only < 1024px) */}
-        <div
-          className="x5-topbar lg:hidden"
-          style={{ paddingTop: "max(8px, env(safe-area-inset-top))" }}
-        >
-          <div className="max-w-xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>
-                  X5 Live
-                </span>
-                <span
-                  className="x5-live-dot"
-                  data-pulse={isCharging || isDriving || isRecentSync}
-                  style={{ background: syncDotColor, color: syncDotColor }}
-                />
-              </div>
-              <div className="muted truncate" style={{ fontSize: 12 }}>
-                {updatedText}
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                className="icon-btn cursor-pointer"
-                style={{ width: 38, fontSize: 11.5, fontWeight: 800, letterSpacing: "0.02em" }}
-                onClick={cycleLang}
-                aria-label={tr.switchLang}
-                title={`${tr.switchLang}: ${tr.langName}`}
-              >
-                {tr.langShort}
-              </motion.button>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                className="icon-btn"
-                onClick={cycle}
-                aria-label={tr.themeAria}
-                title={
-                  pref === "auto"
-                    ? tr.themeAuto
-                    : pref === "light"
-                    ? tr.themeLight
-                    : tr.themeDark
-                }
-              >
-                {pref === "auto" ? (
-                  <SunMoon className="w-[17px] h-[17px]" />
-                ) : pref === "light" ? (
-                  <Sun className="w-[17px] h-[17px]" />
-                ) : (
-                  <Moon className="w-[17px] h-[17px]" />
-                )}
-              </motion.button>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                className="icon-btn"
-                onClick={() => load(true)}
-                aria-label={tr.refreshAria}
-                title={tr.refresh}
-              >
-                <RefreshCw className={`w-[17px] h-[17px] ${refreshing ? "animate-spin" : ""}`} />
-              </motion.button>
-            </div>
-          </div>
-        </div>
-
-        {/* Responsive Desktop Shell (>= 1024px sidebar + workspace; mobile stays identical single column) */}
-        <div className="lg:flex lg:min-h-dvh">
-          <DesktopSidebar
+        {isPad ? (
+          <BmwPadTopBar
             tab={tab}
             onChange={switchTab}
             hasAlert={hasServiceAlert}
             lang={lang}
             onSelectLang={setLang}
+            onCycleLang={cycleLang}
             themePref={pref}
             onCycleTheme={cycle}
             onRefresh={() => load(true)}
@@ -3007,24 +3151,130 @@ export default function LivePage() {
             soc={soc}
             totalRangeKm={totalRangeKm}
           />
+        ) : (
+          /* Sticky Translucent iOS Top Bar (Mobile only < 1024px) */
+          <div
+            className="x5-topbar lg:hidden"
+            style={{ paddingTop: "max(8px, env(safe-area-inset-top))" }}
+          >
+            <div className="max-w-xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>
+                    X5 Live
+                  </span>
+                  <span
+                    className="x5-live-dot"
+                    data-pulse={isCharging || isDriving || isRecentSync}
+                    style={{ background: syncDotColor, color: syncDotColor }}
+                  />
+                </div>
+                <div className="muted truncate" style={{ fontSize: 12 }}>
+                  {updatedText}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  className="icon-btn cursor-pointer"
+                  style={{ width: 38, fontSize: 11.5, fontWeight: 800, letterSpacing: "0.02em" }}
+                  onClick={cycleLang}
+                  aria-label={tr.switchLang}
+                  title={`${tr.switchLang}: ${tr.langName}`}
+                >
+                  {tr.langShort}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  className="icon-btn"
+                  onClick={cycle}
+                  aria-label={tr.themeAria}
+                  title={
+                    pref === "auto"
+                      ? tr.themeAuto
+                      : pref === "light"
+                      ? tr.themeLight
+                      : tr.themeDark
+                  }
+                >
+                  {pref === "auto" ? (
+                    <SunMoon className="w-[17px] h-[17px]" />
+                  ) : pref === "light" ? (
+                    <Sun className="w-[17px] h-[17px]" />
+                  ) : (
+                    <Moon className="w-[17px] h-[17px]" />
+                  )}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  className="icon-btn"
+                  onClick={() => load(true)}
+                  aria-label={tr.refreshAria}
+                  title={tr.refresh}
+                >
+                  <RefreshCw className={`w-[17px] h-[17px] ${refreshing ? "animate-spin" : ""}`} />
+                </motion.button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Responsive Shell (Liquid Glass: left sidebar >= 1024px; My BMW PAD: panoramic top rail) */}
+        <div className={isPad ? "min-h-dvh" : "lg:flex lg:min-h-dvh"}>
+          {!isPad && (
+            <DesktopSidebar
+              tab={tab}
+              onChange={switchTab}
+              hasAlert={hasServiceAlert}
+              lang={lang}
+              onSelectLang={setLang}
+              themePref={pref}
+              onCycleTheme={cycle}
+              onRefresh={() => load(true)}
+              refreshing={refreshing}
+              syncDotColor={syncDotColor}
+              syncPulse={isCharging || isDriving || isRecentSync}
+              updatedText={updatedText}
+              statusLabel={statusInfo.label}
+              statusColor={statusInfo.color}
+              statusBg={statusInfo.bg}
+              statusPulse={statusInfo.pulse}
+              soc={soc}
+              totalRangeKm={totalRangeKm}
+            />
+          )}
 
           {/* Conținut principal cu tranziții fluide între tab-uri */}
           <div className="flex-1 min-w-0">
-            <div className="max-w-xl lg:max-w-[1380px] mx-auto px-3.5 sm:px-4 lg:px-7 xl:px-9 pt-3 lg:pt-6 x5-main-pad">
+            <div
+              className={
+                isPad
+                  ? "max-w-xl md:max-w-[1440px] mx-auto px-3.5 sm:px-5 lg:px-7 pt-3 md:pt-5 lg:pt-6 x5-main-pad"
+                  : "max-w-xl lg:max-w-[1380px] mx-auto px-3.5 sm:px-4 lg:px-7 xl:px-9 pt-3 lg:pt-6 x5-main-pad"
+              }
+            >
           <AnimatePresence mode="wait" initial={false}>
             {/* ================= TAB 1: STARE (STUDIO GARAGE HERO) ================= */}
             {tab === "stare" && (
               <motion.div
-                key="tab-stare"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3 lg:space-y-0 x5-stare-grid"
+                key={`tab-stare-${uiStyle}`}
+                initial={{ opacity: 0, y: isPad ? 12 : 8, scale: isPad ? 0.992 : 1 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: isPad ? 0.34 : 0.2, ease: EASE_OUT_EXPO }}
+                className={isPad ? "space-y-3 md:space-y-0 x5-stare-grid" : "space-y-3 lg:space-y-0 x5-stare-grid"}
               >
-                {/* Studio Hero Stage (pe mobil fără chenar; pe desktop scenă studio cu profil larg) */}
-                <section className="relative pt-1 pb-1 x5-desktop-stage x5-stare-hero lg:flex lg:flex-col lg:justify-between">
-                  <div className="flex items-center justify-between px-1">
+                {/* Studio Hero Stage */}
+                <motion.section
+                  initial={isPad ? { opacity: 0, y: 12 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
+                  className="relative pt-1 pb-1 x5-desktop-stage x5-stare-hero md:flex md:flex-col md:justify-between"
+                >
+                  <div className="flex items-center justify-between px-1 gap-2">
                     <span
                       className="chip"
                       style={{
@@ -3041,16 +3291,67 @@ export default function LivePage() {
                       />
                       {statusInfo.label}
                     </span>
-                    <span className="muted" style={{ fontSize: 12.5, fontWeight: 600 }}>
-                      BMW X5 xDrive45e
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {isPad && <MTricolorBar className="w-6 hidden sm:grid" height={2.5} />}
+                      <span
+                        className="muted"
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          letterSpacing: isPad ? "0.04em" : undefined,
+                        }}
+                      >
+                        BMW X5 xDrive45e
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Mașina X5 pe halo studio (personalizabilă: număr, culoare, jante) */}
-                  <div className="relative my-2 lg:my-auto lg:py-3 flex items-center justify-center">
-                    <VehicleHero look={vehicleLook} theme={theme} charging={isCharging} desktopStage />
+                  {/* Mașina X5 pe halo studio / scenă panoramică My BMW PAD */}
+                  <div className="relative my-2 md:my-auto md:py-3 flex items-center justify-center">
+                    <VehicleHero
+                      look={vehicleLook}
+                      theme={theme}
+                      charging={isCharging}
+                      desktopStage
+                      variant={uiStyle}
+                    />
                   </div>
-                </section>
+
+                  {/* My BMW PAD bottom showroom telemetry strip */}
+                  {isPad && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.14, ease: EASE_OUT_EXPO }}
+                      className="x5-pad-stage-strip mt-2 px-3.5 py-2.5 grid grid-cols-3 gap-2 text-center sm:text-left"
+                    >
+                      <div className="min-w-0">
+                        <div className="muted text-[10.5px] font-semibold uppercase tracking-wider">{tr.electric}</div>
+                        <div className="font-extrabold text-[15px] sm:text-[16px] tabular-nums leading-tight mt-0.5">
+                          <AnimatedNumber value={d?.battery.rangeKm} format={(n) => `${Math.round(n)} ${tr.km}`} />
+                        </div>
+                      </div>
+                      <div
+                        className="min-w-0 sm:pl-3"
+                        style={{ borderLeft: "1px solid var(--line)" }}
+                      >
+                        <div className="muted text-[10.5px] font-semibold uppercase tracking-wider">{tr.rangeWord}</div>
+                        <div className="font-extrabold text-[15px] sm:text-[16px] tabular-nums leading-tight mt-0.5" style={{ color: "var(--accentBright, var(--accent))" }}>
+                          <AnimatedNumber value={totalRangeKm} format={(n) => `${Math.round(n)} ${tr.km}`} />
+                        </div>
+                      </div>
+                      <div
+                        className="min-w-0 sm:pl-3"
+                        style={{ borderLeft: "1px solid var(--line)" }}
+                      >
+                        <div className="muted text-[10.5px] font-semibold uppercase tracking-wider">{tr.petrol}</div>
+                        <div className="font-extrabold text-[15px] sm:text-[16px] tabular-nums leading-tight mt-0.5">
+                          <AnimatedNumber value={d?.fuel.litres} format={(n) => `${Math.round(n)} ${tr.l}`} />
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </motion.section>
 
                 {/* Avertizări reale */}
                 {alerts.length > 0 && (
@@ -3065,10 +3366,19 @@ export default function LivePage() {
                   </div>
                 )}
 
-                {/* Dual Energy Liquid Glass Card (Inel SoC + Benzină + Autonomie totală) */}
-                <div className="card p-4 lg:p-5 x5-stare-energy flex flex-col justify-center">
+                {/* Dual Energy Card (Inel SoC / Arc BMW PAD + Benzină + Autonomie totală) */}
+                <motion.div
+                  initial={isPad ? { opacity: 0, y: 14 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.44, delay: isPad ? 0.06 : 0, ease: EASE_OUT_EXPO }}
+                  className="card p-4 lg:p-5 x5-stare-energy flex flex-col justify-center"
+                >
                   <div className="flex items-center gap-4">
-                    <SoCRing soc={soc} charging={isCharging} size={88} />
+                    {isPad ? (
+                      <BmwPadSoCGauge soc={soc} charging={isCharging} size={108} />
+                    ) : (
+                      <SoCRing soc={soc} charging={isCharging} size={88} />
+                    )}
 
                     <div className="flex-1 min-w-0 space-y-2.5">
                       <div className="flex items-baseline justify-between gap-2">
@@ -3078,7 +3388,16 @@ export default function LivePage() {
                             {tr.electric}
                           </div>
                           <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.15 }}>
-                            {d?.battery.rangeKm != null ? `${d.battery.rangeKm} ${tr.km}` : "–"}
+                            {isPad ? (
+                              <AnimatedNumber
+                                value={d?.battery.rangeKm}
+                                format={(n) => `${Math.round(n)} ${tr.km}`}
+                              />
+                            ) : d?.battery.rangeKm != null ? (
+                              `${d.battery.rangeKm} ${tr.km}`
+                            ) : (
+                              "–"
+                            )}
                           </div>
                         </div>
                         <div className="text-right">
@@ -3087,7 +3406,11 @@ export default function LivePage() {
                             {tr.petrol}
                           </div>
                           <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.15 }}>
-                            {fmtNum(d?.fuel.litres)}
+                            {isPad ? (
+                              <AnimatedNumber value={d?.fuel.litres} format={(n) => fmtNum(Math.round(n))} />
+                            ) : (
+                              fmtNum(d?.fuel.litres)
+                            )}
                             <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}> {tr.l}</span>
                           </div>
                         </div>
@@ -3098,7 +3421,12 @@ export default function LivePage() {
                           <span>{tr.tank} {fuelOnlyKm != null ? `· ${fuelOnlyKm} ${tr.km}` : ""}</span>
                           {totalRangeKm != null && (
                             <span style={{ color: "var(--text)", fontWeight: 700 }}>
-                              {totalRangeKm} {tr.km} {tr.total}
+                              {isPad ? (
+                                <AnimatedNumber value={totalRangeKm} format={(n) => `${Math.round(n)}`} />
+                              ) : (
+                                totalRangeKm
+                              )}{" "}
+                              {tr.km} {tr.total}
                             </span>
                           )}
                         </div>
@@ -3163,10 +3491,19 @@ export default function LivePage() {
                       </div>
                     );
                   })()}
-                </div>
+                </motion.div>
 
-                {/* 4-Tile Quick Status Dock (2x2 pe mobil, 4x1 pe desktop) */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4 x5-stare-quick">
+                {/* 4-Tile Quick Status Dock (2x2 pe mobil, 4x1 pe tablet/desktop) */}
+                <motion.div
+                  initial={isPad ? { opacity: 0, y: 12 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.44, delay: isPad ? 0.14 : 0, ease: EASE_OUT_EXPO }}
+                  className={
+                    isPad
+                      ? "grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-3.5 lg:gap-4 x5-stare-quick"
+                      : "grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4 x5-stare-quick"
+                  }
+                >
                   <div className="stat-pill flex items-center gap-2.5">
                     <span
                       className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
@@ -3242,12 +3579,17 @@ export default function LivePage() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Detalii Baterie HV & 12V */}
                 {d && (
                   <>
-                    <div className="card p-4 lg:p-5 x5-stare-battery flex flex-col justify-between">
+                    <motion.div
+                      initial={isPad ? { opacity: 0, y: 14 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.44, delay: isPad ? 0.1 : 0, ease: EASE_OUT_EXPO }}
+                      className="card p-4 lg:p-5 x5-stare-battery flex flex-col justify-between"
+                    >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-semibold">
                           <BatteryCharging className="w-4 h-4" style={{ color: "var(--green)" }} />
@@ -3307,18 +3649,28 @@ export default function LivePage() {
                           )}
                         </div>
                       )}
-                    </div>
+                    </motion.div>
 
-                    <div className="x5-stare-tyres">
+                    <motion.div
+                      initial={isPad ? { opacity: 0, y: 14 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.44, delay: isPad ? 0.18 : 0, ease: EASE_OUT_EXPO }}
+                      className="x5-stare-tyres"
+                    >
                       <TyreCard t={d.tyresBar} at={d.tyresAt} />
-                    </div>
-                    <div className="x5-stare-map">
+                    </motion.div>
+                    <motion.div
+                      initial={isPad ? { opacity: 0, y: 14 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.44, delay: isPad ? 0.22 : 0, ease: EASE_OUT_EXPO }}
+                      className="x5-stare-map"
+                    >
                       <MapCard
                         p={d.position}
                         radarCount={radarStats?.total}
                         onOpenRadar={() => setRadarOpen(true)}
                       />
-                    </div>
+                    </motion.div>
                   </>
                 )}
               </motion.div>
@@ -4002,6 +4354,16 @@ export default function LivePage() {
                   </div>
                 </div>
 
+                {/* Row 0: Visual Interface Design Switcher (Liquid Glass vs My BMW PAD) */}
+                <UiStyleSelectorCard
+                  uiStyle={uiStyle}
+                  theme={theme}
+                  onSelect={handleSelectUiStyle}
+                  saving={uiStyleBusy}
+                  savedMsg={uiStyleMsg}
+                  lang={lang}
+                />
+
                 {/* Row 1 (Full-width Desktop BMW Individual Configurator; mobile vertical) */}
                 <VehicleAppearanceCard
                   look={vehicleLook}
@@ -4289,8 +4651,12 @@ export default function LivePage() {
           {selectedCharge && renderChargeDetail(selectedCharge)}
         </NativeSheet>
 
-        {/* Floating Liquid Glass iOS Bottom Tab Bar */}
-        <FloatingTabBar tab={tab} onChange={switchTab} hasAlert={hasServiceAlert} lang={lang} />
+        {/* Bottom Tab Bar (Mobile) */}
+        {isPad ? (
+          <BmwPadBottomBar tab={tab} onChange={switchTab} hasAlert={hasServiceAlert} lang={lang} />
+        ) : (
+          <FloatingTabBar tab={tab} onChange={switchTab} hasAlert={hasServiceAlert} lang={lang} />
+        )}
 
         {/* Hartă interactivă Camere Radar (MD / RO / BG / GR) */}
         <RadarPreviewSheet

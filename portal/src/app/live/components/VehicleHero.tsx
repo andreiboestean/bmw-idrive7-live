@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   DEFAULT_VEHICLE_LOOK,
   getColorOption,
   getWheelOption,
   type VehicleLook,
 } from "@/lib/vehicle-look";
+import type { UiStyle } from "@/lib/ui-style";
 import { EASE_OUT_EXPO } from "./NativeChrome";
 
 const HERO_W = 1100;
@@ -23,13 +24,17 @@ export function VehicleHero({
   charging = false,
   compact = false,
   desktopStage = false,
+  variant = "glass",
 }: {
   look?: VehicleLook | null;
   theme: "light" | "dark";
   charging?: boolean;
   compact?: boolean;
   desktopStage?: boolean;
+  variant?: UiStyle;
 }) {
+  const reduced = useReducedMotion();
+  const isPad = variant === "bmw-pad";
   const active = look || DEFAULT_VEHICLE_LOOK;
   const paint = getColorOption(active.color);
   const wheel = getWheelOption(active.wheels);
@@ -48,13 +53,95 @@ export function VehicleHero({
       className={`relative mx-auto flex items-center justify-center w-full ${
         compact
           ? "max-w-[320px] lg:max-w-[440px]"
+          : isPad && desktopStage
+          ? "max-w-[500px] md:max-w-[640px] lg:max-w-[700px] xl:max-w-[760px]"
           : desktopStage
           ? "max-w-[480px] lg:max-w-[620px] xl:max-w-[680px]"
           : "max-w-[480px]"
       }`}
     >
-      {/* Ambient studio halo */}
-      {!compact && (
+      {/* My BMW PAD Architectural Showroom Stage (floor platform + light sweep + charging ripple) */}
+      {!compact && isPad && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
+          {/* Overhead studio gallery light beam */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={
+              reduced
+                ? { opacity: 0.7 }
+                : { opacity: [0.55, 0.88, 0.55], x: ["-5%", "5%", "-5%"] }
+            }
+            transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              position: "absolute",
+              inset: "-10% 8% 12%",
+              background: charging
+                ? "radial-gradient(58% 60% at 50% 42%, rgba(34,197,94,0.22), rgba(28,105,212,0.16) 45%, transparent 74%)"
+                : theme === "dark"
+                ? "radial-gradient(58% 60% at 50% 42%, rgba(28,105,212,0.24), rgba(0,160,227,0.08) 48%, transparent 75%)"
+                : "radial-gradient(58% 60% at 50% 42%, rgba(28,105,212,0.13), rgba(0,160,227,0.04) 48%, transparent 75%)",
+              filter: "blur(16px)",
+            }}
+          />
+
+          {/* Architectural elliptical showroom turntable rings */}
+          <motion.svg
+            viewBox="0 0 800 180"
+            preserveAspectRatio="none"
+            className="absolute left-0 right-0 bottom-[-6px] w-full h-[38%]"
+            initial={{ opacity: 0, scaleX: reduced ? 1 : 0.78 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ duration: 0.75, ease: EASE_OUT_EXPO }}
+          >
+            <defs>
+              <linearGradient id="x5-pad-ring" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="transparent" />
+                <stop offset="22%" stopColor={charging ? "#22C55E" : "#1C69D4"} stopOpacity={theme === "dark" ? 0.55 : 0.35} />
+                <stop offset="50%" stopColor={charging ? "#38BDF8" : "#00A0E3"} stopOpacity={theme === "dark" ? 0.8 : 0.55} />
+                <stop offset="78%" stopColor={charging ? "#22C55E" : "#1C69D4"} stopOpacity={theme === "dark" ? 0.55 : 0.35} />
+                <stop offset="100%" stopColor="transparent" />
+              </linearGradient>
+              <radialGradient id="x5-pad-floor" cx="50%" cy="55%" r="50%">
+                <stop offset="0%" stopColor={charging ? "#22C55E" : "#1C69D4"} stopOpacity={theme === "dark" ? 0.22 : 0.12} />
+                <stop offset="70%" stopColor="transparent" />
+              </radialGradient>
+            </defs>
+            <ellipse cx="400" cy="112" rx="355" ry="52" fill="url(#x5-pad-floor)" />
+            <ellipse cx="400" cy="112" rx="348" ry="48" fill="none" stroke="url(#x5-pad-ring)" strokeWidth="1.6" />
+            <ellipse
+              cx="400"
+              cy="112"
+              rx="290"
+              ry="34"
+              fill="none"
+              stroke={theme === "dark" ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)"}
+              strokeWidth="1"
+              strokeDasharray="6 6"
+            />
+          </motion.svg>
+
+          {/* Animated charging energy pulse along the showroom platform */}
+          {charging && !reduced && (
+            <motion.div
+              animate={{ scale: [0.86, 1.05, 0.86], opacity: [0.18, 0.52, 0.18] }}
+              transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+              style={{
+                position: "absolute",
+                left: "12%",
+                right: "12%",
+                bottom: "4%",
+                height: "24%",
+                borderRadius: "50%",
+                border: "1.5px solid rgba(34,197,94,0.55)",
+                boxShadow: "0 0 24px rgba(34,197,94,0.28)",
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Ambient studio halo (Liquid Glass mode) */}
+      {!compact && !isPad && (
         <motion.div
           aria-hidden
           animate={
@@ -81,12 +168,21 @@ export function VehicleHero({
 
       {/* Exact 1100x551 aspect-locked stage so OEM paint render, wheel overlay and plate align pixel-perfectly */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
-        className={`relative w-full select-none ${
+        initial={
+          reduced
+            ? { opacity: 1 }
+            : isPad && !compact
+            ? { opacity: 0, x: -16, scale: 0.965 }
+            : { opacity: 0, scale: 0.97 }
+        }
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        whileHover={isPad && !compact && !reduced ? { y: -3, scale: 1.01 } : undefined}
+        transition={{ duration: isPad ? 0.62 : 0.4, ease: EASE_OUT_EXPO }}
+        className={`relative z-10 w-full select-none ${
           compact
             ? "max-h-[156px] max-w-[311px] lg:max-h-[210px] lg:max-w-[419px]"
+            : isPad && desktopStage
+            ? "max-h-[230px] max-w-[459px] md:max-h-[285px] md:max-w-[569px] lg:max-h-[320px] lg:max-w-[638px] xl:max-h-[350px] xl:max-w-[698px]"
             : desktopStage
             ? "max-h-[220px] max-w-[439px] lg:max-h-[290px] lg:max-w-[579px] xl:max-h-[324px] xl:max-w-[647px]"
             : "max-h-[220px] max-w-[439px]"
@@ -95,7 +191,11 @@ export function VehicleHero({
           aspectRatio: `${HERO_W} / ${HERO_H}`,
           filter:
             theme === "dark"
-              ? "drop-shadow(0 16px 24px rgba(0,0,0,0.75))"
+              ? isPad
+                ? "drop-shadow(0 22px 32px rgba(0,0,0,0.82))"
+                : "drop-shadow(0 16px 24px rgba(0,0,0,0.75))"
+              : isPad
+              ? "drop-shadow(0 18px 26px rgba(15,23,42,0.22))"
               : "drop-shadow(0 12px 20px rgba(15,23,42,0.20))",
         }}
       >

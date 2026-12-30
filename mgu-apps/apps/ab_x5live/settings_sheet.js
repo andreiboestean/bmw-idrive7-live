@@ -50,22 +50,22 @@ function clip(r, str, w, size) {
 
 const NAV = require('./navigation_settings');
 const SECTIONS = [
-    { id: 'master', keys: ['appPower', 'hudAll', 'kombiAll', 'touchpad'] },
+    { id: 'master', keys: ['appPower', 'hudAll', 'kombiAll', 'touchpad', 'autoCard'] },
     { id: 'radar', keys: ['radarService', 'hud', 'cluster', 'mobile', 'redlight'] },
     { id: 'warn', keys: ['warnDist', 'overspeed', 'onlyOverspeed', 'mdLimits', 'sound'] },
     { id: 'engine', keys: ['hudB58', 'hudTpms', 'hudWheel', 'clusterAlertPos'] },
     { id: 'nav', keys: NAV.keys },
     { id: 'pos', keys: [], door: 'pos' },
     { id: 'portal', keys: ['sending', 'logUpload', 'location', 'interval', 'parkAfter'] },
-    { id: 'general', keys: ['lang', 'look', 'coverPix', 'theme', 'autoCard'] },
+    { id: 'general', keys: ['uiStyle', 'look', 'theme', 'lang', 'coverPix'] },
 ];
 
 /* The kit fonts have no Romanian diacritics: Romanian is written without them, as elsewhere in the app. */
 const TXT = {
     ro: {
         title: 'Setari', close: 'Inchide',
-        sec: { master: 'Comutatoare', radar: 'Radar', warn: 'Avertizare radar', engine: 'Motor si anvelope', pos: 'Pozitie pe ecrane', portal: 'Portal', general: 'General' },
-        hint: { master: 'Opresc tot dintr-o atingere', pos: 'Muta notificarile pe HUD si pe bord', portal: 'Ce trimite masina spre portal' },
+        sec: { master: 'Comutatoare', radar: 'Radar', warn: 'Avertizare radar', engine: 'Motor si anvelope', pos: 'Pozitie pe ecrane', portal: 'Portal', general: 'Aspect si general' },
+        hint: { master: 'Opresc tot dintr-o atingere', pos: 'Muta notificarile pe HUD si pe bord', portal: 'Ce trimite masina spre portal', general: 'Design vizual (BMW PAD / CarPlay), tema si limba' },
         posOpen: 'Ajusteaza pozitia', posRow: 'Notificarile pe HUD si bord',
         key: {
             appPower: 'Aplicatia', hudAll: 'Toate notificarile pe HUD', kombiAll: 'Notificari pe bord (nu harta)', touchpad: 'Touchpad iDrive',
@@ -74,18 +74,19 @@ const TXT = {
             warnDist: 'Distanta de avertizare', overspeed: 'Rosu peste limita cu', mdLimits: 'Limita drumului permanenta', sound: 'Sunet BMW',
             hudB58: 'Motor B58 rece', hudTpms: 'Anvelope si baterie 12 V', hudWheel: 'Volan incalzit (HUD)', clusterAlertPos: 'Aceste alerte pe bord',
             logUpload: 'Trimitere loguri', sending: 'Trimite spre portal', location: 'Trimite locatia', interval: 'In mers, trimite la', parkAfter: 'Parcat dupa',
-            lang: 'Limba', look: 'Aspect (zi / noapte)', coverPix: 'Coperta ca imagine', theme: 'Culori', autoCard: 'Cardul din Acum se schimba singur',
+            lang: 'Limba', uiStyle: 'Design interfata', look: 'Aspect (zi / noapte)', coverPix: 'Coperta ca imagine', theme: 'Culori', autoCard: 'Cardul din Acum se schimba singur',
         },
         val: {
             mdOn: 'HUD + bord', on: 'Pornit', off: 'Oprit', auto: 'Auto', hud_only: 'Doar HUD', moving: 'In mers', park: 'Doar parcat',
             all: 'Mereu', overspeed: 'Peste limita', center_low: 'Jos, centru', always: 'Mereu', onlyOver: 'Doar peste limita',
             ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Intunecat', light: 'Deschis', sun: 'Auto (masina)',
+            classic: 'CarPlay', bmw_pad: 'BMW PAD',
         },
     },
     ru: {
         title: 'Настройки', close: 'Закрыть',
-        sec: { master: 'Выключатели', radar: 'Радар', warn: 'Предупреждения', engine: 'Мотор и шины', pos: 'Положение', portal: 'Портал', general: 'Общие' },
-        hint: { master: 'Выключают всё одним касанием', pos: 'Где показывать уведомления', portal: 'Что машина отправляет на портал' },
+        sec: { master: 'Выключатели', radar: 'Радар', warn: 'Предупреждения', engine: 'Мотор и шины', pos: 'Положение', portal: 'Портал', general: 'Дизайн и общие' },
+        hint: { master: 'Выключают всё одним касанием', pos: 'Где показывать уведомления', portal: 'Что машина отправляет на портал', general: 'Стиль экрана (BMW PAD / CarPlay), тема и язык' },
         posOpen: 'Настроить положение', posRow: 'Уведомления на HUD и приборах',
         key: {
             appPower: 'Приложение', hudAll: 'Все уведомления на HUD', kombiAll: 'Уведомления на приборах (не карта)', touchpad: 'Сенсор iDrive',
@@ -94,21 +95,22 @@ const TXT = {
             warnDist: 'Дистанция предупреждения', overspeed: 'Красный при превышении на', mdLimits: 'Постоянное ограничение', sound: 'Звук BMW',
             hudB58: 'Холодный мотор B58', hudTpms: 'Шины и АКБ 12 В', hudWheel: 'Подогрев руля (HUD)', clusterAlertPos: 'Эти уведомления на приборах',
             logUpload: 'Отправка логов', sending: 'Отправка на портал', location: 'Отправлять место', interval: 'В движении каждые', parkAfter: 'Парковка через',
-            lang: 'Язык', look: 'Оформление (день / ночь)', coverPix: 'Обложка как картинка', theme: 'Цвета', autoCard: 'Карточка на «Сейчас» меняется сама',
+            lang: 'Язык', uiStyle: 'Стиль экрана', look: 'Оформление (день / ночь)', coverPix: 'Обложка как картинка', theme: 'Цвета', autoCard: 'Карточка на «Сейчас» меняется сама',
         },
         val: {
             manual: 'Вручную', mdOn: 'HUD + приборы', on: 'Вкл', off: 'Выкл', auto: 'Авто', hud_only: 'Только HUD', moving: 'В движении', park: 'На парковке',
             all: 'Всегда', overspeed: 'При превышении', center_low: 'Внизу, центр', always: 'Всегда', onlyOver: 'При превышении',
             ro: 'Romana', ru: 'Русский', en: 'English', dark: 'Тёмное', light: 'Светлое', sun: 'Авто (машина)',
+            classic: 'CarPlay', bmw_pad: 'BMW PAD',
         },
     },
     en: {
         title: 'Settings', close: 'Close',
-        sec: { master: 'Switches', radar: 'Radar', warn: 'Radar warnings', engine: 'Engine and tyres', pos: 'Position', portal: 'Portal', general: 'General' },
-        hint: { master: 'Turn everything off with one tap', pos: 'Where the notifications sit on HUD and cluster', portal: 'What the car sends to the portal' },
+        sec: { master: 'Switches', radar: 'Radar', warn: 'Radar warnings', engine: 'Engine and tyres', pos: 'Position', portal: 'Portal', general: 'Display & General' },
+        hint: { master: 'Turn everything off with one tap', pos: 'Where the notifications sit on HUD and cluster', portal: 'What the car sends to the portal', general: 'Visual style (BMW PAD / CarPlay), theme and language' },
         posOpen: 'Adjust position', posRow: 'Notifications on HUD and cluster',
-        key: { hudWheel: 'Wheel heating (HUD)' },
-        val: { dark: 'Dark', light: 'Light', sun: 'Auto (car)', auto: 'Auto', mdOn: 'HUD + cluster', hud_only: 'HUD only', moving: 'When moving', always: 'Always', onlyOver: 'Only when speeding', center_low: 'Bottom centre', park: 'Parked only', ro: 'Romana', ru: 'Русский', en: 'English' },
+        key: { hudWheel: 'Wheel heating (HUD)', uiStyle: 'Interface style' },
+        val: { dark: 'Dark', light: 'Light', sun: 'Auto (car)', auto: 'Auto', mdOn: 'HUD + cluster', hud_only: 'HUD only', moving: 'When moving', always: 'Always', onlyOver: 'Only when speeding', center_low: 'Bottom centre', park: 'Parked only', ro: 'Romana', ru: 'Русский', en: 'English', classic: 'CarPlay', bmw_pad: 'BMW PAD' },
     },
 };
 

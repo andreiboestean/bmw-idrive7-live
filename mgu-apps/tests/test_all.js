@@ -829,7 +829,7 @@ test('X5 Sim + BMW Live Russian: every Cyrillic character the apps draw exists i
 test('0.4.8+ release: BMW Live everything on, X5 Radar and X5 Sim everything off, once over saved settings', () => {
     const load = (a) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', a, 'app.json'), 'utf8'));
     const live = load('ab_x5live'), radar = load('ab_x5radar'), sim = load('ab_x5sim');
-    assert.strictEqual(live.version, '0.4.43');
+    assert.strictEqual(live.version, '0.4.44');
     assert.strictEqual(radar.version, '0.3.14');
     assert.strictEqual(sim.version, '0.4.10');
     const byKey = (spec) => { const m = {}; spec.settings.forEach((s) => { m[s.key] = s; }); return m; };
@@ -1609,27 +1609,36 @@ test('BMW Live 0.4.22: resource budget - LIVE frame < 1 ms and < 20 KB, cover pi
     assert.ok(/settings\.get\('coverPix'\) !== 'off'/.test(fs.readFileSync(path.join(__dirname, '..', 'apps', 'ab_x5live', 'main.js'), 'utf8')));
 });
 
-test('BMW Live 0.4.41: day / night look - OEM statusDayNightChangeOver first, horizon 0 deg sun fallback, local TZ without GPS', () => {
+test('BMW Live 0.4.43: day / night look - OEM statusDayNightChangeOver first, horizon 0 deg sun fallback, Chisinau TZ without GPS', () => {
     const LOOK = require(path.join(__dirname, '..', 'apps', 'ab_x5live', 'look.js'));
     const UI = require(path.join(__dirname, '..', 'apps', 'ab_x5live', 'split_ui'));
     const chisinau = { lat: 47.02, lon: 28.83 };
     const noon = Date.UTC(2026, 11, 19, 10, 0), night = Date.UTC(2026, 11, 19, 20, 0), dusk = Date.UTC(2026, 11, 28, 14, 35);
     assert.ok(LOOK.sunElevation(chisinau.lat, chisinau.lon, noon) > 15, 'noon in December: sun up');
-    assert.strictEqual(LOOK.DAY_ELEV, 0, 'horizon threshold 0 deg');
+    assert.strictEqual(LOOK.DAY_ELEV, 0, 'horizon threshold 0 deg (not -6 deg civil twilight)');
+    // 1. OEM light sensor decoder (de.bmw.infotainment.vehicle.Vehicle.statusDayNightChangeOver)
     assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'TAG' }), 'light');
     assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'NACHT' }), 'dark');
     assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 1 }), 'light');
     assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 2 }), 'dark');
     assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'KEINE_AENDERUNG' }), null);
+    assert.strictEqual(LOOK.decodeDayNight({ dayNightChangeOver: 'SIGNAL_UNGUELTIG' }), null);
+    assert.strictEqual(LOOK.decodeDayNight(0), null);
+    assert.strictEqual(LOOK.decodeDayNight(3), null);
     assert.strictEqual(LOOK.decodeDayNight(null), null);
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, 'dark'), 'dark');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, 'light'), 'light');
-    assert.strictEqual(LOOK.modeFor('dark', chisinau, noon, 'light'), 'dark');
-    assert.strictEqual(LOOK.modeFor('light', chisinau, night, 'dark'), 'light');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, null), 'light');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, null), 'dark');
-    assert.strictEqual(LOOK.modeFor('sun', chisinau, dusk, null), 'dark');
-    assert.strictEqual(LOOK.modeFor('sun', null, Date.UTC(2026, 11, 28, 16, 30), null), 'dark');
+    // 2. Priority: manual dark/light > OEM car sensor (tunnel/garage/dusk) > horizon 0 deg sun > Chisinau local hour
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, 'dark'), 'dark', 'OEM NACHT wins at noon (tunnel/garage)');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, 'light'), 'light', 'OEM TAG wins in Auto');
+    assert.strictEqual(LOOK.modeFor('dark', chisinau, noon, 'light'), 'dark', 'manual dark overrides OEM TAG');
+    assert.strictEqual(LOOK.modeFor('light', chisinau, night, 'dark'), 'light', 'manual light overrides OEM NACHT');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, noon, null), 'light', 'sun fallback at noon');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, night, null), 'dark', 'sun fallback at night');
+    assert.strictEqual(LOOK.modeFor('sun', chisinau, dusk, null), 'dark', '16:35 Chisinau Dec 28 (after 16:16 sunset): dark');
+    // 3. No-GPS UTC host fallback uses Europe/Chisinau local hour (winter UTC+2, summer UTC+3)
+    assert.strictEqual(LOOK.chisinauHour(Date.UTC(2026, 11, 28, 16, 30)), 18, 'Dec 16:30 UTC = 18:30 Chisinau');
+    assert.strictEqual(LOOK.chisinauHour(Date.UTC(2026, 6, 15, 15, 30)), 18, 'Jul 15:30 UTC = 18:30 Chisinau (EEST)');
+    assert.strictEqual(LOOK.modeFor('sun', null, Date.UTC(2026, 11, 28, 16, 30), null), 'dark', 'no GPS at 18:30 Chisinau (16:30 UTC) must be dark');
+    // 4. Palette switching in place & app.json read-only optional signal
     const before = JSON.stringify(UI.INK), splitBefore = UI.SPLIT.bgOled;
     const look = LOOK.createLook([UI.INK], () => UI.refreshPalette());
     assert.strictEqual(look.apply('light'), true);
@@ -1893,6 +1902,80 @@ test('BMW Live 0.4.40: HUD heated steering wheel icon (read-only signal, decoder
 
     // 7. Strict Node v8 syntax check across modified ab_x5live files
     ['hud_alerts.js', 'pos_store.js', 'settings_sheet.js', 'main.js'].forEach((f) => {
+        const src = fs.readFileSync(path.join(LIVE_DIR, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        assert.ok(!/\?\.|\?\?|catch \{|replaceAll|flatMap/.test(src), f + ' must stay Node v8 compatible');
+    });
+});
+
+test('BMW Live 0.4.44: My BMW PAD visual style, animations, look palettes & Display settings switcher', () => {
+    const LIVE_DIR = path.join(__dirname, '..', 'apps', 'ab_x5live');
+    const live = JSON.parse(fs.readFileSync(path.join(LIVE_DIR, 'app.json'), 'utf8'));
+    const UI = require(path.join(LIVE_DIR, 'split_ui.js'));
+    const LOOK = require(path.join(LIVE_DIR, 'look.js'));
+    const { createSettingsHub, SECTIONS } = require(path.join(LIVE_DIR, 'settings_sheet.js'));
+
+    // 1. app.json defines uiStyle hidden setting with classic + bmw_pad
+    const st = live.settings.find((x) => x.key === 'uiStyle');
+    assert.ok(st && st.default === 'classic' && st.hidden === true, 'uiStyle setting defined & hidden');
+    assert.deepStrictEqual(st.options.map((o) => o[0]), ['classic', 'bmw_pad']);
+
+    // 2. Settings hub exposes uiStyle under General/Display section in RO/RU/EN with clean button layout
+    const disp = SECTIONS.find((s) => s.id === 'general');
+    assert.ok(disp && disp.keys.indexOf('uiStyle') >= 0, 'general section holds uiStyle');
+    const vals = { uiStyle: 'classic' };
+    const settings = { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } };
+    ['ro', 'ru', 'en'].forEach((lc) => {
+        const hub = createSettingsHub({ settings, lang: () => lc, start: 'general' });
+        const rec = new Recorder(1600, 720);
+        rec.extra = 0;
+        const touches = hub.draw(rec, {});
+        assert.ok(touches.length > SECTIONS.length + 2, lc + ' general/display settings renders buttons');
+    });
+    // Tapping BMW PAD button sets uiStyle = 'bmw_pad'
+    const hubRo = createSettingsHub({ settings, lang: () => 'ro', start: 'general' });
+    const touches = hubRo.draw(new Recorder(1600, 720), {});
+    touches[SECTIONS.length + 1].act();
+    assert.strictEqual(vals.uiStyle, 'bmw_pad', 'second uiStyle button activates bmw_pad');
+
+    // 3. look.js switches between classic and bmw_pad dark/light palettes cleanly
+    const pal = Object.assign({}, UI.INK);
+    const look = LOOK.createLook([pal]);
+    assert.strictEqual(look.setStyle('bmw_pad'), true);
+    assert.strictEqual(pal.night, LOOK.PAD_DARK.night, 'PAD dark background');
+    assert.strictEqual(look.apply('light', 'm_tricolour', 'bmw_pad'), true);
+    assert.strictEqual(pal.night, LOOK.PAD_LIGHT.night, 'PAD light background');
+    assert.strictEqual(look.setStyle('classic'), true);
+    assert.strictEqual(pal.night, LOOK.LIGHT.night, 'restores classic light');
+
+    // 4. renderSplitLive & renderSplitRadar render BMW PAD cleanly with animations (charging, dark & light)
+    const sample = {
+        uiStyle: 'bmw_pad', animPhase: 0.25, padReveal: 0.8, lc: 'ro', badges: [],
+        charging: true, modeLabel: 'CHARGING', soc: 74, hvV: 368, hvTemp: 24,
+        rangeEl: 54, range: 640, fuelL: 52, tripKm: 18.4, tripMins: 26, tripElPct: 88,
+        tpms: { fl: 2.4, fr: 2.4, rl: 2.6, rr: 2.6 }, roadLimit: 50, camCount: 180,
+        oilC: 88, b12: 86, portalOk: true, portalAgo: '1 min', queue: 0,
+        carStatus: 'Totul in ordine', card: 'energy',
+        energy: { charging: true, soc: 74, charge: { powerKw: 3.7, minutes: 40, socStartPct: 58, kwhEst: 2.5 }, petrol: 24.5, power: 4.58 },
+    };
+    const cvLive = new Recorder(1600, 520);
+    const liveTexts = [];
+    const origText = cvLive.text.bind(cvLive);
+    cvLive.text = (s, ...rest) => { liveTexts.push(String(s)); return origText(s, ...rest); };
+    UI.renderSplitLive(cvLive, 1600, 520, sample);
+    assert.ok(liveTexts.indexOf('CHARGING') >= 0, 'BMW PAD Live renders mode badge');
+    assert.ok(liveTexts.indexOf('% HV') >= 0, 'BMW PAD Live renders 240-deg SoC gauge');
+    assert.ok(cvLive.words().length * 4 < 20 * 1024, 'BMW PAD Live stays within 20 KB frame budget (' + (cvLive.words().length * 4) + ' B)');
+
+    const cvRadar = new Recorder(1600, 520);
+    UI.renderSplitRadar(cvRadar, 1600, 520, {
+        uiStyle: 'bmw_pad', animPhase: 0.2, lc: 'ro', badges: [],
+        active: null, nearby: [{ dist: 320, limit: 50, label: 'Camera' }],
+        camCount: 180, hudOn: true, kombiOn: true, roadLimit: 50,
+    });
+    assert.ok(cvRadar.words().length > 5 && cvRadar.words().length * 4 < 20 * 1024, 'BMW PAD Radar renders cleanly within budget');
+
+    // 5. Strict Node v8 check across modified files
+    ['look.js', 'split_ui.js', 'settings_sheet.js', 'main.js'].forEach((f) => {
         const src = fs.readFileSync(path.join(LIVE_DIR, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
         assert.ok(!/\?\.|\?\?|catch \{|replaceAll|flatMap/.test(src), f + ' must stay Node v8 compatible');
     });

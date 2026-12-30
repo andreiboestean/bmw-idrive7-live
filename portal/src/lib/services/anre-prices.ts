@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { parseAnrePetrolSeries, recordAnre } from "./price-history";
 import { DEFAULT_VEHICLE_LOOK, sanitizeVehicleLook, type VehicleLook } from "../vehicle-look";
+import { DEFAULT_UI_STYLE, normalizeUiStyle, type UiStyle } from "../ui-style";
 
 export interface SavedPlace {
   id: string;
@@ -25,6 +26,8 @@ export interface AppSettings {
   awayKwhPrices?: Record<string, { price: number; currency: string }>;
   /** Custom user vehicle appearance (plate, paint color, OEM wheels). */
   vehicleLook?: VehicleLook;
+  /** Visual interface design theme ("glass" | "bmw-pad"). */
+  uiStyle?: UiStyle;
   autoUpdateAnre: boolean;
   anreFuelDate: string | null;
   anrePowerDecision: string | null;
@@ -167,15 +170,18 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export function readSettingsSync(): AppSettings {
   try {
     const filePath = getSettingsPath();
-    if (!fs.existsSync(filePath)) return { ...DEFAULT_SETTINGS, vehicleLook: { ...DEFAULT_VEHICLE_LOOK } };
+    if (!fs.existsSync(filePath)) {
+      return { ...DEFAULT_SETTINGS, vehicleLook: { ...DEFAULT_VEHICLE_LOOK }, uiStyle: DEFAULT_UI_STYLE };
+    }
     const raw = JSON.parse(fs.readFileSync(filePath, "utf-8"));
     return {
       ...DEFAULT_SETTINGS,
       ...raw,
       vehicleLook: sanitizeVehicleLook(raw.vehicleLook, DEFAULT_VEHICLE_LOOK),
+      uiStyle: normalizeUiStyle(raw.uiStyle),
     };
   } catch {
-    return { ...DEFAULT_SETTINGS, vehicleLook: { ...DEFAULT_VEHICLE_LOOK } };
+    return { ...DEFAULT_SETTINGS, vehicleLook: { ...DEFAULT_VEHICLE_LOOK }, uiStyle: DEFAULT_UI_STYLE };
   }
 }
 

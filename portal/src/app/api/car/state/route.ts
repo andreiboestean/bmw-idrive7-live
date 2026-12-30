@@ -1678,6 +1678,7 @@ export async function GET(req: NextRequest) {
         anreFetchedAt: settings.anreFetchedAt,
       },
       vehicleLook: settings.vehicleLook,
+      uiStyle: settings.uiStyle || "glass",
       costSummary: {
         periodLabel: "Ultimele 30 zile",
         freeKwh: r1(freeKwh30),

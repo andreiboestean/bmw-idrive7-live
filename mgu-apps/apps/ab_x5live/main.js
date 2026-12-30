@@ -1252,14 +1252,35 @@ mgu.run({
             },
         });
         const showSheet = (sh) => { if (typeof ctx.sheet === 'function') ctx.sheet(sh); };
-        // 0.4.19: day / night look over the page palettes (look.js); "look" changed in settings = applied at once
+        // 0.4.19: day / night look over the page palettes (look.js); 0.4.44: uiStyle ('classic' | 'bmw_pad')
         const look = LOOK.createLook([SPLIT_UI.INK, SETTINGS_INK, NET_SHEET.INK], () => SPLIT_UI.refreshPalette());
         let lookAt = 0;
+        let padRevealAt = 0;
+        let padBurst = null;
+        const triggerPadReveal = () => {
+            if (ctx.settings.get('uiStyle') !== 'bmw_pad') return;
+            padRevealAt = Date.now();
+            if (padBurst) { clearTimeout(padBurst); padBurst = null; }
+            let step = 0;
+            const tick = () => {
+                step++;
+                if (step > 6 || !powerOn()) { padBurst = null; return; }
+                renderMain();
+                padBurst = setTimeout(tick, 90);
+            };
+            padBurst = setTimeout(tick, 90);
+        };
         if (typeof ctx.settings.onChange === 'function') ctx.settings.onChange((k) => {
-            if (k === 'look' || k === 'theme') {
+            if (k === 'look' || k === 'theme' || k === 'uiStyle') {
                 lookAt = 0;
-                if (k === 'look') look.apply(LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, Date.now(), car.dayNight), ctx.settings.get('theme'));
+                const stStyle = ctx.settings.get('uiStyle') === 'bmw_pad' ? 'bmw_pad' : 'classic';
+                if (k === 'look') look.apply(LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, Date.now(), car.dayNight), ctx.settings.get('theme'), stStyle);
                 if (k === 'theme') look.setTheme(ctx.settings.get('theme'));
+                if (k === 'uiStyle') {
+                    look.setStyle(stStyle);
+                    log.info('x5live uiStyle: ' + stStyle);
+                    triggerPadReveal();
+                }
             }
         });
         // 0.4.19: the network card (net_sheet.js), in the app's language
@@ -1335,6 +1356,7 @@ mgu.run({
         const selectTab = (nextTab) => {
             if (typeof nextTab !== 'number' || nextTab < 0 || nextTab > 3) return;
             activeTab = nextTab;
+            if (activeTab === 0) triggerPadReveal();
             if (activeTab === 2 || activeTab === 3) {
                 infoClient.fetchIfStale(false);
             }
@@ -1514,19 +1536,25 @@ mgu.run({
 
         // ecranul arată date care se schimbă rar: 2 cadre pe secundă ajung (0.1 desena 10 și ținea ~5% procesor)
         const renderMain = () => {
-            // 0.4.43: day / night look (OEM light sensor first, then sun 0 deg fallback), immediate on sensor change or every 30 s
+            // 0.4.43: day / night look (OEM light sensor first, then sun 0 deg fallback), 0.4.44: uiStyle
             const nowMs = Date.now();
+            const uiStyle = ctx.settings.get('uiStyle') === 'bmw_pad' ? 'bmw_pad' : 'classic';
+            const animPhase = uiStyle === 'bmw_pad' ? (nowMs % 4000) / 4000 : 0;
+            const padReveal = uiStyle === 'bmw_pad' && padRevealAt ? Math.min(1, 0.25 + 0.75 * Math.min(1, (nowMs - padRevealAt) / 520)) : 1;
             if (nowMs - lookAt > 30000 || (car.dayNightAt && car.dayNightAt > lookAt)) {
                 lookAt = nowMs;
                 const wantedLook = LOOK.modeFor(ctx.settings.get('look') || 'sun', car.pos, lookAt, car.dayNight);
-                if (look.apply(wantedLook, ctx.settings.get('theme'))) {
-                    log.info('x5live look: ' + look.mode() + (car.dayNight && (ctx.settings.get('look') || 'sun') === 'sun' ? ' (car)' : ' (sun)'));
+                if (look.apply(wantedLook, ctx.settings.get('theme'), uiStyle)) {
+                    log.info('x5live look: ' + look.mode() + ' style=' + look.style() + (car.dayNight && (ctx.settings.get('look') || 'sun') === 'sun' ? ' (car)' : ' (sun)'));
                 }
             }
             const kt = ctx.theme(), s = sender.status();
+            const lightPal = uiStyle === 'bmw_pad' ? LOOK.PAD_LIGHT : LOOK.LIGHT;
             const t = look.mode() === 'light'
-                ? Object.assign({}, kt, { bg: LOOK.LIGHT.bg, text: LOOK.LIGHT.ink, dim: LOOK.LIGHT.ink2, panelTop: LOOK.LIGHT.surface, panelBottom: LOOK.LIGHT.surface, panelEdge: LOOK.LIGHT.raised, track: LOOK.LIGHT.raised, tick: LOOK.LIGHT.ink3, marker: LOOK.LIGHT.ink })
-                : kt;
+                ? Object.assign({}, kt, { bg: lightPal.bg, text: lightPal.ink, dim: lightPal.ink2, panelTop: lightPal.surface, panelBottom: lightPal.surface, panelEdge: lightPal.raised, track: lightPal.raised, tick: lightPal.ink3, marker: lightPal.ink })
+                : (uiStyle === 'bmw_pad'
+                    ? Object.assign({}, kt, { bg: LOOK.PAD_DARK.bg, text: LOOK.PAD_DARK.ink, dim: LOOK.PAD_DARK.ink2, panelTop: LOOK.PAD_DARK.surface, panelBottom: LOOK.PAD_DARK.surface, panelEdge: LOOK.PAD_DARK.raised, track: LOOK.PAD_DARK.raised })
+                    : kt);
             const lc = lang.current(), L = STR[lc] || STR.ro;
             refreshMasterLabels();
             const mf = MASTER.flags(ctx.settings);
@@ -1551,6 +1579,8 @@ mgu.run({
             ];
             if (activeTab === 1) {
                 SPLIT_UI.renderSplitRadar(cv, W, 520, {
+                    uiStyle,
+                    animPhase,
                     badges,
                     active: radarSt.active ? {
                         limit: radarSt.active.limit || 50,
@@ -1612,6 +1642,9 @@ mgu.run({
                 : b58Cold ? (L.b58_status + ' (' + b58Cold.tempC + '°C)')
                 : L.all_good;
             SPLIT_UI.renderSplitLive(cv, W, 520, {
+                uiStyle,
+                animPhase,
+                padReveal,
                 badges,
                 lc,
                 charging: !!charging,

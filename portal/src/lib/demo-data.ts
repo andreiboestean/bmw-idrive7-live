@@ -258,6 +258,7 @@ export function buildDemoCarState(settings: AppSettings, savedPlaces: SavedPlace
       anreFetchedAt: null,
     },
     vehicleLook: settings.vehicleLook,
+    uiStyle: settings.uiStyle || "glass",
     costSummary: {
       periodLabel: "Last 30 days",
       freeKwh: 94.2,

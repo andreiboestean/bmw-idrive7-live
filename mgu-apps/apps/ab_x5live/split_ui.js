@@ -205,11 +205,14 @@ const TABS_LC = { ro: ['Acum', 'Radar', 'Info', 'Vami'], ru: ['Сейчас', '�
 /** The header's tab names in the app's language (ro / ru / en). */
 function tabsFor(lc) { return TABS_LC[lc] || TABS_LC.ro; }
 
-/** 0.4.19: SPLIT's colours again from INK, after look.js recoloured it (day / night). */
+/** 0.4.19: SPLIT's colours again from INK, after look.js recoloured it (day / night / BMW PAD). */
 function refreshPalette() {
     SPLIT.bgOled = INK.night; SPLIT.cardBg = INK.surface; SPLIT.cardBorder = INK.hair; SPLIT.trackBg = INK.track; SPLIT.glassBg = INK.track;
     SPLIT.textPrimary = INK.ink; SPLIT.textSecondary = INK.ink2; SPLIT.textMuted = INK.ink3;
     SPLIT.accents.cyan = INK.blue; SPLIT.accents.amber = INK.amber; SPLIT.accents.crimson = INK.red; SPLIT.accents.violet = INK.ink2; SPLIT.accents.emerald = INK.green;
+    HEAD_THEME.bg = INK.night; HEAD_THEME.dim = INK.ink2; HEAD_THEME.sel = INK.ink;
+    HEAD_THEME.selText = INK.ink; HEAD_THEME.accent = INK.blue; HEAD_THEME.warn = INK.amber;
+    HEAD_THEME.emerald = INK.green; HEAD_THEME.crimson = INK.red; HEAD_THEME.violet = INK.ink2;
 }
 
 /** Palette handed to the kit's page frame (it draws in the app's colours). */
@@ -343,8 +346,8 @@ function rgba(col, a) {
 }
 
 /** Neon edge: a soft halo (two wide, faint strokes) under a thin bright line. */
-/** 0.4.22: light look (CarPlay): no halos - coloured glow at low alpha turns white into pink / violet haze. */
-function lightLook() { return INK.night !== '#000000'; }
+/** 0.4.22: light look (CarPlay / BMW PAD Light): no halos - coloured glow at low alpha turns white into haze. */
+function lightLook() { return INK.night === '#E5E5EA' || INK.night === '#F2F4F8'; }
 
 function neonRect(cv, x, y, w, h, r, col, strength) {
     const k = strength == null ? 1 : strength;
@@ -617,25 +620,243 @@ function clearPage(cv, bg) {
 
 function drawStack(cv, L, data, lc) {
     const card = CARDS.indexOf(data.card) >= 0 ? data.card : 'media';
-    const cardAccent = card === 'media' && INK.focus === INK.blue ? INK.violet : INK.focus;
-    cv.roundRect(L.mapX, L.y, L.mapW, L.h, 14, INK.surface);
-    if (lightLook()) cv.strokeRoundRect(L.mapX, L.y, L.mapW, L.h, 14, 1, INK.hair);
-    else neonRect(cv, L.mapX, L.y, L.mapW, L.h, 14, cardAccent, 0.8);
+    const isPad = data && data.uiStyle === 'bmw_pad';
+    const cardAccent = isPad ? INK.blue : (card === 'media' && INK.focus === INK.blue ? INK.violet : INK.focus);
+    const rad = isPad ? 18 : 14;
+    cv.roundRect(L.mapX, L.y, L.mapW, L.h, rad, INK.surface);
+    if (isPad) {
+        cv.strokeRoundRect(L.mapX, L.y, L.mapW, L.h, rad, 1.5, INK.hair);
+        drawPadMBar(cv, L.mapX + 20, L.y + 8, 54, 3, data.animPhase || 0);
+    } else if (lightLook()) {
+        cv.strokeRoundRect(L.mapX, L.y, L.mapW, L.h, rad, 1, INK.hair);
+    } else {
+        neonRect(cv, L.mapX, L.y, L.mapW, L.h, rad, cardAccent, 0.8);
+    }
     cv.clip(L.mapX, L.y, L.mapW, L.h);
     if (card === 'media') drawMediaCard(cv, L, data.media, lc, data.coverPixmap);
     else drawEnergyCard(cv, L, data.energy, lc);
     cv.noclip();
-    // pager: every card by name; the open one in ink with a bar under it
+    // pager: every card by name; BMW PAD uses a crisp segmented pill, CarPlay uses an underline
     cv.fillRect(L.mapX + 16, L.pager[0].y, L.mapW - 32, 1, INK.hair);
     for (let i = 0; i < L.pager.length; i++) {
         const z = L.pager[i], on = z.key === 'card:' + card;
         const label = lc[CARD_LABEL[CARDS[i]]];
-        cv.text(label, z.x + z.w / 2, z.y + 34, 20, on ? INK.ink : INK.ink3, { font: on ? 'bold' : 'label', align: 'center', literal: true });
-        if (on) {
-            const tw = cv.textWidth(label, 20, { font: 'bold', literal: true });
-            neonBar(cv, Math.round(z.x + z.w / 2 - tw / 2), z.y + 44, Math.round(tw), 3, 1.5, cardAccent);
+        if (isPad) {
+            if (on) cv.roundRect(z.x + 12, z.y + 8, z.w - 24, z.h - 14, 12, cardAccent);
+            cv.text(label, z.x + z.w / 2, z.y + 34, 20, on ? '#FFFFFF' : INK.ink2, { font: on ? 'bold' : 'label', align: 'center', literal: true });
+        } else {
+            cv.text(label, z.x + z.w / 2, z.y + 34, 20, on ? INK.ink : INK.ink3, { font: on ? 'bold' : 'label', align: 'center', literal: true });
+            if (on) {
+                const tw = cv.textWidth(label, 20, { font: 'bold', literal: true });
+                neonBar(cv, Math.round(z.x + z.w / 2 - tw / 2), z.y + 44, Math.round(tw), 3, 1.5, cardAccent);
+            }
         }
     }
+}
+
+/* ---------- MY BMW PAD (0.4.44): Neue Klasse architectural panels + smooth vector animations ---------- */
+
+/** BMW M tricolor signature bar (#00A0E3 / #1C69D4 / #E2231A) with optional subtle animated light gleam. */
+function drawPadMBar(cv, x, y, w, h, phase) {
+    const seg = Math.floor(w / 3);
+    cv.fillRect(x, y, seg, h, '#00A0E3');
+    cv.fillRect(x + seg, y, seg, h, '#1C69D4');
+    cv.fillRect(x + seg * 2, y, w - seg * 2, h, '#E2231A');
+    if (typeof phase === 'number' && phase >= 0) {
+        const p = phase % 1;
+        if (p < 0.35) {
+            const gx = x + Math.round((p / 0.35) * (w - 10));
+            cv.fillRect(gx, y, 10, h, [255, 255, 255, 170]);
+        }
+    }
+}
+
+/** Smooth 240-deg BMW Neue Klasse open-arc SoC gauge with animated charging pulse ring. */
+function drawPadArcGauge(cv, cx, cy, r, soc, charging, phase) {
+    const startA = 240, span = 240, endA = startA + span;
+    const pct = soc != null ? Math.max(0, Math.min(100, soc)) : 0;
+    const inner = r - 10;
+    // subtle breathing outer halo while charging
+    if (charging && typeof phase === 'number') {
+        const pulse = 0.5 + 0.5 * Math.sin(phase * Math.PI * 2);
+        cv.arc(cx, cy, r + 2, r + 5, startA, endA, rgba('#22C55E', Math.round(45 + 75 * pulse)));
+    }
+    // background track (symmetric 240-deg horseshoe open at bottom: 240 deg -> 480 deg)
+    cv.arc(cx, cy, inner, r, startA, endA, INK.track);
+    // filled value arc
+    if (pct > 0) {
+        const fillCol = charging ? INK.green : (pct <= 18 ? INK.red : '#00A0E3');
+        cv.arc(cx, cy, inner, r, startA, startA + Math.max(8, Math.round(span * pct / 100)), fillCol);
+    }
+    // center readout
+    const txt = soc != null ? String(Math.round(soc)) : '--';
+    cv.text(txt, cx, cy + 10, 36, charging ? INK.green : INK.ink, { font: 'bold', align: 'center', literal: true });
+    cv.text('% HV', cx, cy + 31, 14, INK.ink2, { font: 'bold', align: 'center', literal: true });
+}
+
+/** Sculpted architectural PAD tile with subtle top accent cap. */
+function drawPadTileBox(cv, z, accentCol) {
+    cv.roundRect(z.x, z.y, z.w, z.h, 16, INK.surface);
+    cv.strokeRoundRect(z.x, z.y, z.w, z.h, 16, 1.5, INK.hair);
+    if (accentCol) {
+        const capW = Math.min(44, Math.round(z.w * 0.24));
+        cv.roundRect(z.x + Math.round((z.w - capW) / 2), z.y + 4, capW, 3, 1.5, accentCol);
+    }
+}
+
+/** My BMW PAD LIVE screen: architectural showroom hero card, 240-deg SoC arc, animated shimmer & 5 sculpted tiles. */
+function renderPadLive(cv, W, H, data) {
+    const lc = tr(data.lc);
+    const phase = typeof data.animPhase === 'number' ? data.animPhase : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(phase * Math.PI * 2);
+    const reveal = typeof data.padReveal === 'number' ? Math.max(0, Math.min(1, data.padReveal)) : 1;
+    clearPage(cv, INK.night);
+    drawPageHeader(cv, 0, data.badges, data.lc);
+    const L = liveLayout(cv);
+    drawStack(cv, L, data, lc);
+    liveTargets(cv, L, data);
+
+    const rx = L.rx, rw = L.rw, right = rx + rw;
+    const hy = L.heroY, hh = L.heroH;
+
+    // 1. Panoramic BMW PAD Hero Card (left: total range + animated dual bar; right: 240-deg SoC arc + HV stats)
+    cv.roundRect(rx, hy, rw, hh, 18, INK.surface);
+    cv.strokeRoundRect(rx, hy, rw, hh, 18, 1.5, INK.hair);
+    drawPadMBar(cv, rx + 24, hy + 10, 72, 3, phase);
+
+    const rp = rangeParts(data), el = rp.el, total = rp.total, fuelKm = rp.fuelKm;
+    const gaugeR = 54, gcx = right - 92, gcy = hy + 96;
+    const barW = rw - 248;
+
+    // Top row: mode badge + range heading
+    const modeTxt = data.modeLabel || (data.charging ? 'CHARGING' : 'eDRIVE');
+    const modeCol = data.charging ? INK.green : (modeTxt.indexOf('HYBRID') >= 0 ? INK.amber : '#00A0E3');
+    const modeW = Math.max(100, Math.round(cv.textWidth(modeTxt, 16, { font: 'bold', literal: true }) + 28));
+    cv.roundRect(rx + 24, hy + 24, modeW, 26, 13, rgba(modeCol, lightLook() ? 32 : 44));
+    cv.circle(rx + 38, hy + 37, 4, modeCol);
+    cv.text(modeTxt, rx + 48, hy + 43, 16, modeCol, { font: 'bold', literal: true });
+    cv.text(data.charging ? lc.charging : lc.range, rx + 24 + modeW + 14, hy + 43, 18, INK.ink2, { literal: true });
+
+    // Big total range figure
+    valueUnit(cv, rx + 24, hy + 114, total != null ? total : '--', lc.km, 68, INK.ink);
+
+    // Animated dual energy bar (electric BMW Blue + animated light shimmer + petrol Amber)
+    const by = hy + 132, bh = 14, bx = rx + 24;
+    cv.roundRect(bx, by, barW, bh, 7, INK.track);
+    const full = fullRange(el, fuelKm, data.full);
+    const ew = el ? Math.max(bh, Math.round(barW * Math.min(1, el / full) * reveal)) : 0;
+    const fx = bx + (ew ? ew + 4 : 0);
+    const fw = fuelKm ? Math.min(bx + barW - fx, Math.max(bh, Math.round(barW * (fuelKm / full) * reveal))) : 0;
+    if (fw > 0) cv.roundRect(fx, by, fw, bh, 7, INK.amber);
+    if (ew > 0) {
+        cv.roundRect(bx, by, Math.min(ew, barW), bh, 7, data.charging ? INK.green : '#00A0E3');
+        // smooth kinetic shimmer gliding across electric bar
+        if (ew > 28) {
+            const sw = 24;
+            const sx = bx + Math.round(((phase * 1.4) % 1) * (ew - sw));
+            cv.roundRect(sx, by + 2, sw, bh - 4, 5, [255, 255, 255, Math.round(80 + 70 * pulse)]);
+        }
+    }
+    dot(cv, bx + 6, hy + 170, data.charging ? INK.green : '#00A0E3');
+    cv.text((el != null ? el : '--') + ' ' + lc.km + ' ' + lc.electric, bx + 18, hy + 176, 18, INK.ink, { literal: true });
+    const fl = (fuelKm != null ? fuelKm : '--') + ' ' + lc.km + ' ' + lc.petrol;
+    const flw = cv.textWidth(fl, 18, { literal: true });
+    cv.text(fl, bx + barW, hy + 176, 18, INK.ink, { align: 'right', literal: true });
+    dot(cv, bx + barW - flw - 14, hy + 170, INK.amber);
+
+    // Right: 240-deg SoC Arc Gauge + HV voltage/temp
+    cv.fillRect(gcx - gaugeR - 28, hy + 24, 1, hh - 48, INK.hair);
+    drawPadArcGauge(cv, gcx, gcy, gaugeR, data.soc != null ? Math.round(data.soc * reveal) : null, !!data.charging, phase);
+    const hvBits = [];
+    if (data.hvV != null) hvBits.push(data.hvV + ' V');
+    if (data.hvTemp != null) hvBits.push(data.hvTemp + ' °C');
+    if (hvBits.length) cv.text(hvBits.join('  '), gcx, hy + hh - 16, 16, INK.ink2, { align: 'center', literal: true });
+
+    // 2. Architectural Status Pill Banner
+    const sy = L.statusY + 8, sh = L.statusH - 12;
+    const sCol = data.carWarn ? INK.red : (data.charging ? INK.green : INK.blue);
+    cv.roundRect(rx, sy, rw, sh, 14, INK.surface);
+    cv.strokeRoundRect(rx, sy, rw, sh, 14, 1.5, data.carWarn ? rgba(INK.red, 160) : INK.hair);
+    cv.roundRect(rx + 6, sy + 10, 4, sh - 20, 2, sCol);
+    // breathing live status indicator dot
+    cv.circle(rx + 28, sy + Math.round(sh / 2), 8, rgba(sCol, Math.round(40 + 55 * pulse)));
+    cv.circle(rx + 28, sy + Math.round(sh / 2), 4.5, sCol);
+    cv.text(data.carStatus || '', rx + 46, sy + Math.round(sh / 2) + 8, 22, data.carWarn ? INK.red : INK.ink, { font: data.carWarn ? 'bold' : 'label', literal: true });
+
+    // 3. Five Sculpted Architectural Telemetry Tiles
+    const tile = {};
+    L.zones.forEach((z) => { tile[z.key] = z; });
+    const mid = (z) => z.x + Math.round(z.w / 2);
+    const lbl = (z, s, col) => cv.text(s, mid(z), z.y + 30, 18, col || INK.ink2, { align: 'center', literal: true });
+    const sub = (z, s, col) => cv.text(clipText(cv, s, z.w - 16, 18), mid(z), z.y + z.h - 14, 18, col || INK.ink2, { align: 'center', literal: true });
+
+    // trip tile
+    let z = tile.trip;
+    drawPadTileBox(cv, z, '#00A0E3');
+    lbl(z, data.showLastTrip ? lc.lastTrip : lc.trip);
+    valueUnit(cv, mid(z), z.y + 92, data.tripKm != null ? data.tripKm : 0, lc.km, 42, INK.ink, 'center');
+    const tripSub = [];
+    if (data.tripMins != null) tripSub.push(data.tripMins + ' ' + lc.min);
+    if (data.tripElPct != null) tripSub.push(data.tripElPct + '% ' + lc.electricPct);
+    sub(z, tripSub.join(', '));
+
+    // tyres tile (with subtle PAD platform ring behind top-down X5)
+    z = tile.tyres;
+    const tp = data.tpms || {};
+    const psi = !!data.tpmsPsi;
+    drawPadTileBox(cv, z, data.tpmsAlert ? INK.red : INK.green);
+    lbl(z, lc.tyres + ' (' + (psi ? lc.psi : lc.bar) + ')');
+    const fmt = (v) => (v != null ? (psi ? String(Math.round(Number(v) * 14.5038)) : Number(v).toFixed(1)) : '--');
+    const bad = (w) => !!(data.tpmsAlert && (!data.tpmsWheel || data.tpmsWheel === w));
+    const tcol = (w) => (bad(w) ? INK.red : INK.ink);
+    const wcol = (w) => (bad(w) ? INK.red : tp[w] != null ? INK.green : INK.ink3);
+    const ccx = mid(z), ccy = z.y + 96, carH = Math.min(100, z.h - 66);
+    cv.arc(ccx, ccy, Math.round(carH * 0.44), Math.round(carH * 0.46), 0, 360, rgba(data.tpmsAlert ? INK.red : '#00A0E3', 60));
+    drawCarTop(cv, ccx, ccy, carH, data.tpmsAlert ? INK.red : '#00A0E3', wcol);
+    const off = Math.round(carH * 0.36) + 11, fy = ccy - Math.round(carH * 0.25), ry = ccy + Math.round(carH * 0.35);
+    cv.text(fmt(tp.fl), ccx - off, fy, 22, tcol('fl'), { font: 'bold', align: 'right', literal: true });
+    cv.text(fmt(tp.fr), ccx + off, fy, 22, tcol('fr'), { font: 'bold', literal: true });
+    cv.text(fmt(tp.rl), ccx - off, ry, 22, tcol('rl'), { font: 'bold', align: 'right', literal: true });
+    cv.text(fmt(tp.rr), ccx + off, ry, 22, tcol('rr'), { font: 'bold', literal: true });
+
+    // road limit tile
+    z = tile.limit;
+    drawPadTileBox(cv, z, data.radarActive ? INK.red : INK.ink3);
+    lbl(z, lc.limit);
+    if (data.roadLimit) {
+        cv.circle(mid(z), z.y + 86, 42, rgba(INK.red, data.radarActive ? Math.round(40 + 55 * pulse) : 34));
+        drawLimitSign(cv, mid(z), z.y + 86, 35, data.roadLimit);
+    } else {
+        cv.text(lc.noLimit, mid(z), z.y + 92, 18, INK.ink3, { align: 'center', literal: true });
+    }
+    if (data.radarActive && data.radarDist != null) sub(z, lc.cameraAt + ' ' + Math.round(data.radarDist) + ' m', INK.red);
+    else sub(z, (data.camCount || 0) + ' ' + lc.camerasLoaded);
+
+    // engine & 12V tile
+    z = tile.engine;
+    const low12 = data.b12 != null && data.b12 < 50;
+    drawPadTileBox(cv, z, low12 ? INK.red : (data.b58Cold ? INK.amber : INK.blue));
+    lbl(z, lc.engine);
+    const cool = !!data.engineCoolant;
+    valueUnit(cv, mid(z), z.y + 92, (cool ? data.coolantC : data.oilC) != null ? (cool ? data.coolantC : data.oilC) : '--', '°C ' + (cool ? lc.coolant : lc.oil), 40, data.b58Cold ? INK.amber : INK.ink, 'center');
+    sub(z, '12 ' + lc.volt + ': ' + (data.b12 != null ? data.b12 + '%' : '--') + (data.b58Cold ? ', ' + lc.cold : ''), low12 ? INK.red : INK.ink2);
+
+    // portal tile
+    z = tile.portal;
+    const pc = data.sendingOff ? INK.ink3 : (data.netOffline ? INK.red : data.portalOk ? INK.green : INK.amber);
+    drawPadTileBox(cv, z, pc);
+    lbl(z, lc.portal);
+    if (data.sendingOff) {
+        cv.text(lc.notSending, mid(z), z.y + 92, 18, INK.ink2, { font: 'bold', align: 'center', literal: true });
+    } else {
+        const ago = String(data.portalAgo || '--');
+        const aw = cv.textWidth(ago, 34, { font: 'bold', literal: true });
+        const px0 = Math.round(mid(z) - (aw + 26) / 2);
+        cv.circle(px0 + 7, z.y + 80, 8, rgba(pc, Math.round(40 + 50 * pulse)));
+        dot(cv, px0 + 7, z.y + 80, pc);
+        cv.text(ago, px0 + 26, z.y + 92, 34, INK.ink, { font: 'bold', literal: true });
+    }
+    sub(z, (data.netLabel ? data.netLabel + ' - ' : '') + (data.queue || 0) + ' ' + lc.queued, data.netOffline ? INK.red : INK.ink2);
 }
 
 /* ---------- LIVE ---------- */
@@ -672,6 +893,7 @@ function fullRange(elKm, fuelKm, full) {
 }
 
 function renderSplitLive(cv, W, H, data) {
+    if (data && data.uiStyle === 'bmw_pad') return renderPadLive(cv, W, H, data);
     const lc = tr(data.lc);
     clearPage(cv, INK.night);
     drawPageHeader(cv, 0, data.badges, data.lc);
@@ -829,11 +1051,20 @@ function radarHit(R, x, y) {
 
 function renderSplitRadar(cv, W, H, data) {
     const lc = tr(data.lc);
+    const isPad = data && data.uiStyle === 'bmw_pad';
     clearPage(cv, INK.night);
     drawPageHeader(cv, 1, data.badges, data.lc);
     const y = pageTop(), bot = pageBottom(cv);
     const lx = 32, sideX = 1060, sideW = W - sideX - 32;
-    cv.fillRect(sideX - 36, y + 8, 1, bot - y - 24, INK.hair);
+    if (isPad) {
+        cv.roundRect(lx - 8, y + 4, sideX - lx - 28, bot - y - 14, 18, INK.surface);
+        cv.strokeRoundRect(lx - 8, y + 4, sideX - lx - 28, bot - y - 14, 18, 1.5, INK.hair);
+        drawPadMBar(cv, lx + 14, y + 14, 66, 3, data.animPhase || 0);
+        cv.roundRect(sideX - 16, y + 4, sideW + 28, bot - y - 14, 18, INK.surface);
+        cv.strokeRoundRect(sideX - 16, y + 4, sideW + 28, bot - y - 14, 18, 1.5, INK.hair);
+    } else {
+        cv.fillRect(sideX - 36, y + 8, 1, bot - y - 24, INK.hair);
+    }
 
     if (data.active) {
         const over = !!data.active.overspeed;
@@ -912,5 +1143,8 @@ module.exports = {
     clearPage: clearPage,
     refreshPalette: refreshPalette,
     renderSplitLive: renderSplitLive,
+    renderPadLive: renderPadLive,
     renderSplitRadar: renderSplitRadar,
+    drawPadMBar: drawPadMBar,
+    drawPadArcGauge: drawPadArcGauge,
 };
