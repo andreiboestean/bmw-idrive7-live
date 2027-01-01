@@ -52,7 +52,7 @@ export function VehicleHero({
     <div
       className={`relative mx-auto flex items-center justify-center w-full ${
         compact
-          ? "max-w-[320px] lg:max-w-[440px]"
+          ? "max-w-[240px] lg:max-w-[280px]"
           : isPad && desktopStage
           ? "max-w-[500px] md:max-w-[640px] lg:max-w-[700px] xl:max-w-[760px]"
           : desktopStage

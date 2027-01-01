@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   RefreshCw,
@@ -1087,7 +1087,7 @@ function ServicePlanCard({
   };
 
   return (
-    <div className="card overflow-hidden">
+    <div className="card overflow-hidden h-full flex flex-col">
       <div className="px-4 py-3 flex items-center justify-between gap-2">
         <div className="font-semibold flex items-center gap-2">
           <Wrench className="w-4 h-4" style={{ color: "var(--accent)" }} />
@@ -1416,7 +1416,7 @@ function CarActivityCard() {
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div className="lg:max-h-[420px] lg:overflow-y-auto flex-1">
+      <div className="lg:max-h-[380px] lg:overflow-y-auto flex-1">
         {loading && <div className="row px-4 py-3 muted text-sm">{tr.loading}</div>}
         {!loading && items.length === 0 && (
           <div className="row px-4 py-3 muted text-sm">{tr.noActivityYet}</div>
@@ -1603,7 +1603,7 @@ function CarLogsCard() {
         </div>
       </div>
 
-      <div className="lg:max-h-[420px] lg:overflow-y-auto flex-1">
+      <div className="lg:max-h-[380px] lg:overflow-y-auto flex-1">
       {cmds.wantLogs && (
         <div className="row px-4 py-2.5 text-xs" style={{ background: "var(--amberSoft)", color: "var(--amber)" }}>
           {tr.logReqActive1} ({cmds.wantLogsRequestedAt ? agoL(lang, cmds.wantLogsRequestedAt) : tr.now}). {tr.logReqActive2} {cmds.wantLogsLines} {tr.logReqActive3}
@@ -1980,10 +1980,10 @@ function FuelCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
   if (!last && anre == null) return null;
   const estimated = last && (last.source === "anre" || last.source === "default" || last.source === "eu");
   return (
-    <div className="card p-4 space-y-2">
+    <div className="card p-4 h-full flex flex-col justify-between gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5" style={{ fontWeight: 700 }}>
-          <Fuel className="w-4 h-4" style={{ color: "var(--amber, #f59e0b)" }} /> {tr.petrol}
+        <div className="flex items-center gap-1.5 text-sm font-semibold">
+          <Fuel className="w-4 h-4 shrink-0" style={{ color: "var(--amber, #f59e0b)" }} /> {tr.petrol}
         </div>
         {d.fuelTank?.avgPriceMdl ? (
           <span className="muted" style={{ fontSize: 12 }}>
@@ -1994,10 +1994,10 @@ function FuelCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
       {last ? (
         <div className="flex items-end justify-between gap-3">
           <div>
-            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.02em" }}>
-              {fmtNumL(lang, last.priceMdl, 2)} <span style={{ fontSize: 14, fontWeight: 600 }}>{tr.currency}/{tr.l}</span>
+            <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+              {fmtNumL(lang, last.priceMdl, 2)} <span style={{ fontSize: 13.5, fontWeight: 600 }}>{tr.currency}/{tr.l}</span>
             </div>
-            <div className="muted flex flex-wrap items-center gap-1.5" style={{ fontSize: 12 }}>
+            <div className="muted flex flex-wrap items-center gap-1.5 mt-1" style={{ fontSize: 12 }}>
               <span>
                 {tr.lastRefuel} {dayLabelL(lang, last.at)} · +{fmtNumL(lang, last.addedL, 0)} {tr.l}
                 {last.country && last.country !== "md" ? ` · ${translateCountry(lang, last.country)}` : ""} · {tr.fuelSources[last.source] || last.note}
@@ -2006,7 +2006,7 @@ function FuelCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
             </div>
           </div>
           {last.id && !edit && (
-            <button className="chip" style={{ padding: "5px 10px", fontSize: 12 }} onClick={() => setEdit(true)}>
+            <button type="button" className="chip cursor-pointer shrink-0" style={{ padding: "5px 10px", fontSize: 12 }} onClick={() => setEdit(true)}>
               {estimated ? tr.enterPrice : tr.change}
             </button>
           )}
@@ -2015,7 +2015,7 @@ function FuelCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
         <div className="muted" style={{ fontSize: 12.5 }}>{tr.noRefuelSeen}</div>
       )}
       {edit && last && <FuelPriceEditor refuel={last} onSaved={onSaved} onClose={() => setEdit(false)} />}
-      <div className="muted" style={{ fontSize: 11.5 }}>
+      <div className="muted pt-2" style={{ fontSize: 11.5, borderTop: "1px solid var(--line)" }}>
         {tr.anreRef}: <b>{anre != null ? `${fmtNumL(lang, anre, 2)} ${tr.currency}/${tr.l}` : "—"}</b>
         {d.tariffs?.anreFuelDate ? ` (${d.tariffs.anreFuelDate})` : ""}
         {d.tariffs?.fuelPumpMdl ? ` · ${tr.atPumpSettings}: ${fmtNumL(lang, d.tariffs.fuelPumpMdl, 2)} ${tr.currency}/${tr.l}` : ""}
@@ -2081,80 +2081,197 @@ function PricesCard({ d, onSaved }: { d: LiveData; onSaved: () => void }) {
   };
   const LBL: Record<string, string> = { ro: tr.countries.ro, bg: tr.countries.bg, gr: tr.countries.gr, default: tr.otherCountries };
   return (
-    <div className="card p-4 space-y-3">
-      <div className="flex items-center gap-1.5" style={{ fontWeight: 700 }}>
-        <Zap className="w-4 h-4" /> {tr.settingsPrices}
-      </div>
-      <div className="space-y-1">
-        <div style={{ fontSize: 13, fontWeight: 600 }}>{tr.pumpFuelMd}</div>
-        <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-          <input inputMode="decimal" placeholder={t?.fuelCostMdl ? fmtNumL(lang, t.fuelCostMdl, 2) : `${tr.currency}/${tr.l}`} value={pump} onChange={(e) => setPump(e.target.value)} style={{ ...inputStyle, width: 96 }} />
-          <span className="muted">{tr.emptyAnreHint}</span>
-        </div>
-        <div className="muted" style={{ fontSize: 11.5 }}>
-          {tr.anreRef}: {t?.fuelCostMdl != null ? `${fmtNumL(lang, t.fuelCostMdl, 2)} ${tr.currency}/${tr.l}` : "—"}
-          {t?.anreFuelDate ? ` (${t.anreFuelDate})` : ""}. {tr.priceOrderHint}
-        </div>
-      </div>
-      <div className="space-y-1">
+    <div className="card p-4 h-full flex flex-col justify-between gap-3">
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div style={{ fontSize: 13, fontWeight: 600 }}>{tr.electricity}</div>
+          <div className="flex items-center gap-1.5 text-sm font-semibold">
+            <Zap className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} /> {tr.settingsPrices}
+          </div>
           <button
             type="button"
             disabled={syncingAnre}
             onClick={refreshAnre}
-            className="chip cursor-pointer"
+            className="chip cursor-pointer shrink-0"
             style={{ padding: "3px 9px", fontSize: 11, background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
           >
             <RefreshCw className={`w-3 h-3 ${syncingAnre ? "animate-spin" : ""}`} />
             {tr.refreshAnre}
           </button>
         </div>
-        <div className="muted" style={{ fontSize: 12 }}>
-          {tr.garageLabel}:{" "}
-          <b>
-            {t?.homePowerCostMdl != null
-              ? `${fmtNumL(lang, t.homePowerCostMdl, 2)} ${tr.currency}/${tr.kwh}`
-              : t?.powerCostMdl != null
-              ? `${fmtNumL(lang, t.powerCostMdl, 2)} ${tr.currency}/${tr.kwh}`
-              : "—"}
-          </b>{" "}
-          (ANRE {t?.powerCostMdl != null ? fmtNumL(lang, t.powerCostMdl, 2) : "—"}
-          {t?.homePowerVatPct ? ` + ${t.homePowerVatPct}% ${tr.vatShort}` : ""}
-          {t?.anrePowerDecision ? `, ${t.anrePowerDecision}` : ""})
-          {free.length ? ` · ${tr.free}: ${free.join(", ")}` : ""}
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{tr.pumpFuelMd}</span>
+            <span className="muted" style={{ fontSize: 11 }}>
+              {tr.anreRef}: {t?.fuelCostMdl != null ? `${fmtNumL(lang, t.fuelCostMdl, 2)} ${tr.currency}/${tr.l}` : "—"}
+              {t?.anreFuelDate ? ` (${t.anreFuelDate})` : ""}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <input
+              inputMode="decimal"
+              placeholder={t?.fuelCostMdl ? fmtNumL(lang, t.fuelCostMdl, 2) : `${tr.currency}/${tr.l}`}
+              value={pump}
+              onChange={(e) => setPump(e.target.value)}
+              style={{ ...inputStyle, width: 92, padding: "5px 9px", borderRadius: 9 }}
+            />
+            <span className="muted">{tr.emptyAnreHint}</span>
+          </div>
         </div>
-        {t?.anreFetchedAt && (
-          <div className="muted" style={{ fontSize: 11 }}>
-            {tr.anreCheckedAt} {agoL(lang, t.anreFetchedAt)} {tr.autoEvery6h}
+
+        <div className="space-y-1 pt-2" style={{ borderTop: "1px solid var(--line)" }}>
+          <div style={{ fontSize: 12.5, fontWeight: 600 }}>{tr.electricity}</div>
+          <div className="muted" style={{ fontSize: 12 }}>
+            {tr.garageLabel}:{" "}
+            <b>
+              {t?.homePowerCostMdl != null
+                ? `${fmtNumL(lang, t.homePowerCostMdl, 2)} ${tr.currency}/${tr.kwh}`
+                : t?.powerCostMdl != null
+                ? `${fmtNumL(lang, t.powerCostMdl, 2)} ${tr.currency}/${tr.kwh}`
+                : "—"}
+            </b>{" "}
+            (ANRE {t?.powerCostMdl != null ? fmtNumL(lang, t.powerCostMdl, 2) : "—"}
+            {t?.homePowerVatPct ? ` + ${t.homePowerVatPct}% ${tr.vatShort}` : ""}
+            {t?.anrePowerDecision ? `, ${t.anrePowerDecision}` : ""})
+            {free.length ? ` · ${tr.free}: ${free.join(", ")}` : ""}
           </div>
-        )}
-      </div>
-      <div className="space-y-1">
-        <div style={{ fontSize: 13, fontWeight: 600 }}>{tr.publicChargeAbroad}</div>
-        {Object.keys(aw).map((k) => (
-          <div key={k} className="flex flex-wrap items-center gap-2 text-[12.5px]">
-            <span style={{ width: 82 }}>{LBL[k]}</span>
-            <input inputMode="decimal" value={aw[k].price} onChange={(e) => setAw({ ...aw, [k]: { ...aw[k], price: e.target.value } })} style={{ ...inputStyle, width: 80 }} />
-            <select value={aw[k].currency} onChange={(e) => setAw({ ...aw, [k]: { ...aw[k], currency: e.target.value } })} style={inputStyle}>
-              {["EUR", "RON", "MDL", "USD", "UAH"].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+          {t?.anreFetchedAt && (
+            <div className="muted" style={{ fontSize: 11 }}>
+              {tr.anreCheckedAt} {agoL(lang, t.anreFetchedAt)} {tr.autoEvery6h}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5 pt-2" style={{ borderTop: "1px solid var(--line)" }}>
+          <div style={{ fontSize: 12.5, fontWeight: 600 }}>{tr.publicChargeAbroad}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {Object.keys(aw).map((k) => (
+              <div key={k} className="flex items-center gap-1.5 text-[12px]">
+                <span className="muted truncate" style={{ width: 72 }}>{LBL[k]}</span>
+                <input
+                  inputMode="decimal"
+                  placeholder="—"
+                  value={aw[k].price}
+                  onChange={(e) => setAw({ ...aw, [k]: { ...aw[k], price: e.target.value } })}
+                  style={{ ...inputStyle, width: 64, padding: "4px 7px", borderRadius: 8, fontSize: 12 }}
+                />
+                <select
+                  value={aw[k].currency}
+                  onChange={(e) => setAw({ ...aw, [k]: { ...aw[k], currency: e.target.value } })}
+                  style={{ ...inputStyle, padding: "4px 6px", borderRadius: 8, fontSize: 12 }}
+                >
+                  {["EUR", "RON", "MDL", "USD", "UAH"].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
-      <div className="flex items-center gap-3">
-        <button disabled={busy} onClick={save} style={{ padding: "7px 14px", borderRadius: 8, background: "var(--accent)", color: "#fff", fontWeight: 600 }}>
+
+      <div className="flex items-center justify-between gap-2 pt-2" style={{ borderTop: "1px solid var(--line)" }}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={save}
+          className="btn btn-primary cursor-pointer"
+          style={{ height: 32, padding: "0 14px", fontSize: 12 }}
+        >
           {tr.savePrices}
         </button>
-        {msg && <span className="muted" style={{ fontSize: 12 }}>{msg}</span>}
+        {msg && <span className="muted truncate" style={{ fontSize: 11.5 }}>{msg}</span>}
       </div>
     </div>
   );
 }
 
-/** Panou minimalist unificat: design aplicație (Liquid Glass / My BMW PAD), număr, culoare caroserie și jante OEM. */
+/** Dropdown compact reutilizabil (listă) cu preview vizual (swatch / jantă / cod) pentru configuratorul mașinii. */
+function AppearanceDropdown<T extends string>({
+  label,
+  value,
+  options,
+  open,
+  onToggle,
+  onSelect,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; sub?: string; leading?: React.ReactNode }[];
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (v: T) => void;
+}) {
+  const active = options.find((o) => o.value === value) || options[0];
+  return (
+    <div className="relative">
+      <div className="muted text-[11px] font-semibold mb-1 truncate">{label}</div>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="w-full h-9 px-2.5 rounded-[10px] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+        style={{
+          background: "var(--card2)",
+          border: open ? "1px solid var(--accent)" : "1px solid var(--line)",
+          color: "var(--text)",
+          boxShadow: open ? "0 0 0 2px var(--accentSoft)" : undefined,
+        }}
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          {active?.leading}
+          <span className="text-[12.5px] font-semibold truncate">{active?.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 muted shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="absolute left-0 right-0 mt-1 rounded-xl p-1 max-h-60 overflow-y-auto z-50"
+          style={{
+            background: "var(--cardSolid)",
+            border: "1px solid var(--line)",
+            boxShadow: "0 14px 36px rgba(0,0,0,0.28)",
+          }}
+        >
+          {options.map((opt) => {
+            const on = opt.value === value;
+            return (
+              <button
+                key={opt.value || "__none__"}
+                type="button"
+                role="option"
+                aria-selected={on}
+                onClick={() => onSelect(opt.value)}
+                className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left cursor-pointer transition-colors"
+                style={{
+                  background: on ? "var(--accentSoft)" : "transparent",
+                  color: on ? "var(--accent)" : "var(--text)",
+                }}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {opt.leading}
+                  <span className="text-[12.5px] font-medium truncate">{opt.label}</span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {opt.sub && <span className="muted text-[10.5px]">{opt.sub}</span>}
+                  {on && <Check className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Panou minimalist unificat: design aplicație (Liquid Glass / My BMW PAD), număr, bandă țară, culoare și jante în liste compacte. */
 function VehicleAppearanceCard({
   look,
   theme,
@@ -2181,10 +2298,32 @@ function VehicleAppearanceCard({
   const [draft, setDraft] = useState<VehicleLook>(look);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<"country" | "color" | "wheels" | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDraft(look);
   }, [look.plate, look.plateCountry, look.color, look.wheels]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
 
   const updateDraft = (patch: Partial<VehicleLook>) => {
     const next = sanitizeVehicleLook({ ...draft, ...patch }, draft);
@@ -2229,13 +2368,63 @@ function VehicleAppearanceCard({
     setDraft(def);
     onChange(def);
     setMsg(null);
+    setOpenMenu(null);
   };
 
   const activeColor = getColorOption(draft.color);
   const activeWheel = getWheelOption(draft.wheels);
 
+  const countryOptions = useMemo(
+    () =>
+      PLATE_COUNTRIES.map((code) => ({
+        value: code,
+        label: code || vl.none,
+      })),
+    [vl.none]
+  );
+
+  const colorOptions = useMemo(
+    () =>
+      BMW_COLORS.map((c) => ({
+        value: c.id,
+        label: c.name[lang],
+        sub: c.code,
+        leading: (
+          <span
+            className="w-4 h-4 rounded-full shrink-0"
+            style={{
+              background: `linear-gradient(145deg, ${c.swatch}, ${c.swatch2})`,
+              border: "1px solid rgba(128,128,128,0.38)",
+            }}
+          />
+        ),
+      })),
+    [lang]
+  );
+
+  const wheelOptions = useMemo(
+    () =>
+      BMW_WHEELS.map((w) => ({
+        value: w.id,
+        label: w.name[lang],
+        sub: w.size,
+        leading: (
+          <img
+            src={w.thumbUrl}
+            alt={w.style}
+            width={20}
+            height={20}
+            draggable={false}
+            className="w-5 h-5 rounded-full shrink-0 object-cover"
+            style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.35)" }}
+          />
+        ),
+      })),
+    [lang]
+  );
+
   return (
-    <div className="card p-3.5 lg:p-4 space-y-3">
+    <div ref={panelRef} className={`card p-4 space-y-3 relative ${openMenu ? "z-30" : "z-10"}`}>
       {/* Compact Header: Title + Inline Small Design Switcher + Reset */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-semibold text-sm">
@@ -2244,7 +2433,6 @@ function VehicleAppearanceCard({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Compact minimalist segmented control for App Design */}
           <div
             className="inline-flex items-center p-0.5 rounded-lg"
             style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
@@ -2296,10 +2484,10 @@ function VehicleAppearanceCard({
         </div>
       </div>
 
-      <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-center">
+      <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-center">
         {/* Live compact preview */}
         <div
-          className="rounded-xl py-2 lg:py-4 px-2 lg:px-3 flex flex-col items-center justify-center lg:col-span-5 lg:h-full"
+          className="rounded-xl py-2 px-3 flex flex-col items-center justify-center lg:col-span-4 lg:h-full"
           style={{ background: "var(--card2)", border: "1px solid var(--line)" }}
         >
           <VehicleHero look={draft} theme={theme} variant={uiStyle} compact />
@@ -2308,135 +2496,73 @@ function VehicleAppearanceCard({
           </div>
         </div>
 
-        {/* Minimalist configurator controls */}
-        <div className="space-y-2.5 lg:col-span-7">
-          {/* Row 1: License plate + country pills on one tight row */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <input
-              type="text"
-              maxLength={14}
-              placeholder={vl.platePlaceholder}
-              aria-label={vl.plateLabel}
-              value={draft.plate}
-              onChange={(e) => updateDraft({ plate: e.target.value })}
-              className="w-36 sm:w-44 shrink-0"
-              style={{
-                ...inputStyle,
-                padding: "5px 9px",
-                borderRadius: 8,
-                fontSize: 12.5,
-                fontWeight: 700,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
+        {/* Compact 2x2 list-based configurator controls */}
+        <div className="space-y-2.5 lg:col-span-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {/* License plate input */}
+            <div>
+              <div className="muted text-[11px] font-semibold mb-1 truncate">{vl.plateLabel}</div>
+              <input
+                type="text"
+                maxLength={14}
+                placeholder={vl.platePlaceholder}
+                aria-label={vl.plateLabel}
+                value={draft.plate}
+                onChange={(e) => updateDraft({ plate: e.target.value })}
+                className="w-full h-9 px-2.5 rounded-[10px]"
+                style={{
+                  background: "var(--card2)",
+                  border: "1px solid var(--line)",
+                  color: "var(--text)",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                }}
+              />
+            </div>
+
+            {/* Plate country dropdown */}
+            <AppearanceDropdown
+              label={vl.countryLabel}
+              value={draft.plateCountry}
+              options={countryOptions}
+              open={openMenu === "country"}
+              onToggle={() => setOpenMenu((m) => (m === "country" ? null : "country"))}
+              onSelect={(code) => {
+                updateDraft({ plateCountry: code });
+                setOpenMenu(null);
               }}
             />
-            <div className="flex items-center gap-1 flex-wrap">
-              {PLATE_COUNTRIES.map((code) => {
-                const on = draft.plateCountry === code;
-                return (
-                  <button
-                    key={code || "none"}
-                    type="button"
-                    onClick={() => updateDraft({ plateCountry: code })}
-                    className="chip cursor-pointer"
-                    style={{
-                      padding: "2px 7px",
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      background: on ? "var(--accent)" : "var(--card2)",
-                      color: on ? "#fff" : "var(--muted)",
-                      borderColor: "transparent",
-                    }}
-                  >
-                    {code || vl.none}
-                  </button>
-                );
-              })}
-            </div>
+
+            {/* Exterior paint dropdown */}
+            <AppearanceDropdown
+              label={vl.colorLabel}
+              value={draft.color}
+              options={colorOptions}
+              open={openMenu === "color"}
+              onToggle={() => setOpenMenu((m) => (m === "color" ? null : "color"))}
+              onSelect={(color) => {
+                updateDraft({ color });
+                setOpenMenu(null);
+              }}
+            />
+
+            {/* BMW OEM wheels dropdown */}
+            <AppearanceDropdown
+              label={vl.wheelsLabel}
+              value={draft.wheels}
+              options={wheelOptions}
+              open={openMenu === "wheels"}
+              onToggle={() => setOpenMenu((m) => (m === "wheels" ? null : "wheels"))}
+              onSelect={(wheels) => {
+                updateDraft({ wheels });
+                setOpenMenu(null);
+              }}
+            />
           </div>
 
-          {/* Row 2: Compact exterior paint swatches */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="muted text-[11px] font-semibold">{vl.colorLabel}</span>
-              <span className="muted text-[11px] truncate">{activeColor.name[lang]}</span>
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {BMW_COLORS.map((c) => {
-                const on = draft.color === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => updateDraft({ color: c.id })}
-                    title={`${c.name[lang]} (${c.code})`}
-                    aria-label={c.name[lang]}
-                    className="relative flex items-center justify-center rounded-full cursor-pointer transition-transform active:scale-90"
-                    style={{
-                      width: 24,
-                      height: 24,
-                      background: `linear-gradient(145deg, ${c.swatch}, ${c.swatch2})`,
-                      border: on ? "2px solid var(--accent)" : "1.5px solid rgba(255,255,255,0.28)",
-                      boxShadow: on ? "0 0 0 2px var(--accentSoft)" : "inset 0 1px 2px rgba(255,255,255,0.25)",
-                    }}
-                  >
-                    {on && (
-                      <Check
-                        className="w-3 h-3"
-                        style={{ color: c.mode === "light" ? "#0b1220" : "#ffffff" }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Row 3: Minimalist OEM BMW wheel pills */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="muted text-[11px] font-semibold">{vl.wheelsLabel}</span>
-              <span className="muted text-[11px] truncate">{activeWheel.name[lang]}</span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {BMW_WHEELS.map((w) => {
-                const on = draft.wheels === w.id;
-                return (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => updateDraft({ wheels: w.id })}
-                    title={w.name[lang]}
-                    className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-left cursor-pointer transition-transform active:scale-[0.98]"
-                    style={{
-                      background: on ? "var(--accentSoft)" : "var(--card2)",
-                      border: on ? "1.5px solid var(--accent)" : "1px solid var(--line)",
-                      color: "var(--text)",
-                    }}
-                  >
-                    <img
-                      src={w.thumbUrl}
-                      alt={w.style}
-                      width={26}
-                      height={26}
-                      draggable={false}
-                      className="w-[26px] h-[26px] rounded-full shrink-0 object-cover"
-                      style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.4)" }}
-                    />
-                    <div className="min-w-0 leading-tight">
-                      <div className="text-[11px] font-bold truncate" style={{ color: on ? "var(--accent)" : "var(--text)" }}>
-                        {w.style}
-                      </div>
-                      <div className="muted text-[10px] truncate">{w.size}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Row 4: Compact Save + inline status feedback */}
-          <div className="flex items-center gap-2.5 pt-0.5">
+          <div className="flex items-center justify-between gap-2.5 pt-0.5">
             <button
               type="button"
               disabled={busy}
@@ -2447,7 +2573,7 @@ function VehicleAppearanceCard({
               {vl.saveBtn}
             </button>
             {(msg || uiStyleMsg) && (
-              <span className="text-[11.5px] font-semibold" style={{ color: "var(--green)" }}>
+              <span className="text-[11.5px] font-semibold truncate" style={{ color: "var(--green)" }}>
                 {msg || uiStyleMsg}
               </span>
             )}
@@ -3159,52 +3285,52 @@ export default function LivePage() {
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.energyWord}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: "var(--green)" }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.energyWord}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14, color: "var(--green)" }}>
               {c.kwh != null ? `+${fmtNum(c.kwh, 1)} ${tr.kwh}` : "–"}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>{tr.ofNet216}</div>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>{tr.ofNet216}</div>
           </div>
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.avgPower}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.avgPower}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14 }}>
               {c.avgKw != null ? `${fmtNum(c.avgKw, 1)} ${tr.kw}` : c.maxKw != null ? `${fmtNum(c.maxKw, 1)} ${tr.kw}` : "–"}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
               {c.maxKw != null ? `${tr.maxWord} ${fmtNum(c.maxKw, 1)} ${tr.kw}` : `AC 3.7 ${tr.kw} ${tr.maxWord}`}
             </div>
           </div>
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.rangeWord}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.rangeWord}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14 }}>
               {estRangeAdded != null ? `+${estRangeAdded} ${tr.km}` : "–"}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
               {c.rangeStartKm != null && c.rangeEndKm != null
                 ? `${c.rangeStartKm}→${c.rangeEndKm} ${tr.km}`
                 : tr.estElectric}
             </div>
           </div>
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.hvTemp}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.hvTemp}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14 }}>
               {c.tempStartC != null && c.tempEndC != null
                 ? `${fmtNum(c.tempStartC)}→${fmtNum(c.tempEndC)}°C`
                 : c.tempEndC != null
                 ? `${fmtNum(c.tempEndC)}°C`
                 : "–"}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
               {c.voltageEndV != null ? `${fmtNum(c.voltageEndV)} V` : tr.batteryWord}
             </div>
           </div>
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.appliedTariff}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: c.freeAtWork ? "var(--green)" : "var(--text)" }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.appliedTariff}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14, color: c.freeAtWork ? "var(--green)" : "var(--text)" }}>
               {c.freeAtWork ? `0 ${tr.currency}/${tr.kwh}` : `${fmtNum(c.priceKwh ?? d.tariffs?.homePowerCostMdl ?? d.tariffs?.powerCostMdl ?? 4.58, 2)} ${tr.currency}`}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
               {c.freeAtWork && c.savedVsAnreMdl
                 ? `−${fmtNum(c.savedVsAnreMdl, 1)} ${tr.currency} ANRE`
                 : c.priceSource === "manual" || c.priceSource === "away" || c.priceSource === "expense"
@@ -3212,12 +3338,12 @@ export default function LivePage() {
                 : c.priceNote || tr.anreTariff}
             </div>
           </div>
-          <div className="dtile">
-            <div className="muted" style={{ fontSize: 11 }}>{tr.vsPetrol}</div>
-            <div style={{ fontWeight: 700, fontSize: 13.5, color: equivPetrolSaved > 0 ? "var(--green)" : "var(--text)" }}>
+          <div className="dtile flex flex-col justify-center min-h-[64px]" style={{ padding: "8px 6px" }}>
+            <div className="muted truncate" style={{ fontSize: 10.5 }}>{tr.vsPetrol}</div>
+            <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 14, color: equivPetrolSaved > 0 ? "var(--green)" : "var(--text)" }}>
               {equivPetrolSaved > 0 ? `−${fmtNum(equivPetrolSaved, 0)} ${tr.currency}` : "–"}
             </div>
-            <div className="muted" style={{ fontSize: 10.5 }}>{tr.estSavings}</div>
+            <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>{tr.estSavings}</div>
           </div>
         </div>
 
@@ -4181,16 +4307,48 @@ export default function LivePage() {
                     </div>
                   </div>
 
-                  <div className="hidden md:block md:w-[340px] shrink-0">
-                    <SpringPeriodBar
-                      groupId="charges-desktop"
-                      lang={lang}
-                      value={chargePeriod}
-                      onChange={(p) => {
-                        setChargePeriod(p);
-                        setOpenChargeId(null);
-                      }}
-                    />
+                  <div className="hidden md:flex md:items-center md:gap-2.5 shrink-0">
+                    <div
+                      className="inline-flex items-center p-1 rounded-[12px]"
+                      style={{ background: "var(--card)", border: "1px solid var(--line)" }}
+                      role="tablist"
+                      aria-label={tr.energyTypeAria}
+                    >
+                      {([
+                        ["toate", tr.all],
+                        ["electric", tr.electric],
+                        ["benzina", tr.petrol],
+                      ] as const).map(([k, label]) => {
+                        const active = energyKind === k;
+                        return (
+                          <button
+                            key={k}
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setEnergyKind(k)}
+                            className="px-3 h-7 rounded-[8px] text-[12px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                            style={{
+                              background: active ? "var(--accent)" : "transparent",
+                              color: active ? "#fff" : "var(--muted)",
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="w-[320px]">
+                      <SpringPeriodBar
+                        groupId="charges-desktop"
+                        lang={lang}
+                        value={chargePeriod}
+                        onChange={(p) => {
+                          setChargePeriod(p);
+                          setOpenChargeId(null);
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -4254,7 +4412,7 @@ export default function LivePage() {
                   </div>
                 )}
 
-                <div className="md:hidden">
+                <div className="md:hidden space-y-2.5">
                   <SpringPeriodBar
                     groupId="charges"
                     lang={lang}
@@ -4264,122 +4422,164 @@ export default function LivePage() {
                       setOpenChargeId(null);
                     }}
                   />
+                  <div className="flex gap-1.5 px-1" role="tablist" aria-label={tr.energyTypeAria}>
+                    {([
+                      ["toate", tr.all],
+                      ["electric", tr.electric],
+                      ["benzina", tr.petrol],
+                    ] as const).map(([k, label]) => (
+                      <button
+                        key={k}
+                        role="tab"
+                        aria-selected={energyKind === k}
+                        onClick={() => setEnergyKind(k)}
+                        className="chip cursor-pointer"
+                        style={{
+                          padding: "6px 14px",
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          background: energyKind === k ? "var(--accent)" : undefined,
+                          color: energyKind === k ? "#fff" : undefined,
+                          borderColor: energyKind === k ? "transparent" : undefined,
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="flex gap-1.5 px-1" role="tablist" aria-label={tr.energyTypeAria}>
-                  {([
-                    ["toate", tr.all],
-                    ["electric", tr.electric],
-                    ["benzina", tr.petrol],
-                  ] as const).map(([k, label]) => (
-                    <button
-                      key={k}
-                      role="tab"
-                      aria-selected={energyKind === k}
-                      onClick={() => setEnergyKind(k)}
-                      className="chip cursor-pointer"
-                      style={{
-                        padding: "6px 14px",
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        background: energyKind === k ? "var(--accent)" : undefined,
-                        color: energyKind === k ? "#fff" : undefined,
-                        borderColor: energyKind === k ? "transparent" : undefined,
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className={energyKind === "toate" ? "space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-stretch" : "space-y-3"}>
+                {/* Summary cards: uniform height, matching 3-tile grid and symmetric 50/50 split */}
+                <div className={energyKind === "toate" ? "space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch" : "space-y-3"}>
                   {energyKind !== "electric" && (
-                    <div className="card p-4 lg:p-5 flex flex-col justify-between">
+                    <div className="card p-4 flex flex-col justify-between gap-2.5 h-full">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-sm font-semibold">
-                          <Fuel className="w-4 h-4" style={{ color: "var(--amber, #f59e0b)" }} />
-                          {tr.petrol} · {tr.periodTitles[chargePeriod].toLowerCase()}
+                          <Fuel className="w-4 h-4 shrink-0" style={{ color: "var(--amber, #f59e0b)" }} />
+                          <span>{tr.petrol} · {tr.periodTitles[chargePeriod].toLowerCase()}</span>
                         </div>
                         <span className="muted shrink-0" style={{ fontSize: 12 }}>
                           {fuelTotals.count} {fmtCountL(lang, fuelTotals.count, { ro: ["alimentare", "alimentări"], ru: ["заправка", "заправки", "заправок"], en: ["refuel", "refuels"] })}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5 lg:gap-2.5 text-center mt-2 lg:mt-3">
-                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.litres}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.litres, 0)} {tr.l}</div></div>
-                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.cost}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fmtNum(fuelTotals.costMdl, 0)} {tr.currency}</div></div>
-                        <div className="x5-dtile-lg"><div className="muted" style={{ fontSize: 10 }}>{tr.avgPrice}</div><div className="whitespace-nowrap" style={{ fontWeight: 800, fontSize: 14 }}>{fuelTotals.avg != null ? `${fmtNum(fuelTotals.avg, 2)} ${tr.currency}/${tr.l}` : "—"}</div></div>
+
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="dtile flex flex-col justify-center min-h-[66px]" style={{ padding: "8px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.litres}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15 }}>
+                            {fmtNum(fuelTotals.litres, 0)} {tr.l}
+                          </div>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
+                            {fuelTotals.count} {fmtCountL(lang, fuelTotals.count, { ro: ["alimentare", "alimentări"], ru: ["заправка", "заправки", "заправок"], en: ["refuel", "refuels"] })}
+                          </div>
+                        </div>
+                        <div className="dtile flex flex-col justify-center min-h-[66px]" style={{ padding: "8px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.cost}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15 }}>
+                            {fmtNum(fuelTotals.costMdl, 0)} {tr.currency}
+                          </div>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
+                            {tr.periodTitles[chargePeriod].toLowerCase()}
+                          </div>
+                        </div>
+                        <div className="dtile flex flex-col justify-center min-h-[66px]" style={{ padding: "8px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.avgPrice}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15 }}>
+                            {fuelTotals.avg != null ? `${fmtNum(fuelTotals.avg, 2)} ${tr.currency}/${tr.l}` : "—"}
+                          </div>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
+                            {d.tariffs?.fuelCostMdl != null ? `ANRE ${fmtNum(d.tariffs.fuelCostMdl, 2)}` : "—"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="muted flex items-center justify-between gap-2 flex-wrap pt-2" style={{ fontSize: 11.5, borderTop: "1px solid var(--line)" }}>
+                        <span>
+                          {tr.anreRef}: <b>{d.tariffs?.fuelCostMdl != null ? `${fmtNum(d.tariffs.fuelCostMdl, 2)} ${tr.currency}/${tr.l}` : "—"}</b>
+                        </span>
+                        {d.fuelTank?.avgPriceMdl ? (
+                          <span>
+                            {tr.tankAverage}: <b>{fmtNum(d.fuelTank.avgPriceMdl, 2)} {tr.currency}/{tr.l}</b>
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   )}
 
                   {energyKind !== "benzina" && (
-                    <div className="card p-4 lg:p-5 space-y-3 flex flex-col justify-between">
+                    <div className="card p-4 flex flex-col justify-between gap-2.5 h-full">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-sm font-semibold">
-                          <Zap className="w-4 h-4" style={{ color: "var(--accent)" }} />
-                          {tr.electric} · {tr.periodTitles[chargePeriod].toLowerCase()}
+                          <Zap className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                          <span>{tr.electric} · {tr.periodTitles[chargePeriod].toLowerCase()}</span>
                         </div>
-                        <span className="muted" style={{ fontSize: 12 }}>
+                        <span className="muted shrink-0" style={{ fontSize: 12 }}>
                           {fmtNum(chargeTotals.totalKwh, 1)} {tr.kwh} {tr.total}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5 lg:gap-2 text-center">
+
+                      <div className="grid grid-cols-3 gap-2 text-center">
                         <div
+                          className="dtile flex flex-col justify-center min-h-[66px]"
                           style={{
                             background: "var(--greenSoft)",
-                            borderRadius: 14,
-                            padding: "9px 6px",
+                            borderColor: "color-mix(in srgb, var(--green) 24%, transparent)",
+                            padding: "8px 6px",
                           }}
                         >
-                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.freeOfficeLabel}</div>
-                          <div style={{ fontWeight: 800, fontSize: 15.5, color: "var(--green)" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.freeOfficeLabel}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15, color: "var(--green)" }}>
                             {fmtNum(chargeTotals.freeKwh, 1)} {tr.kwh}
                           </div>
-                          <div className="muted" style={{ fontSize: 9.5 }}>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
                             −{fmtNum(chargeTotals.freeSavedMdl, 0)} {tr.currency}
                           </div>
                         </div>
-                        <div className="dtile" style={{ padding: "6px 5px" }}>
-                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.paidAnreLabel}</div>
-                          <div style={{ fontWeight: 800, fontSize: 15.5 }}>
+                        <div className="dtile flex flex-col justify-center min-h-[66px]" style={{ padding: "8px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.paidAnreLabel}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15 }}>
                             {fmtNum(chargeTotals.paidKwh, 1)} {tr.kwh}
                           </div>
-                          <div className="muted" style={{ fontSize: 9.5 }}>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
                             ~{fmtNum(chargeTotals.paidCostMdl, 0)} {tr.currency}
                           </div>
                         </div>
-                        <div className="dtile" style={{ padding: "6px 5px" }}>
-                          <div className="muted" style={{ fontSize: 9.5 }}>{tr.costPer100}</div>
-                          <div style={{ fontWeight: 800, fontSize: 15.5 }}>
+                        <div className="dtile flex flex-col justify-center min-h-[66px]" style={{ padding: "8px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10 }}>{tr.costPer100}</div>
+                          <div className="whitespace-nowrap mt-0.5" style={{ fontWeight: 800, fontSize: 15 }}>
                             {chargeTotals.costPer100 != null ? `${fmtNum(chargeTotals.costPer100, 0)} ${tr.currency}` : "–"}
                           </div>
-                          <div className="muted" style={{ fontSize: 9.5 }}>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 10 }}>
                             {fmtNum(chargeTotals.pKm, 0)} {tr.km}
                           </div>
                         </div>
                       </div>
-                      {(chargeTotals.savedVsPetrolMdl > 0 || chargeTotals.pFuelL > 0) && (
-                        <div className="muted text-center" style={{ fontSize: 12 }}>
-                          {chargeTotals.savedVsPetrolMdl > 0 && (
+
+                      <div className="muted flex items-center justify-between gap-2 flex-wrap pt-2" style={{ fontSize: 11.5, borderTop: "1px solid var(--line)" }}>
+                        <span>
+                          {chargeTotals.savedVsPetrolMdl > 0 ? (
                             <>
                               {tr.savedVsPetrol}:{" "}
                               <b style={{ color: "var(--green)" }}>~{fmtNum(chargeTotals.savedVsPetrolMdl, 0)} {tr.currency}</b>
                             </>
+                          ) : (
+                            `${chargeTotals.count} ${fmtCountL(lang, chargeTotals.count, { ro: ["sesiune", "sesiuni"], ru: ["сессия", "сессии", "сессий"], en: ["session", "sessions"] })}`
                           )}
-                          {chargeTotals.pFuelL > 0 && (
-                            <>
-                              {chargeTotals.savedVsPetrolMdl > 0 ? " · " : ""}
-                              {tr.petrol}: {fmtNum(chargeTotals.pFuelL, 1)} {tr.l} (~{fmtNum(chargeTotals.pFuelCost, 0)} {tr.currency})
-                            </>
-                          )}
-                        </div>
-                      )}
+                        </span>
+                        {chargeTotals.pFuelL > 0 && (
+                          <span>
+                            {tr.petrol}: <b>{fmtNum(chargeTotals.pFuelL, 1)} {tr.l}</b> (~{fmtNum(chargeTotals.pFuelCost, 0)} {tr.currency})
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
 
-                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
-                  <div className={`card overflow-hidden ${energyKind !== "benzina" && activeDesktopCharge ? "lg:col-span-7" : "lg:col-span-12"}`}>
+                {/* Main list + inspector: aligned on exact same 50/50 split as summary cards above */}
+                <div className={energyKind !== "benzina" && activeDesktopCharge ? "space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start" : "space-y-3"}>
+                  <div className="card overflow-hidden">
+                    <div className="lg:max-h-[560px] lg:overflow-y-auto">
                     {energyRows.length === 0 && (
                       <div className="p-5 muted text-sm text-center">
                         {energyKind === "benzina" ? tr.noRefuels : energyKind === "electric" ? tr.noCharges : tr.noEnergyEntries} {tr.inSelectedPeriod} ({tr.periodTitles[chargePeriod].toLowerCase()}).
@@ -4461,6 +4661,7 @@ export default function LivePage() {
                         </button>
                       );
                     })(row.c))}
+                    </div>
                     {filteredCharges.length > 0 && (
                       <div className="px-4 py-2.5 muted row" style={{ fontSize: 11.5 }}>
                         {tr.freePlacesNote}: <b>0 {tr.currency}/{tr.kwh}</b> · {tr.garageLabel}:{" "}
@@ -4476,13 +4677,13 @@ export default function LivePage() {
 
                   {/* Desktop Sticky Charge Session Inspector */}
                   {energyKind !== "benzina" && activeDesktopCharge && (
-                    <div className="hidden lg:block lg:col-span-5 lg:sticky lg:top-6">
-                      <div className="card p-5 space-y-3.5">
+                    <div className="hidden lg:block lg:sticky lg:top-6">
+                      <div className="card p-4 space-y-3">
                         <div className="pb-2.5" style={{ borderBottom: "1px solid var(--line)" }}>
-                          <div className="truncate" style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.025em" }}>
+                          <div className="truncate" style={{ fontSize: 17.5, fontWeight: 800, letterSpacing: "-0.025em" }}>
                             {fmtNum(activeDesktopCharge.socStartPct)}→{fmtNum(activeDesktopCharge.socEndPct)}% · {dur(activeDesktopCharge.minutes)}
                           </div>
-                          <div className="muted truncate mt-0.5" style={{ fontSize: 12.5, textTransform: "capitalize" }}>
+                          <div className="muted truncate mt-0.5" style={{ fontSize: 12, textTransform: "capitalize" }}>
                             {dayLabel(activeDesktopCharge.startAt)} · {fmtTime(activeDesktopCharge.startAt)}–
                             {activeDesktopCharge.ongoing ? tr.now : fmtTime(activeDesktopCharge.endAt)}
                             {activeDesktopCharge.place ? ` · ${activeDesktopCharge.place}` : ""}
@@ -4504,7 +4705,7 @@ export default function LivePage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: isPad ? 0.34 : 0.2, ease: EASE_OUT_EXPO }}
-                className="space-y-3 lg:space-y-5"
+                className="space-y-3 lg:space-y-4"
               >
                 <div className="flex items-end justify-between px-1 gap-2">
                   <div>
@@ -4557,7 +4758,7 @@ export default function LivePage() {
                   </div>
                 </div>
 
-                {/* Row 1: Panou minimalist unificat (Design aplicație + Număr + Culoare + Jante OEM) */}
+                {/* Row 1: Panou compact unificat cu selectoare tip listă */}
                 <VehicleAppearanceCard
                   look={vehicleLook}
                   theme={theme}
@@ -4569,235 +4770,226 @@ export default function LivePage() {
                   onSaved={() => load(true)}
                 />
 
-                {/* Row 2: Service & Benzină (stânga) | Prețuri & Radar (dreapta) — coloane echilibrate */}
-                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
-                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
-                    <ServicePlanCard
-                      items={d.servicePlan || []}
-                      odometerKm={d.odometerKm}
-                      onSaved={() => load(false)}
-                    />
+                {/* Row 2: Plan service (stânga) | Setări prețuri (dreapta) — 50/50 stretch */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch">
+                  <ServicePlanCard
+                    items={d.servicePlan || []}
+                    odometerKm={d.odometerKm}
+                    onSaved={() => load(false)}
+                  />
+                  <PricesCard d={d} onSaved={() => load(true)} />
+                </div>
 
-                    <FuelCard d={d} onSaved={() => load(true)} />
-                  </div>
+                {/* Row 3: Benzină (stânga) | Radar & Camere (dreapta) — 50/50 stretch */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch">
+                  <FuelCard d={d} onSaved={() => load(true)} />
 
-                  <div className="space-y-3 lg:space-y-5 lg:col-span-6">
-                    <PricesCard d={d} onSaved={() => load(true)} />
-
-                    {/* Radar & Camere (MD / RO / BG / GR) */}
-                    <div className="card p-4 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
-                          <Radar className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
-                          {tr.radarAndCameras}
+                  {/* Radar & Camere (MD / RO / BG / GR) */}
+                  <div className="card p-4 h-full flex flex-col justify-between gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+                        <Radar className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                        {tr.radarAndCameras}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setRadarOpen(true)}
+                        className="chip cursor-pointer shrink-0"
+                        style={{ padding: "4px 10px", fontSize: 12, background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
+                      >
+                        {tr.openMap}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      {[
+                        [tr.countries.md, radarStats ? String(radarStats.md) : "–"],
+                        [tr.countries.ro, radarStats ? String(radarStats.ro) : "–"],
+                        [tr.countries.bg, radarStats ? String(radarStats.bg ?? 0) : "–"],
+                        [tr.countries.gr, radarStats ? String(radarStats.gr ?? 0) : "–"],
+                      ].map(([k, v]) => (
+                        <div key={k} className="dtile flex flex-col justify-center min-h-[54px]" style={{ padding: "7px 6px" }}>
+                          <div className="muted truncate" style={{ fontSize: 10.5 }}>{k}</div>
+                          <div style={{ fontWeight: 700, fontSize: 15 }}>{v}</div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setRadarOpen(true)}
-                          className="chip cursor-pointer shrink-0"
-                          style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
-                        >
-                          {tr.openMap}
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-4 gap-2 text-center">
-                        {[
-                          [tr.countries.md, radarStats ? String(radarStats.md) : "–"],
-                          [tr.countries.ro, radarStats ? String(radarStats.ro) : "–"],
-                          [tr.countries.bg, radarStats ? String(radarStats.bg ?? 0) : "–"],
-                          [tr.countries.gr, radarStats ? String(radarStats.gr ?? 0) : "–"],
-                        ].map(([k, v]) => (
-                          <div key={k} className="dtile">
-                            <div className="muted" style={{ fontSize: 10.5 }}>{k}</div>
-                            <div style={{ fontWeight: 700, fontSize: 14.5 }}>{v}</div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="muted" style={{ fontSize: 11.5 }}>
-                        {radarStats
-                          ? `${radarStats.chisinau} ${tr.chisinau} · ${radarStats.fixed} ${tr.fixedLower} · ${radarStats.mobile} ${tr.mobileLower} · ${tr.syncMguActive}`
-                          : tr.loadingCams}
-                      </div>
+                      ))}
+                    </div>
+                    <div className="muted pt-2" style={{ fontSize: 11.5, borderTop: "1px solid var(--line)" }}>
+                      {radarStats
+                        ? `${radarStats.chisinau} ${tr.chisinau} · ${radarStats.fixed} ${tr.fixedLower} · ${radarStats.mobile} ${tr.mobileLower} · ${tr.syncMguActive}`
+                        : tr.loadingCams}
                     </div>
                   </div>
                 </div>
 
-                {/* Row 3: Locuri salvate + Aplicația din mașină (înălțimi egale pe desktop) */}
-                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
-                  <div className={d.health ? "lg:col-span-7" : "lg:col-span-12"}>
-                    {/* Locuri salvate configurabile */}
-                    <div className="card overflow-hidden h-full">
-                      <div className="px-4 py-3 flex items-center justify-between gap-2">
-                        <div className="font-semibold flex items-center gap-2 whitespace-nowrap">
-                          <MapPin className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
-                          {tr.savedPlaces}
-                        </div>
-                        {d.position && (
-                          <button
-                            type="button"
-                            className="chip cursor-pointer shrink-0"
-                            onClick={() => setAddingPlace((v) => !v)}
-                            style={{ background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            {tr.savePlace}
-                          </button>
-                        )}
+                {/* Row 4: Locuri salvate (stânga) | Aplicația din mașină (dreapta) — 50/50 stretch */}
+                <div className={d.health ? "space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch" : "space-y-3"}>
+                  {/* Locuri salvate configurabile */}
+                  <div className="card overflow-hidden h-full flex flex-col">
+                    <div className="px-4 py-3 flex items-center justify-between gap-2">
+                      <div className="text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap">
+                        <MapPin className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                        {tr.savedPlaces}
                       </div>
+                      {d.position && (
+                        <button
+                          type="button"
+                          className="chip cursor-pointer shrink-0"
+                          onClick={() => setAddingPlace((v) => !v)}
+                          style={{ padding: "4px 10px", fontSize: 12, background: "var(--accentSoft)", color: "var(--accent)", borderColor: "transparent" }}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          {tr.savePlace}
+                        </button>
+                      )}
+                    </div>
 
-                      {addingPlace && d.position && (
-                        <div className="row px-4 py-3 space-y-2.5" style={{ background: "var(--card2)" }}>
-                          <div className="muted" style={{ fontSize: 12 }}>
-                            {tr.carPosNow}:{" "}
-                            <b>
-                              {d.position.address ||
-                                `${d.position.latitude.toFixed(4)}, ${d.position.longitude.toFixed(4)}`}
-                            </b>
-                          </div>
+                    {addingPlace && d.position && (
+                      <div className="row px-4 py-3 space-y-2.5" style={{ background: "var(--card2)" }}>
+                        <div className="muted" style={{ fontSize: 12 }}>
+                          {tr.carPosNow}:{" "}
+                          <b>
+                            {d.position.address ||
+                              `${d.position.latitude.toFixed(4)}, ${d.position.longitude.toFixed(4)}`}
+                          </b>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder={tr.placeNamePlaceholder}
+                          value={placeNameInput}
+                          onChange={(e) => setPlaceNameInput(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "9px 12px",
+                            borderRadius: 12,
+                            border: "1px solid var(--line)",
+                            background: "var(--cardSolid)",
+                            color: "var(--text)",
+                            fontSize: 14,
+                          }}
+                        />
+                        <label className="flex items-center gap-2 text-sm cursor-pointer">
                           <input
-                            type="text"
-                            placeholder={tr.placeNamePlaceholder}
-                            value={placeNameInput}
-                            onChange={(e) => setPlaceNameInput(e.target.value)}
-                            style={{
-                              width: "100%",
-                              padding: "9px 12px",
-                              borderRadius: 12,
-                              border: "1px solid var(--line)",
-                              background: "var(--cardSolid)",
-                              color: "var(--text)",
-                              fontSize: 14,
-                            }}
+                            type="checkbox"
+                            checked={placeFreeInput}
+                            onChange={(e) => setPlaceFreeInput(e.target.checked)}
                           />
+                          <span>{tr.freeChargingHere}</span>
+                        </label>
+                        {!placeFreeInput && (
                           <label className="flex items-center gap-2 text-sm cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={placeFreeInput}
-                              onChange={(e) => setPlaceFreeInput(e.target.checked)}
+                              checked={placeVatInput}
+                              onChange={(e) => setPlaceVatInput(e.target.checked)}
                             />
-                            <span>{tr.freeChargingHere}</span>
+                            <span>{tr.addVat20}</span>
                           </label>
-                          {!placeFreeInput && (
-                            <label className="flex items-center gap-2 text-sm cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={placeVatInput}
-                                onChange={(e) => setPlaceVatInput(e.target.checked)}
-                              />
-                              <span>{tr.addVat20}</span>
-                            </label>
-                          )}
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              className="btn btn-primary flex-1 cursor-pointer"
-                              disabled={placeBusy || !placeNameInput.trim()}
-                              onClick={saveCurrentLocation}
-                            >
-                              {tr.save}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn px-4 cursor-pointer"
-                              onClick={() => setAddingPlace(false)}
-                            >
-                              {tr.cancel}
-                            </button>
+                        )}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-primary flex-1 cursor-pointer"
+                            disabled={placeBusy || !placeNameInput.trim()}
+                            onClick={saveCurrentLocation}
+                          >
+                            {tr.save}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn px-4 cursor-pointer"
+                            onClick={() => setAddingPlace(false)}
+                          >
+                            {tr.cancel}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {(d.savedPlaces || []).map((pl) => (
+                      <div key={pl.id} className="row px-4 py-3 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate">{pl.name}</div>
+                          <div className="muted" style={{ fontSize: 11.5 }}>
+                            {tr.radius} ±{pl.radiusM} m · {pl.lat.toFixed(4)}, {pl.lon.toFixed(4)}
                           </div>
                         </div>
-                      )}
-
-                      {(d.savedPlaces || []).map((pl) => (
-                        <div key={pl.id} className="row px-4 py-3 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold truncate">{pl.name}</div>
-                            <div className="muted" style={{ fontSize: 11.5 }}>
-                              {tr.radius} ±{pl.radiusM} m · {pl.lat.toFixed(4)}, {pl.lon.toFixed(4)}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={placeBusy}
+                            onClick={() => togglePlaceFree(pl)}
+                            className="chip cursor-pointer"
+                            title={tr.toggleFreeTitle}
+                            style={{
+                              background: pl.freeCharging ? "var(--greenSoft)" : "var(--card2)",
+                              color: pl.freeCharging ? "var(--green)" : "var(--muted)",
+                              borderColor: "transparent",
+                            }}
+                          >
+                            {pl.freeCharging
+                              ? `0 ${tr.currency}/${tr.kwh}`
+                              : `${fmtNum((d.tariffs?.powerCostMdl ?? 4.58) * (1 + (pl.vatPct || 0) / 100), 2)} ${tr.currency}`}
+                          </button>
+                          {!pl.freeCharging && (
                             <button
                               type="button"
                               disabled={placeBusy}
-                              onClick={() => togglePlaceFree(pl)}
+                              onClick={() => togglePlaceVat(pl)}
                               className="chip cursor-pointer"
-                              title={tr.toggleFreeTitle}
+                              title={tr.toggleVatTitle}
                               style={{
-                                background: pl.freeCharging ? "var(--greenSoft)" : "var(--card2)",
-                                color: pl.freeCharging ? "var(--green)" : "var(--muted)",
+                                background: (pl.vatPct || 0) > 0 ? "var(--accentSoft)" : "var(--card2)",
+                                color: (pl.vatPct || 0) > 0 ? "var(--accent)" : "var(--muted)",
                                 borderColor: "transparent",
                               }}
                             >
-                              {pl.freeCharging
-                                ? `0 ${tr.currency}/${tr.kwh}`
-                                : `${fmtNum((d.tariffs?.powerCostMdl ?? 4.58) * (1 + (pl.vatPct || 0) / 100), 2)} ${tr.currency}`}
+                              {(pl.vatPct || 0) > 0 ? `+${pl.vatPct}% ${tr.vatShort}` : `0% ${tr.vatShort}`}
                             </button>
-                            {!pl.freeCharging && (
-                              <button
-                                type="button"
-                                disabled={placeBusy}
-                                onClick={() => togglePlaceVat(pl)}
-                                className="chip cursor-pointer"
-                                title={tr.toggleVatTitle}
-                                style={{
-                                  background: (pl.vatPct || 0) > 0 ? "var(--accentSoft)" : "var(--card2)",
-                                  color: (pl.vatPct || 0) > 0 ? "var(--accent)" : "var(--muted)",
-                                  borderColor: "transparent",
-                                }}
-                              >
-                                {(pl.vatPct || 0) > 0 ? `+${pl.vatPct}% ${tr.vatShort}` : `0% ${tr.vatShort}`}
-                              </button>
-                            )}
-                            {pl.id !== "home" && pl.id !== "work" && (
-                              <button
-                                type="button"
-                                disabled={placeBusy}
-                                onClick={() => deletePlace(pl.id)}
-                                className="icon-btn cursor-pointer"
-                                style={{ width: 32, height: 32 }}
-                                title={tr.deletePlaceTitle}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
+                          )}
+                          {pl.id !== "home" && pl.id !== "work" && (
+                            <button
+                              type="button"
+                              disabled={placeBusy}
+                              onClick={() => deletePlace(pl.id)}
+                              className="icon-btn cursor-pointer"
+                              style={{ width: 32, height: 32 }}
+                              title={tr.deletePlaceTitle}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
 
                   {d.health && (
-                    <div className="lg:col-span-5">
-                      <div className="card p-4 lg:p-5 text-sm h-full flex flex-col justify-between">
-                        <div className="flex items-center justify-between mb-2.5">
-                          <div className="font-semibold">{tr.inCarApp}</div>
-                          <span className="muted" style={{ fontSize: 11.5 }}>{tr.encryptedTailscale}</span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5 lg:gap-2.5 text-center my-auto">
-                          {[
-                            [tr.version, d.health.app ?? "–"],
-                            [tr.inQueue, d.health.queue ?? "–"],
-                            [tr.sendErrors, d.health.sendFails ?? "–"],
-                          ].map(([k, v]) => (
-                            <div key={k as string} className="dtile lg:py-3">
-                              <div className="muted" style={{ fontSize: 10 }}>{k}</div>
-                              <div style={{ fontWeight: 700, fontSize: 15 }}>{String(v)}</div>
-                            </div>
-                          ))}
-                        </div>
+                    <div className="card p-4 text-sm h-full flex flex-col justify-between gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-semibold">{tr.inCarApp}</div>
+                        <span className="muted" style={{ fontSize: 11.5 }}>{tr.encryptedTailscale}</span>
                       </div>
+                      <div className="grid grid-cols-3 gap-2 text-center my-auto">
+                        {[
+                          [tr.version, d.health.app ?? "–"],
+                          [tr.inQueue, d.health.queue ?? "–"],
+                          [tr.sendErrors, d.health.sendFails ?? "–"],
+                        ].map(([k, v]) => (
+                          <div key={k as string} className="dtile flex flex-col justify-center min-h-[60px]" style={{ padding: "8px 6px" }}>
+                            <div className="muted truncate" style={{ fontSize: 10.5 }}>{k}</div>
+                            <div style={{ fontWeight: 700, fontSize: 15 }}>{String(v)}</div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden lg:block" />
                     </div>
                   )}
                 </div>
 
-                {/* Row 4: Activitate & Loguri MGU (alăturate, scroll intern limitat pe desktop) */}
-                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-stretch">
-                  <div className="lg:col-span-6">
-                    <CarActivityCard />
-                  </div>
-                  <div className="lg:col-span-6">
-                    <CarLogsCard />
-                  </div>
+                {/* Row 5: Activitate & Loguri MGU — 50/50 stretch, scroll intern egal */}
+                <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch">
+                  <CarActivityCard />
+                  <CarLogsCard />
                 </div>
               </motion.div>
             )}
